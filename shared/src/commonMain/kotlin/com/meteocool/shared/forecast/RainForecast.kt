@@ -64,20 +64,25 @@ data class RainForecast(
     }
 
     /**
-     * When the rain falling at [nowSeconds] began, from the observed frames: the first wet
-     * frame after the last two dry ones. Null when it was already raining as far back as
-     * the series goes, or a frame is missing, so the start is unknown.
+     * When the rain falling at [nowSeconds] began, from the observed frames: [at] is the earliest
+     * frame known to be raining continuously up to now. [known] is true when two dry frames
+     * before it mark the real start; false when the start of the series or a missing frame
+     * cuts the walk back off, so the rain may have begun earlier than [at].
      */
-    fun rainStart(nowSeconds: Long): Long? {
+    data class RainStart(val at: Long, val known: Boolean)
+
+    fun rainStart(nowSeconds: Long): RainStart {
+        val wet = wet()
+        val dry = dry()
         var first = nowIndex(nowSeconds)
         var dryCount = 0
         for (i in first downTo 0) {
-            val value = dbz[i]?.takeIf(Double::isFinite) ?: return null
-            if (value >= wet()) first = i
-            dryCount = if (value < dry()) dryCount + 1 else 0
-            if (dryCount == 2) return at(first)
+            val value = dbz[i]?.takeIf(Double::isFinite) ?: return RainStart(at(first), known = false)
+            if (value >= wet) first = i
+            dryCount = if (value < dry) dryCount + 1 else 0
+            if (dryCount == 2) return RainStart(at(first), known = true)
         }
-        return null
+        return RainStart(at(first), known = false)
     }
 
     private fun nowIndex(nowSeconds: Long): Int =

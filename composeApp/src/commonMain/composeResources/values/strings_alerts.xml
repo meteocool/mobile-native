@@ -61,5 +61,5 @@
     <string name="alerts_body_starts_until">Starts at %1$s, raining until %2$s</string>
     <string name="alerts_body_until">Raining until %1$s</string>
     <string name="alerts_body_now">It is raining at your location.</string>
-    <string name="alerts_stale_place">Alerts use where you were at %1$s. To follow you while meteocool is closed, allow location all the time.</string>
+    <string name="alerts_stale_place">Alerts use where you were on %1$s. To follow you while meteocool is closed, allow location all the time.</string>
 </resources>
