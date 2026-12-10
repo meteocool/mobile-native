@@ -14,6 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import platform.Foundation.NSData
+import platform.Foundation.NSLocale
+import platform.Foundation.currentLocale
+import platform.Foundation.languageCode
 import platform.Foundation.dataWithBytes
 
 /**
@@ -50,8 +53,12 @@ class WidgetBridge {
     fun barColours(nowcast: WidgetNowcast): List<Long> =
         nowcast.colours(settings[GeneralSettings.RADAR_PALETTE]).map { it?.toLong()?.and(0xFFFFFFFFL) ?: -1L }
 
-    /** The peak rain rate of [nowcast] in the units chosen in Settings, or null when it stays dry. */
-    fun peakRate(nowcast: WidgetNowcast): String? = RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS])
+    /**
+     * The peak rain rate of [nowcast] in the units chosen in Settings, with the decimal separator of
+     * the device's locale, or null when it stays dry.
+     */
+    fun peakRate(nowcast: WidgetNowcast): String? =
+        RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS], NSLocale.currentLocale.languageCode)
 
     private val api = SharedServices.api()
 

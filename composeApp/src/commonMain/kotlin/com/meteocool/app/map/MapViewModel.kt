@@ -3,6 +3,7 @@ package com.meteocool.app.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteocool.app.alerts.AlertKeys
@@ -25,6 +26,7 @@ import com.meteocool.shared.share.MapTarget
 import com.meteocool.shared.stations.StationParameter
 import com.meteocool.shared.timeline.RadarProduct
 import com.meteocool.shared.timeline.TimelineState
+import com.meteocool.shared.units.Decimal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -274,7 +276,7 @@ class MapViewModel(
     }
 
     /** Whether the reader's language writes 1,5 rather than 1.5. */
-    private fun decimalComma(): Boolean = com.meteocool.shared.units.Decimal.usesComma(androidx.compose.ui.text.intl.Locale.current.language)
+    private fun decimalComma(): Boolean = Decimal.usesComma(Locale.current.language)
 
     /** Runs [block] every [period] while the map is on screen, and at once when it comes back after a pause. */
     private fun CoroutineScope.every(period: Duration, block: suspend () -> Unit) = launch {

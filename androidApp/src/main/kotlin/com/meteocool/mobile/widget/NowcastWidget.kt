@@ -70,7 +70,7 @@ class NowcastWidget : GlanceAppWidget() {
         val nowcast = SharedServices.nowcastLoader(settings = settings).load(position.first, position.second)
         return WidgetState(
             nowcast,
-            RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS]),
+            RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS], context.resources.configuration.locales[0].language),
             nowcast.colours(settings[GeneralSettings.RADAR_PALETTE]),
         )
     }

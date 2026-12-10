@@ -81,5 +81,5 @@ internal object SheetTexts {
 
     /** One decimal, with the separator of the reader's language. */
     @Composable
-    private fun decimal(value: Double): String = Decimal.one(value, Locale.current.language)
+    private fun decimal(value: Double): String = Decimal.format(value, Locale.current.language)
 }

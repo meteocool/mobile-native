@@ -95,9 +95,9 @@ object StationObservations {
     fun label(parameter: StationParameter, value: Double, decimalComma: Boolean = false): String = when (parameter) {
         StationParameter.WIND, StationParameter.GUSTS -> "${(value * KNOTS_PER_M_S).roundToLong()} kn"
         StationParameter.HUMIDITY -> "${value.roundToLong()} %"
-        StationParameter.TEMPERATURE -> "${oneDecimal(value, decimalComma)}°"
-        StationParameter.PRECIPITATION -> "${oneDecimal(value, decimalComma)} mm"
-        StationParameter.PRESSURE -> oneDecimal(value, decimalComma)
+        StationParameter.TEMPERATURE -> "${Decimal.format(value, decimalComma)}°"
+        StationParameter.PRECIPITATION -> "${Decimal.format(value, decimalComma)} mm"
+        StationParameter.PRESSURE -> Decimal.format(value, decimalComma)
     }
 
     /** The colour of a temperature by band, as on the web; one colour for everything else. */
@@ -113,7 +113,4 @@ object StationObservations {
         StationParameter.PRECIPITATION -> if (value > 0.0) "#7dd3fc" else "#e5e7eb"
         else -> "#ffffff"
     }
-
-    /** One decimal, never `-0.0`, with a comma where the reader's language writes one. */
-    internal fun oneDecimal(value: Double, decimalComma: Boolean): String = Decimal.one(value, decimalComma)
 }

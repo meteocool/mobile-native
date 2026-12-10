@@ -18,14 +18,18 @@ object Decimal {
     fun usesComma(language: String): Boolean =
         language.substringBefore('-').substringBefore('_').lowercase() in COMMA_LANGUAGES
 
-    /** [value] with one decimal, never `-0.0`, with [language]'s separator. */
-    fun one(value: Double, language: String): String = one(value, usesComma(language))
+    /** [value] with [places] decimals, never `-0.0`, with [language]'s separator. */
+    fun format(value: Double, language: String, places: Int = 1): String = format(value, usesComma(language), places)
 
-    /** [value] with one decimal, never `-0.0`, with a comma when [comma] is set. */
-    fun one(value: Double, comma: Boolean): String {
-        val tenths = (value * 10).roundToLong()
-        val sign = if (tenths < 0) "-" else ""
-        val whole = abs(tenths)
-        return "$sign${whole / 10}${if (comma) ',' else '.'}${whole % 10}"
+    /** [value] with [places] decimals, never `-0.0`, with a comma when [comma] is set. */
+    fun format(value: Double, comma: Boolean, places: Int = 1): String {
+        require(places >= 1) { "places must be at least 1, was $places" }
+        var scale = 1L
+        repeat(places) { scale *= 10 }
+        val scaled = (value * scale).roundToLong()
+        val sign = if (scaled < 0) "-" else ""
+        val whole = abs(scaled)
+        val fraction = (whole % scale).toString().padStart(places, '0')
+        return "$sign${whole / scale}${if (comma) ',' else '.'}$fraction"
     }
 }
