@@ -74,26 +74,31 @@ data class RainForecast(
     }
 
     /**
-     * When the rain falling at [nowSeconds] began, from the observed frames: [at] is the earliest
-     * frame known to be raining continuously up to now. [known] is true when two dry frames
-     * before it mark the real start; false when the start of the series or a missing frame
-     * cuts the walk back off, so the rain may have begun earlier than [at].
+     * When the rain falling at [nowSeconds] began, from the observed frames: the earliest frame
+     * known to be raining continuously up to now. That is the real start when two dry frames
+     * come before it; when the start of the series or a missing frame cuts the walk back off,
+     * the rain may have begun earlier.
      */
-    data class RainStart(val at: Long, val known: Boolean)
-
-    fun rainStart(nowSeconds: Long): RainStart {
+    fun rainStart(nowSeconds: Long): Long {
         val wet = wet()
         val dry = dry()
         var first = nowIndex(nowSeconds)
         var dryCount = 0
         for (i in first downTo 0) {
-            val value = dbz[i]?.takeIf(Double::isFinite) ?: return RainStart(at(first), known = false)
+            val value = dbz[i]?.takeIf(Double::isFinite) ?: break
             if (value >= wet) first = i
             dryCount = if (value < dry) dryCount + 1 else 0
-            if (dryCount == 2) return RainStart(at(first), known = true)
+            if (dryCount == 2) break
         }
-        return RainStart(at(first), known = false)
+        return at(first)
     }
+
+    /**
+     * Whether the place lies outside the radar's coverage: the backend sends every frame,
+     * but none carries a reflectivity. Inside coverage even a dry frame has one. The response
+     * has no coverage field, so a radar outage that empties every frame reads the same.
+     */
+    val outsideCoverage: Boolean get() = dbz.isNotEmpty() && dbz.all { it == null }
 
     private fun nowIndex(nowSeconds: Long): Int =
         maxOf(observed - 1, ((nowSeconds - start) / interval).toInt()).coerceAtMost(dbz.lastIndex)

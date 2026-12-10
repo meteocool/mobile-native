@@ -32,14 +32,38 @@ interface AlertsPlatform {
     /** Opens the system's notification settings for the app, for when the permission can no longer be asked for. */
     fun openNotificationSettings()
 
-    /** Posts [alert] as a local notification; tapping it opens the app. */
+    /**
+     * Posts [alert] as a local notification; tapping it opens the app. The tap carries the
+     * alert's id, place and time (see [AlertPayload]), for the shell to route to it.
+     */
     suspend fun notify(alert: ReceivedAlert)
+
+    /** Posts a notice about the alerts themselves (not an alert); tapping it opens the app's system settings. */
+    suspend fun notifyNotice(title: String, body: String)
+
+    /** Removes the [notifyNotice] notice if it is still shown, once it no longer applies. */
+    fun cancelNotice()
+
+    /** Removes the app's notifications still shown in the notification centre, once the user is back in the app. */
+    fun clearDelivered()
+
+    /** Opens the app's page in the system settings, where location access is changed. */
+    fun openAppSettings()
 
     /** Runs [RainAlertMonitor.check] about every 15 minutes while [enabled], as often as the platform allows. */
     fun schedule(enabled: Boolean)
 
     /** The last position the system knows, without starting updates. */
     fun lastKnownPlace(): LatLon?
+}
+
+/** The keys an alert notification carries to the app when tapped: Android intent extras, iOS userInfo. */
+object AlertPayload {
+    const val ID = "meteocool.alert.id"
+    const val LATITUDE = "meteocool.alert.latitude"
+    const val LONGITUDE = "meteocool.alert.longitude"
+    /** Epoch millis when the alert was raised. */
+    const val RECEIVED = "meteocool.alert.received"
 }
 
 /**

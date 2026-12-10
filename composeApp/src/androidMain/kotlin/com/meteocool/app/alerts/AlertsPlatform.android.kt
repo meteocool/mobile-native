@@ -2,16 +2,17 @@ package com.meteocool.app.alerts
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -51,6 +52,8 @@ import java.util.concurrent.TimeUnit
 
 private const val CHANNEL = "rain_alerts"
 private const val WORK = "rain-alerts"
+private const val ALERT_ID = 1
+private const val NOTICE_ID = 2
 
 class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
     private val notifications = context.getSystemService(NotificationManager::class.java)
@@ -80,24 +83,54 @@ class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
 
     override suspend fun notify(alert: ReceivedAlert) {
         if (!readNotifications()) return
-        notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(Res.string.alerts_channel_name), NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = getString(Res.string.alerts_channel_description) },
-        )
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        createChannel()
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            putExtra(AlertPayload.ID, alert.id)
+            putExtra(AlertPayload.RECEIVED, alert.received)
+            alert.latitude?.let { putExtra(AlertPayload.LATITUDE, it) }
+            alert.longitude?.let { putExtra(AlertPayload.LONGITUDE, it) }
+        }
         val tap = launch?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
-        val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(smallIcon())
-            .setContentTitle(alert.title)
-            .setContentText(alert.body)
-            .setStyle(Notification.BigTextStyle().bigText(alert.body))
-            .setCategory(Notification.CATEGORY_RECOMMENDATION)
-            .setAutoCancel(true)
-            .apply { tap?.let(::setContentIntent) }
-            .build()
         // One notification at a time: a newer alert replaces the older one.
-        notifications.notify(CHANNEL, 1, notification)
+        notifications.notify(CHANNEL, ALERT_ID, build(alert.title, alert.body, tap))
     }
+
+    override suspend fun notifyNotice(title: String, body: String) {
+        if (!readNotifications()) return
+        createChannel()
+        val tap = PendingIntent.getActivity(context, 1, appSettingsIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        notifications.notify(CHANNEL, NOTICE_ID, build(title, body, tap))
+    }
+
+    override fun cancelNotice() = notifications.cancel(CHANNEL, NOTICE_ID)
+
+    override fun clearDelivered() {
+        notifications.cancel(CHANNEL, ALERT_ID)
+        notifications.cancel(CHANNEL, NOTICE_ID)
+    }
+
+    override fun openAppSettings() {
+        context.startActivity(appSettingsIntent())
+    }
+
+    private fun appSettingsIntent() =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private suspend fun createChannel() = notifications.createNotificationChannel(
+        NotificationChannel(CHANNEL, getString(Res.string.alerts_channel_name), NotificationManager.IMPORTANCE_HIGH)
+            .apply { description = getString(Res.string.alerts_channel_description) },
+    )
+
+    private fun build(title: String, body: String, tap: PendingIntent?) = Notification.Builder(context, CHANNEL)
+        .setSmallIcon(smallIcon())
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(Notification.BigTextStyle().bigText(body))
+        .setCategory(Notification.CATEGORY_RECOMMENDATION)
+        .setAutoCancel(true)
+        .apply { tap?.let(::setContentIntent) }
+        .build()
 
     override fun schedule(enabled: Boolean) {
         val work = WorkManager.getInstance(context)

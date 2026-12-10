@@ -2,11 +2,15 @@ package com.meteocool.app.alerts
 
 import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationProvider
+import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.alerts_body_details
 import com.meteocool.app.resources.alerts_body_now
 import com.meteocool.app.resources.alerts_body_starts
 import com.meteocool.app.resources.alerts_body_starts_until
 import com.meteocool.app.resources.alerts_body_until
+import com.meteocool.app.resources.alerts_downgraded_body
+import com.meteocool.app.resources.alerts_downgraded_title
 import com.meteocool.app.resources.alerts_intensity_drizzle
 import com.meteocool.app.resources.alerts_intensity_heavy
 import com.meteocool.app.resources.alerts_intensity_intense
@@ -16,6 +20,7 @@ import com.meteocool.app.resources.alerts_notification_now
 import com.meteocool.app.resources.alerts_notification_soon
 import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.alerts.LocationDowngrade
 import com.meteocool.shared.alerts.RainAlertDecision
 import com.meteocool.shared.alerts.RainAlertRules
 import com.meteocool.shared.alerts.ReceivedAlert
@@ -23,6 +28,7 @@ import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.settings.AppSettings
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -52,13 +58,22 @@ class RainAlertMonitor(
 
     enum class Outcome { DISABLED, NO_PLACE, NO_FORECAST, QUIET, ALERTED, HELD_BACK }
 
-    suspend fun check(): Outcome = running.withLock {
+    /**
+     * Checks the nowcast and alerts if rain is due. [background] runs also post a notice
+     * when location "all the time" was taken back; in the app the screen shows it instead.
+     */
+    suspend fun check(background: Boolean = true): Outcome = running.withLock {
+        // Without notifications the notice can't show; the warning then waits for the in-app dialog.
+        if (background && downgradeCheck(canWarn = platform.canNotify())) {
+            platform.notifyNotice(getString(Res.string.alerts_downgraded_title), getString(Res.string.alerts_downgraded_body, getString(platform.backgroundOptionName)))
+        }
         // With push the backend alerts; checking here as well would alert twice.
         if (!settings[AlertKeys.ENABLED] || push.available) return Outcome.DISABLED
         val place = place() ?: return Outcome.NO_PLACE
         val intensity = AlertThresholds.clampIntensity(settings[AlertKeys.INTENSITY])
         val forecast = api.forecast(place.lat, place.lon, intensity.toDouble())
         val now = AlertRepository.nowSeconds()
+        if (forecast != null) settings[AlertKeys.OUTSIDE] = forecast.outsideCoverage
 
         val stored = AlertMute.active(settings[AlertKeys.MUTE], now)
         val mute = if (stored != null && forecast != null) stored.following(forecast, now) else stored
@@ -103,6 +118,30 @@ class RainAlertMonitor(
         }
     }
 
+    /**
+     * Whether location "all the time" was taken back since an earlier check while alerts are on.
+     * True once per downgrade; see [LocationDowngrade]. For the in-app dialog, which can always show.
+     */
+    suspend fun locationDowngraded(): Boolean = running.withLock { downgradeCheck(canWarn = true) }
+
+    /** [locationDowngraded] without the lock, for [check], which holds it already. */
+    private fun downgradeCheck(canWarn: Boolean): Boolean {
+        platform.refreshPermissions()
+        location.refreshPermission()
+        val always = platform.backgroundLocation.value
+        // "All the time" is back: an earlier notice about losing it no longer applies.
+        if (always) platform.cancelNotice()
+        val result = LocationDowngrade.check(
+            always = always,
+            whileInUse = location.permission.value == LocationPermission.GRANTED,
+            enabled = settings[AlertKeys.ENABLED],
+            alwaysSeen = settings[AlertKeys.ALWAYS_SEEN],
+            canWarn = canWarn,
+        )
+        settings[AlertKeys.ALWAYS_SEEN] = result.alwaysSeen
+        return result.warn
+    }
+
     private fun Long.orNone(): Long? = takeIf { it > 0 }
 
     /** Posts and records a sample alert, so the user sees what one looks like. Ignores the mute. */
@@ -141,6 +180,9 @@ class RainAlertMonitor(
             decision.minutes == 0 -> getString(Res.string.alerts_body_now)
             end != null -> getString(Res.string.alerts_body_starts_until, formatClock(decision.arrival), formatClock(end))
             else -> getString(Res.string.alerts_body_starts, formatClock(decision.arrival))
+        }.let { text ->
+            val peak = decision.peakDbz?.takeIf { settings[AlertKeys.DETAILS] && it.isFinite() }
+            if (peak == null) text else getString(Res.string.alerts_body_details, text, peak.roundToInt())
         }
         return ReceivedAlert(
             id = id,

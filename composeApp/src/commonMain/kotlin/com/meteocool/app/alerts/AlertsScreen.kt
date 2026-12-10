@@ -100,6 +100,7 @@ private fun AlertHistoryList(onSettings: () -> Unit) {
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val mute by viewModel.mute.collectAsStateWithLifecycle()
     val stalePlace by viewModel.stalePlace.collectAsStateWithLifecycle()
+    val outside by viewModel.outsideCoverage.collectAsStateWithLifecycle()
     // "New" marks what was unseen when the tab opened; the badge clears right away.
     val seenAtOpen = remember { viewModel.seenUntil.value }
     var showHeld by remember { mutableStateOf(false) }
@@ -135,6 +136,7 @@ private fun AlertHistoryList(onSettings: () -> Unit) {
             mute?.let { current ->
                 item { MuteBanner(current, onUnmute = viewModel::unmute) }
             }
+            if (outside) item { OutsideCoverage() }
             stalePlace?.let { lastAt ->
                 item {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onSettings)) {

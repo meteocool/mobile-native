@@ -34,6 +34,7 @@ import platform.Foundation.languageCode
 import platform.Foundation.localTimeZone
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -59,6 +60,7 @@ import kotlin.math.floor
 
 /** The BGTaskScheduler identifier; also listed in Info.plist under BGTaskSchedulerPermittedIdentifiers. */
 const val RAIN_ALERT_TASK = "com.meteocool.mobile.rain-alerts"
+private const val NOTICE_ID = "location-downgraded"
 
 class IosAlertsPlatform : AlertsPlatform {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
@@ -124,8 +126,35 @@ class IosAlertsPlatform : AlertsPlatform {
             setBody(alert.body)
             setSound(UNNotificationSound.defaultSound)
             setThreadIdentifier("rain-alerts")
+            setUserInfo(
+                buildMap<Any?, Any?> {
+                    put(AlertPayload.ID, alert.id)
+                    put(AlertPayload.RECEIVED, alert.received)
+                    alert.latitude?.let { put(AlertPayload.LATITUDE, it) }
+                    alert.longitude?.let { put(AlertPayload.LONGITUDE, it) }
+                },
+            )
         }
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(alert.id, content, null), null)
+    }
+
+    /** A tap opens the app; the notice itself says where in Settings to change it. */
+    override suspend fun notifyNotice(title: String, body: String) {
+        val content = UNMutableNotificationContent().apply {
+            setTitle(title)
+            setBody(body)
+            setThreadIdentifier("rain-alerts-notice")
+        }
+        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(NOTICE_ID, content, null), null)
+    }
+
+    override fun cancelNotice() = center.removeDeliveredNotificationsWithIdentifiers(listOf(NOTICE_ID))
+
+    override fun clearDelivered() = center.removeAllDeliveredNotifications()
+
+    override fun openAppSettings() {
+        val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
+        UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
     }
 
     @OptIn(ExperimentalForeignApi::class)

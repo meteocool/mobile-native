@@ -37,6 +37,7 @@ class AlertsViewModel(
     val enabled: StateFlow<Boolean> = settings.observe(AlertKeys.ENABLED)
     val intensity: StateFlow<Int> = settings.observe(AlertKeys.INTENSITY)
     val ahead: StateFlow<Int> = settings.observe(AlertKeys.AHEAD)
+    val details: StateFlow<Boolean> = settings.observe(AlertKeys.DETAILS)
     val mute: StateFlow<AlertMute?> = repository.mute
     val unseen: StateFlow<Int> = repository.unseen
     val seenUntil: StateFlow<Long> = repository.seenUntil
@@ -51,6 +52,14 @@ class AlertsViewModel(
     /** A message for the user after a mute that could not be set. */
     private val _message = MutableStateFlow<StringResource?>(null)
     val message: StateFlow<StringResource?> = _message.asStateFlow()
+
+    /** Whether alerts are on and the last forecast for the place had no radar data. */
+    val outsideCoverage: StateFlow<Boolean> = combine(enabled, settings.observe(AlertKeys.OUTSIDE)) { on, outside -> on && outside }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Whether to explain that location "all the time" was taken back; set on resume, once per downgrade. */
+    private val _downgraded = MutableStateFlow(false)
+    val downgraded: StateFlow<Boolean> = _downgraded.asStateFlow()
 
     /**
      * When alerts are on without background location and the place they check was
@@ -75,7 +84,21 @@ class AlertsViewModel(
         settings[AlertKeys.ALERTED_UNTIL] = 0L
         settings[AlertKeys.HELD_UNTIL] = 0L
         platform.schedule(on)
-        if (on) viewModelScope.launch { monitor.check() }
+        if (on) viewModelScope.launch { monitor.check(background = false) }
+    }
+
+    fun setDetails(on: Boolean) {
+        settings[AlertKeys.DETAILS] = on
+    }
+
+    /** The app came to the foreground: clear the alerts in the notification centre, and look for a location downgrade. */
+    fun onResume() {
+        platform.clearDelivered()
+        viewModelScope.launch { if (monitor.locationDowngraded()) _downgraded.value = true }
+    }
+
+    fun dismissDowngraded() {
+        _downgraded.value = false
     }
 
     fun setIntensity(dbz: Int) {
