@@ -3,6 +3,7 @@ package com.meteocool.shared
 import com.meteocool.shared.forecast.PlaceName
 import com.meteocool.shared.forecast.ReverseGeocoder
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -47,6 +48,27 @@ class PlaceNameTest {
         place.update(true, 52.52, 13.40)
         now += 60 * 60_000L
         place.update(true, 52.521, 13.401)
+        assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun turningLocationOffAndOnNamesThePlaceAgain() = runTest {
+        val place = named("Berlin")
+        place.update(true, 52.52, 13.40)
+        place.clear()
+        assertNull(place.name.value)
+        place.update(false, 52.52, 13.40)
+        place.update(true, 52.52, 13.40)
+        assertEquals("Berlin", place.name.value)
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun aPlaceWithoutANameStaysThrottledAfterOffAndOn() = runTest {
+        val place = named(null)
+        place.update(true, 52.52, 13.40)
+        place.clear()
+        place.update(true, 52.52, 13.40)
         assertEquals(1, asked.size)
     }
 
@@ -103,6 +125,56 @@ class PlaceNameTest {
         answer.complete("Berlin")
         runCurrent()
         assertNull(place.name.value)
+    }
+
+    /** What the sheet's collectLatest does when location is turned off during the first lookup. */
+    private fun turnedOffWhileAsking(clearFirst: Boolean) = runTest {
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> if (calls++ == 0) awaitCancellation() else "Berlin" }, { now })
+        val job = launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        if (clearFirst) place.clear()
+        job.cancel()
+        runCurrent()
+        assertTrue(job.isCancelled)
+        if (!clearFirst) place.update(false, 52.52, 13.40)
+        place.update(true, 52.52, 13.40)
+        assertEquals(2, calls)
+        assertEquals("Berlin", place.name.value)
+    }
+
+    @Test
+    fun aLookupCancelledThenClearedIsAskedAgainWhenBackOn() = turnedOffWhileAsking(clearFirst = false)
+
+    @Test
+    fun aLookupClearedThenCancelledIsAskedAgainWhenBackOn() = turnedOffWhileAsking(clearFirst = true)
+
+    @Test
+    fun aNameArrivingAfterTurnedOffIsAskedAgainWhenBackOn() = runTest {
+        val first = CompletableDeferred<String?>()
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> if (calls++ == 0) first.await() else "Berlin" }, { now })
+        launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        place.clear()
+        first.complete("Somewhere")
+        runCurrent()
+        place.update(true, 52.52, 13.40)
+        assertEquals(2, calls)
+        assertEquals("Berlin", place.name.value)
+    }
+
+    @Test
+    fun aLookupCancelledByANewFixKeepsTheThrottle() = runTest {
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> calls++; awaitCancellation() }, { now })
+        val job = launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        job.cancel()
+        runCurrent()
+        assertTrue(job.isCancelled)
+        place.update(true, 52.5201, 13.4001)
+        assertEquals(1, calls)
     }
 
     @Test

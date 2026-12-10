@@ -187,6 +187,15 @@ class WidgetForecastTest {
     fun `the sample shows rain on its way`() {
         assertTrue(WidgetForecast.sample(1_000_000_000L).summary is WidgetForecast.Summary.RainFrom)
     }
+
+    @Test
+    fun `the sample works for every range the gallery shows`() {
+        for (range in WidgetRange.entries) {
+            val sample = WidgetForecast.sample(1_000_000_000L, range)
+            assertTrue(sample.chart.isNotEmpty(), "$range")
+            assertTrue(sample.summary is WidgetForecast.Summary.RainFrom, "$range")
+        }
+    }
 }
 
 class PlaceSearchTest {

@@ -164,8 +164,10 @@ private func loadEntry(place: PlaceEntity?, range: WidgetRange, zoom: Double, ma
     return PlaceEntry(date: Date(), name: place.name, position: position, forecast: forecast, map: map, zoom: zoom)
 }
 
-private func sampleEntry(range: WidgetRange) -> PlaceEntry {
-    PlaceEntry(date: Date(), name: "Berlin", position: (52.52, 13.41), forecast: bridge.sampleForecast(range: range), map: nil, zoom: 9.5)
+/// Made-up content for the gallery and placeholders; [mapWide] picks the bundled sample map's shape, nil for none.
+private func sampleEntry(range: WidgetRange, mapWide: Bool?) -> PlaceEntry {
+    let map = mapWide.flatMap { UIImage(named: $0 ? "SampleMapWide" : "SampleMapSquare") }
+    return PlaceEntry(date: Date(), name: "Berlin", position: (52.52, 13.41), forecast: bridge.sampleForecast(range: range), map: map, zoom: 9.5)
 }
 
 /// WidgetKit budgets refreshes; ask for one every 15 minutes, as the nowcast does.
@@ -174,9 +176,9 @@ private func refreshing(_ entry: PlaceEntry) -> Timeline<PlaceEntry> {
 }
 
 struct RadarProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> PlaceEntry { sampleEntry(range: .hour) }
+    func placeholder(in context: Context) -> PlaceEntry { sampleEntry(range: .hour, mapWide: context.family != .systemSmall) }
     func snapshot(for configuration: RadarIntent, in context: Context) async -> PlaceEntry {
-        context.isPreview ? sampleEntry(range: .hour) : await load(configuration, context)
+        context.isPreview ? placeholder(in: context) : await load(configuration, context)
     }
     func timeline(for configuration: RadarIntent, in context: Context) async -> Timeline<PlaceEntry> {
         refreshing(await load(configuration, context))
@@ -187,9 +189,9 @@ struct RadarProvider: AppIntentTimelineProvider {
 }
 
 struct ForecastProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> PlaceEntry { sampleEntry(range: .twoHours) }
+    func placeholder(in context: Context) -> PlaceEntry { sampleEntry(range: .twoHours, mapWide: true) }
     func snapshot(for configuration: ForecastIntent, in context: Context) async -> PlaceEntry {
-        context.isPreview ? sampleEntry(range: configuration.range.range) : await load(configuration)
+        context.isPreview ? sampleEntry(range: configuration.range.range, mapWide: configuration.showMap ? true : nil) : await load(configuration)
     }
     func timeline(for configuration: ForecastIntent, in context: Context) async -> Timeline<PlaceEntry> {
         refreshing(await load(configuration))

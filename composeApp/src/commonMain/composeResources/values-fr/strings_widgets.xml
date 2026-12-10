@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Carte radar</string>
+    <string name="widget_kind_radar">Radar</string>
     <string name="widget_kind_forecast">Prévision de pluie</string>
     <string name="widget_kind_clock">Horloge de pluie</string>
     <string name="widget_kind_places">Lieux</string>

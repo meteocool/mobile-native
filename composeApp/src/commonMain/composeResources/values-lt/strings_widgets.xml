@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Radaro žemėlapis</string>
+    <string name="widget_kind_radar">Radaras</string>
     <string name="widget_kind_forecast">Lietaus prognozė</string>
     <string name="widget_kind_clock">Lietaus laikrodis</string>
     <string name="widget_kind_places">Vietos</string>

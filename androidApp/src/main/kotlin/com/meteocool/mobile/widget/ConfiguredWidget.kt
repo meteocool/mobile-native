@@ -19,17 +19,15 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -78,9 +76,9 @@ private val Accent = androidx.glance.color.ColorProvider(day = Color(0xFF2A6FC4)
 private val TRACK = Color(0xFF8E939C).copy(alpha = 0.45f).toArgb()
 
 /** One place of a widget, resolved to a position, with its forecast if there is one. */
-private class PlaceState(val place: WidgetPlace, val lat: Double?, val lon: Double?, val forecast: WidgetForecast?)
+class PlaceState internal constructor(val place: WidgetPlace, val lat: Double?, val lon: Double?, val forecast: WidgetForecast?)
 
-private class ConfiguredState(
+class ConfiguredState internal constructor(
     val appWidgetId: Int,
     val config: WidgetConfig?,
     val places: List<PlaceState> = emptyList(),
@@ -94,12 +92,12 @@ private class ConfiguredState(
  * widget has its own [WidgetConfig], set up in [WidgetSetupActivity]; until then it asks
  * to be set up.
  */
-abstract class ConfiguredWidget(val kind: WidgetKind) : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val state = load(context, appWidgetId)
-        provideContent { Content(state) }
-    }
+abstract class ConfiguredWidget(val kind: WidgetKind) : ReloadingWidget<ConfiguredState>() {
+    override suspend fun load(context: Context, id: GlanceId): ConfiguredState =
+        load(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
+
+    @Composable
+    override fun Content(data: ConfiguredState, loading: Boolean) = ConfiguredContent(data, loading)
 
     private suspend fun load(context: Context, appWidgetId: Int): ConfiguredState {
         val settings = SharedServices.appSettings()
@@ -150,7 +148,7 @@ class ClockWidget : ConfiguredWidget(WidgetKind.CLOCK)
 class PlacesWidget : ConfiguredWidget(WidgetKind.PLACES)
 
 @Composable
-private fun Content(state: ConfiguredState) {
+private fun ConfiguredContent(state: ConfiguredState, loading: Boolean) {
     val context = LocalContext.current
     val config = state.config
     val setup = Intent(context, WidgetSetupActivity::class.java)
@@ -158,8 +156,10 @@ private fun Content(state: ConfiguredState) {
         .setData(Uri.parse("meteocool-widget://setup/${state.appWidgetId}"))
     val root = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp).background(Background)
     if (config == null) {
+        // Just set up, its config being loaded: not "Tap to set up" for that moment.
+        val text = if (loading) R.string.widget_loading else R.string.widget_set_up
         Box(root.padding(12.dp).clickable(actionStartActivity(setup)), contentAlignment = Alignment.Center) {
-            Text(context.getString(R.string.widget_set_up), style = TextStyle(color = OnBackground, fontSize = 14.sp))
+            Text(context.getString(text), style = TextStyle(color = OnBackground, fontSize = 14.sp))
         }
         return
     }
@@ -264,7 +264,7 @@ internal fun widgetFor(kind: WidgetKind): ConfiguredWidget = when (kind) {
 class RefreshConfiguredAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val kind = kindOf(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) ?: return
-        widgetFor(kind).update(context, glanceId)
+        widgetFor(kind).reload(context, glanceId)
     }
 }
 
@@ -324,7 +324,7 @@ class ConfiguredWidgetsWorker(context: Context, params: WorkerParameters) : Coro
             ConfiguredWidgets.cancel(applicationContext)
             return Result.success()
         }
-        WidgetKind.entries.forEach { widgetFor(it).updateAll(applicationContext) }
+        WidgetKind.entries.forEach { widgetFor(it).reloadAll(applicationContext) }
         return Result.success()
     }
 }

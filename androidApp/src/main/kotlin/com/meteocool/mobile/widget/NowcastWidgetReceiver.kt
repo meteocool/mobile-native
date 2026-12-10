@@ -3,7 +3,6 @@ package com.meteocool.mobile.widget
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -38,7 +37,7 @@ class NowcastWidgetReceiver : GlanceAppWidgetReceiver() {
 /** Fetches and redraws every placed nowcast widget. */
 class NowcastRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        NowcastWidget().updateAll(applicationContext)
+        NowcastWidget().reloadAll(applicationContext)
         return Result.success()
     }
 }

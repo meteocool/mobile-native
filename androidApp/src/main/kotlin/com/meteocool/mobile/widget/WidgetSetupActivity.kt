@@ -41,7 +41,7 @@ class WidgetSetupActivity : ComponentActivity() {
                     ConfiguredWidgets.schedule(applicationContext)
                     lifecycleScope.launch {
                         val glanceId = GlanceAppWidgetManager(applicationContext).getGlanceIdBy(appWidgetId)
-                        widgetFor(kind).update(applicationContext, glanceId)
+                        widgetFor(kind).reload(applicationContext, glanceId)
                         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
                         finish()
                     }

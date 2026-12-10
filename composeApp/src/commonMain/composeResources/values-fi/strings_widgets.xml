@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Sadetutka</string>
+    <string name="widget_kind_radar">Tutka</string>
     <string name="widget_kind_forecast">Sade-ennuste</string>
     <string name="widget_kind_clock">Sadekello</string>
     <string name="widget_kind_places">Paikat</string>

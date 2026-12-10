@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Vihmaradar</string>
+    <string name="widget_kind_radar">Radar</string>
     <string name="widget_kind_forecast">Vihmaprognoos</string>
     <string name="widget_kind_clock">Vihmakell</string>
     <string name="widget_kind_places">Kohad</string>
