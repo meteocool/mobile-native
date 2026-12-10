@@ -16,9 +16,11 @@ bundled with the app or linked into it, and stays under its authors' licences.
 |---|---|
 | [MapLibre Native](https://github.com/maplibre/maplibre-native), through [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi) (OpenGL runtime on Android, Metal runtime on iOS) | BSD 2-Clause |
 | [MapLibre Compose](https://github.com/maplibre/maplibre-compose) | BSD 3-Clause |
-| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Activity, Lifecycle, Glance and WorkManager | Apache 2.0 |
-| [Kotlin standard library, kotlinx.coroutines, kotlinx.serialization](https://github.com/Kotlin) | Apache 2.0 |
-| [Ktor client](https://github.com/ktorio/ktor), with OkHttp on Android | Apache 2.0 |
+| [Protomaps basemaps](https://github.com/protomaps/basemaps): the vector tile schema and the map style the base map is drawn after | BSD 3-Clause |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Core, Activity, Lifecycle, Glance and WorkManager | Apache 2.0 |
+| [Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-io](https://github.com/Kotlin) | Apache 2.0 |
+| [Ktor client](https://github.com/ktorio/ktor), with the OkHttp engine on Android and the Darwin engine on iOS | Apache 2.0 |
+| [OkHttp](https://github.com/square/okhttp) and [Okio](https://github.com/square/okio) | Apache 2.0 |
 | [Koin](https://github.com/InsertKoinIO/koin) | Apache 2.0 |
 | [Multiplatform Settings](https://github.com/russhwolf/multiplatform-settings) | Apache 2.0 |
 

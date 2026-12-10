@@ -1,5 +1,6 @@
 package com.meteocool.shared
 
+import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.settings.StoredAppSettings
 import com.meteocool.shared.widget.WidgetSettings
 import com.russhwolf.settings.MapSettings
@@ -23,5 +24,15 @@ class WidgetSettingsTest {
         WidgetSettings.save(settings, Double.NaN, 11.6, now)
         WidgetSettings.save(settings, 91.0, 11.6, now)
         assertNull(WidgetSettings.lastFix(settings, now))
+    }
+
+    @Test fun `a cached forecast reads back for the same place with its fetch time`() {
+        val settings = StoredAppSettings(MapSettings())
+        val forecast = RainForecast(now - 300, 300, listOf(null, 30.0, 35.0), observed = 1, threshold = 20.0)
+        assertNull(WidgetSettings.cached(settings, 48.1, 11.6, now))
+        WidgetSettings.cache(settings, 48.1, 11.6, now, forecast)
+        assertEquals(forecast to now, WidgetSettings.cached(settings, 48.105, 11.6, now + 1800))
+        assertNull(WidgetSettings.cached(settings, 48.5, 11.6, now + 1800))
+        assertNull(WidgetSettings.cached(settings, 48.1, 11.6, now + WidgetSettings.CACHE_MAX_AGE_SECONDS + 1))
     }
 }

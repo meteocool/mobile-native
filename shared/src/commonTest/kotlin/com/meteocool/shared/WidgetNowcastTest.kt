@@ -16,7 +16,8 @@ class WidgetNowcastTest {
     @Test fun `no forecast is unavailable without bars`() {
         val n = WidgetNowcast.of(null, now)
         assertEquals(ForecastHeadline.Unavailable, n.headline)
-        assertEquals("UNAVAILABLE", n.kind)
+        assertEquals(WidgetNowcast.Kind.UNAVAILABLE, n.kind)
+        assertNull(n.updated)
         assertTrue(n.bars.isEmpty())
         assertNull(n.peakDbz)
     }
@@ -30,7 +31,7 @@ class WidgetNowcastTest {
         assertEquals(RainIntensity.HEAVY, n.bars[1].level)
         assertTrue(n.bars[2].height > n.bars[1].height)
         assertEquals(45.0, n.peakDbz)
-        assertEquals("STARTS_IN", n.kind)
+        assertEquals(WidgetNowcast.Kind.STARTS_IN, n.kind)
         assertEquals(RainIntensity.VERY_HEAVY, n.level)
         assertEquals(5, n.minutes)
     }
@@ -46,5 +47,15 @@ class WidgetNowcastTest {
     @Test fun `bars stop after two hours`() {
         val n = WidgetNowcast.of(forecast(*Array(40) { 0.0 }), now)
         assertEquals(WidgetNowcast.MAX_BARS, n.bars.size)
+    }
+
+    @Test fun `bars carry their dbz and colour in the chosen palette`() {
+        val n = WidgetNowcast.sample(1_800_000_000L)
+        assertEquals(WidgetNowcast.Kind.STARTS_IN, n.kind)
+        val colours = n.colours("classic")
+        assertEquals(n.bars.size, colours.size)
+        n.bars.zip(colours).forEach { (bar, colour) -> assertEquals(bar.level == null, colour == null) }
+        assertTrue(!n.bars.first().forecast && n.bars.drop(1).all { it.forecast })
+        assertTrue(n.bars.any { it.level != null })
     }
 }

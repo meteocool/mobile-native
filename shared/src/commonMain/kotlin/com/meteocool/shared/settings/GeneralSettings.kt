@@ -13,4 +13,7 @@ enum class UnitSystem { METRIC, IMPERIAL }
 object GeneralSettings {
     val THEME = SettingKey.enum("settings.theme", ThemeMode.SYSTEM)
     val UNITS = SettingKey.enum("settings.units", UnitSystem.METRIC)
+
+    /** The radar colour map (a `RadarColormaps` name): the map, the forecast chart and the widgets use it. */
+    val RADAR_PALETTE = SettingKey.string("map.radar.palette", "classic")
 }

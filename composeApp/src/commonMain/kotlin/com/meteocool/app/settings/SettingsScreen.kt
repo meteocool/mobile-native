@@ -20,6 +20,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -143,7 +144,7 @@ private fun MainPage(settings: AppSettings, open: (Page) -> Unit) {
                 ListItem(
                     headlineContent = { Text(stringResource(Res.string.settings_rotate)) },
                     supportingContent = { Text(stringResource(Res.string.settings_rotate_summary)) },
-                    trailingContent = { Switch(checked = rotate, onCheckedChange = null) },
+                    trailingContent = { Switch(checked = rotate, onCheckedChange = null, colors = switchColours()) },
                     modifier = Modifier.clickable(role = Role.Switch) { settings[MapSettings.ROTATE] = !rotate },
                 )
             }
@@ -302,3 +303,15 @@ private fun <T> ChoiceRow(title: StringResource, settings: AppSettings, key: Set
         dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(Res.string.settings_cancel)) } },
     )
 }
+
+/**
+ * The theme's `outline` is the light divider grey, the same as the switch track, which
+ * made the unchecked thumb invisible in the light theme. Draw it in the secondary text
+ * colour instead, on both themes.
+ */
+@Composable
+private fun switchColours() = SwitchDefaults.colors(
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+)

@@ -20,7 +20,8 @@ object SharedServices {
     /** The app's settings store: SharedPreferences on Android, the shared app-group defaults on iOS. */
     fun appSettings(): AppSettings = StoredAppSettings(platformSettings())
 
-    fun nowcastLoader(api: MeteocoolApi = api()): NowcastLoader = NowcastLoader(api)
+    fun nowcastLoader(api: MeteocoolApi = api(), settings: AppSettings = appSettings()): NowcastLoader =
+        NowcastLoader(api, settings)
 }
 
 internal expect fun platformSettings(): com.russhwolf.settings.Settings

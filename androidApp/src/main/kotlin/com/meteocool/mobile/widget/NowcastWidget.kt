@@ -46,7 +46,7 @@ import com.meteocool.shared.widget.WidgetNowcast
 import java.util.Date
 
 /** What the widget shows: the nowcast, or that there is no position to show one for. */
-private class WidgetState(val nowcast: WidgetNowcast?, val peak: String?)
+private class WidgetState(val nowcast: WidgetNowcast?, val peak: String?, val colours: List<Int?> = emptyList())
 
 private val Background = ColorProvider(day = Color(0xFFFDFBFF), night = Color(0xFF1A1C20))
 private val OnBackground = ColorProvider(day = Color(0xFF1A1C20), night = Color(0xFFE3E2E6))
@@ -54,10 +54,6 @@ private val Muted = ColorProvider(day = Color(0xFF5D626C), night = Color(0xFFC2C
 private val Track = ColorProvider(day = Color(0xFFE1E3EA), night = Color(0xFF43474E))
 private val Accent = ColorProvider(day = Color(0xFF2A6FC4), night = Color(0xFFA9C7FF))
 
-/** Bar colours per [RainIntensity] level, light rain to extreme. */
-private val LevelColours = listOf(0xFF8BB8E8, 0xFF2A6FC4, 0xFF1C4580, 0xFF7B2FBF, 0xFFC0262D).map {
-    ColorProvider(day = Color(it), night = Color(it))
-}
 
 private const val BAR_AREA_DP = 48
 private const val BARS_PER_GROUP = 6
@@ -72,8 +68,12 @@ class NowcastWidget : GlanceAppWidget() {
     private suspend fun load(context: Context): WidgetState {
         val settings = SharedServices.appSettings()
         val position = WidgetLocation.current(context, settings) ?: return WidgetState(null, null)
-        val nowcast = SharedServices.nowcastLoader().load(position.first, position.second)
-        return WidgetState(nowcast, RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS]))
+        val nowcast = SharedServices.nowcastLoader(settings = settings).load(position.first, position.second)
+        return WidgetState(
+            nowcast,
+            RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS]),
+            nowcast.colours(settings[GeneralSettings.RADAR_PALETTE]),
+        )
     }
 }
 
@@ -101,9 +101,15 @@ private fun Content(state: WidgetState) {
         val nowcast = state.nowcast
         if (nowcast != null && nowcast.bars.isNotEmpty()) {
             Spacer(GlanceModifier.height(8.dp))
-            Bars(nowcast)
+            Bars(nowcast, state.colours)
             Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
-                Text(context.getString(R.string.widget_now), style = TextStyle(color = Muted, fontSize = 11.sp))
+                // A cached nowcast starts in the past: label its first bar with its clock time, not "now".
+                val first = if (System.currentTimeMillis() / 1000 - nowcast.start > nowcast.interval) {
+                    clock(context, nowcast.start)
+                } else {
+                    context.getString(R.string.widget_now)
+                }
+                Text(first, style = TextStyle(color = Muted, fontSize = 11.sp))
                 Spacer(GlanceModifier.defaultWeight())
                 val minutes = nowcast.bars.size * nowcast.interval / 60
                 Text(context.getString(R.string.widget_in_minutes, minutes), style = TextStyle(color = Muted, fontSize = 11.sp))
@@ -112,7 +118,7 @@ private fun Content(state: WidgetState) {
         Spacer(GlanceModifier.defaultWeight())
         val footer = listOfNotNull(
             state.peak?.let { context.getString(R.string.widget_peak, it) },
-            nowcast?.let { context.getString(R.string.widget_updated, DateFormat.getTimeFormat(context).format(Date(it.updated * 1000))) },
+            nowcast?.updated?.let { context.getString(R.string.widget_updated, clock(context, it)) },
         ).joinToString(" · ")
         if (footer.isNotEmpty()) Text(footer, style = TextStyle(color = Muted, fontSize = 11.sp), maxLines = 1)
     }
@@ -120,13 +126,15 @@ private fun Content(state: WidgetState) {
 
 /** Glance allows at most ten children per row, so the bars are laid out in nested rows of [BARS_PER_GROUP]. */
 @Composable
-private fun Bars(nowcast: WidgetNowcast) {
+private fun Bars(nowcast: WidgetNowcast, colours: List<Int?>) {
     Row(GlanceModifier.fillMaxWidth().height(BAR_AREA_DP.dp), verticalAlignment = Alignment.Bottom) {
-        nowcast.bars.chunked(BARS_PER_GROUP).forEach { group ->
+        nowcast.bars.indices.chunked(BARS_PER_GROUP).forEach { group ->
             Row(GlanceModifier.defaultWeight().height(BAR_AREA_DP.dp), verticalAlignment = Alignment.Bottom) {
-                group.forEach { bar ->
+                group.forEach { i ->
+                    val bar = nowcast.bars[i]
                     val height = (bar.height * BAR_AREA_DP).coerceAtLeast(2f).dp
-                    val colour = bar.level?.let { LevelColours[it.coerceIn(0, LevelColours.lastIndex)] } ?: Track
+                    // The radar palette chosen in Settings, as the map and the forecast chart draw it.
+                    val colour = colours.getOrNull(i)?.let { Color(it).let { c -> ColorProvider(day = c, night = c) } } ?: Track
                     Box(
                         GlanceModifier.defaultWeight().height(BAR_AREA_DP.dp).padding(horizontal = 1.dp),
                         contentAlignment = Alignment.BottomCenter,
@@ -143,13 +151,16 @@ private fun headline(context: Context, nowcast: WidgetNowcast?): String {
     if (nowcast == null) return context.getString(R.string.widget_no_location)
     val level = if (nowcast.level >= 0) levelName(context, nowcast.level) else ""
     return when (nowcast.kind) {
-        "STARTS_IN" -> if (nowcast.minutes <= 0) context.getString(R.string.widget_starts_now, level)
+        WidgetNowcast.Kind.STARTS_IN -> if (nowcast.minutes <= 0) context.getString(R.string.widget_starts_now, level)
             else context.getString(R.string.widget_starts_in, level, nowcast.minutes)
-        "RAINING_NOW" -> context.getString(R.string.widget_raining, level)
-        "DRY" -> context.getString(R.string.widget_dry)
-        else -> context.getString(R.string.widget_unavailable)
+        WidgetNowcast.Kind.RAINING_NOW -> context.getString(R.string.widget_raining, level)
+        WidgetNowcast.Kind.DRY -> context.getString(R.string.widget_dry)
+        WidgetNowcast.Kind.UNAVAILABLE -> context.getString(R.string.widget_unavailable)
     }
 }
+
+private fun clock(context: Context, epochSeconds: Long): String =
+    DateFormat.getTimeFormat(context).format(Date(epochSeconds * 1000))
 
 private fun levelName(context: Context, level: Int): String = context.getString(
     when (level) {

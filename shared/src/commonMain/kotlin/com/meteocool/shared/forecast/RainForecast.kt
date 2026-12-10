@@ -4,6 +4,7 @@ import com.meteocool.shared.asObjectOrNull
 import com.meteocool.shared.double
 import com.meteocool.shared.parseJsonOrNull
 import com.meteocool.shared.string
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,6 +14,7 @@ import kotlin.math.min
  * The radar timeseries for one place: reflectivity per frame, observations
  * first, then the nowcast. Missing radar never means dry.
  */
+@Serializable
 data class RainForecast(
     val start: Long,
     val interval: Int,
