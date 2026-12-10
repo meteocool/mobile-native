@@ -1,5 +1,6 @@
 package com.meteocool.shared.alerts
 
+import com.meteocool.shared.api.BackendEnvironment
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -70,8 +71,11 @@ object PushRegistration {
         )
 }
 
-/** The two write endpoints of the push contract. Each returns whether the backend took the request. */
-class PushApi(private val client: HttpClient, private val api: String = "https://api.meteocool.com") {
+/**
+ * The two write endpoints of the push contract. Each returns whether the backend took the request.
+ * Always production, whatever [com.meteocool.shared.api.Backend] says: alerts are sent from there.
+ */
+class PushApi(private val client: HttpClient, private val api: String = BackendEnvironment.PRODUCTION.api) {
 
     suspend fun register(body: JsonObject): Boolean = post("$api/post_location", body)
 

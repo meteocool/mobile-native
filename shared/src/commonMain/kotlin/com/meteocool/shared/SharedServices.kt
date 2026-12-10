@@ -1,5 +1,6 @@
 package com.meteocool.shared
 
+import com.meteocool.shared.api.Backend
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.StoredAppSettings
@@ -15,10 +16,17 @@ object SharedServices {
     /** Ktor with the platform's engine: OkHttp on Android, Darwin on iOS. */
     fun httpClient(): HttpClient = HttpClient()
 
-    fun api(client: HttpClient = httpClient()): MeteocoolApi = MeteocoolApi(client)
+    /** The API on this process's [Backend] environment, fixed by the first call here or to [appSettings]. */
+    fun api(client: HttpClient = httpClient()): MeteocoolApi {
+        val backend = Backend.start(appSettings())
+        return MeteocoolApi(client, backend.api, backend.data)
+    }
 
-    /** The app's settings store: SharedPreferences on Android, the shared app-group defaults on iOS. */
-    fun appSettings(): AppSettings = StoredAppSettings(platformSettings())
+    /**
+     * The app's settings store: SharedPreferences on Android, the shared app-group defaults on iOS.
+     * The first call also fixes the [Backend] environment for this process.
+     */
+    fun appSettings(): AppSettings = StoredAppSettings(platformSettings()).also { Backend.start(it) }
 
     fun nowcastLoader(api: MeteocoolApi = api(), settings: AppSettings = appSettings()): NowcastLoader =
         NowcastLoader(api, settings)
