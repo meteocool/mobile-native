@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Pluie à court terme</string>
+    <string name="widget_description">Quand la pluie commence ou s\'arrête à votre position, sur les deux prochaines heures.</string>
+    <string name="widget_loading">Chargement…</string>
+    <string name="widget_refresh">Actualiser</string>
+    <string name="widget_now">maintenant</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s dans %2$d min</string>
+    <string name="widget_starts_now">%1$s commence maintenant</string>
+    <string name="widget_raining">%1$s en ce moment</string>
+    <string name="widget_dry">Pas de pluie prévue dans les 2 prochaines heures</string>
+    <string name="widget_unavailable">Données météo indisponibles ou périmées</string>
+    <string name="widget_no_location">Position indisponible. Ouvrez meteocool.</string>
+    <string name="widget_peak">jusqu\'à %1$s</string>
+    <string name="widget_updated">mis à jour à %1$s</string>
+    <string name="widget_level_light">Pluie faible</string>
+    <string name="widget_level_rain">Pluie</string>
+    <string name="widget_level_heavy">Pluie forte</string>
+    <string name="widget_level_intense">Pluie assez forte</string>
+</resources>

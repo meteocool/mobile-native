@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Traženje lokacije…</string>
+    <string name="sheet_location_denied">Dopusti lokaciju za prognozu kiše ovdje</string>
+    <string name="sheet_allow_location">Dopusti</string>
+    <string name="sheet_play">Pokreni radar</string>
+    <string name="sheet_pause">Pauza</string>
+    <string name="sheet_now">Sada</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Oluje</string>
+    <string name="sheet_overlay_mesocyclones">Mezo</string>
+    <string name="sheet_overlay_lightning">Munje</string>
+    <string name="sheet_overlay_motion">Kretanje</string>
+    <string name="sheet_unavailable">Prognoza kiše nije dostupna</string>
+    <string name="sheet_checking">Provjeravam kišu…</string>
+    <string name="sheet_dry_through">Kiša se ne očekuje do %1$s</string>
+    <string name="sheet_level_light">Slaba kiša</string>
+    <string name="sheet_level_rain">Kiša</string>
+    <string name="sheet_level_heavy">Jaka kiša</string>
+    <string name="sheet_level_very_heavy">Vrlo jaka kiša</string>
+    <string name="sheet_level_extreme">Ekstremna kiša</string>
+    <string name="sheet_starts_in">%1$s za %2$s</string>
+    <string name="sheet_raining_now">%1$s sada</string>
+    <string name="sheet_no_location">Uključi lokaciju da vidiš kišu kod sebe</string>
+    <string name="sheet_your_location">Tvoja lokacija</string>
+    <string name="sheet_duration_minutes">%1$d min</string>
+    <string name="sheet_duration_hours">%1$d h</string>
+    <string name="sheet_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="sheet_lasts">traje %1$s</string>
+    <string name="sheet_ends_in">završava za %1$s</string>
+    <string name="sheet_beyond">nastavlja se i nakon kraja prognoze</string>
+    <string name="sheet_peak">vrh %1$s mm/h</string>
+    <string name="sheet_live">Uživo</string>
+    <string name="sheet_back_to_live">Natrag na uživo</string>
+    <string name="sheet_expand">Prikaži prognozu</string>
+    <string name="sheet_collapse">Sakrij prognozu</string>
+    <string name="sheet_scrub">Vrijeme radara</string>
+    <string name="sheet_chart">Prognoza kiše</string>
+    <string name="sheet_legend_dbz">%1$d dBZ</string>
+    <string name="sheet_offline">izvan mreže od %1$s</string>
+    <string name="sheet_retry">Pokušaj ponovno</string>
+    <string name="sheet_reflectivity_note">Grafikon prikazuje reflektivnost kiše (dBZ), ne proizvod s karte</string>
+    <string name="sheet_archive_title">Arhiva radara</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
+</resources>

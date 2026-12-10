@@ -1,0 +1,3 @@
+/* Norwegian Bokmål permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool viser posisjonen din på radarkartet og regnvarselet der du er.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool sjekker regnvarselet der du er mens appen er lukket, for å varsle deg før regnet starter.";

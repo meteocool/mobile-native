@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Finder din placering…</string>
+    <string name="sheet_location_denied">Tillad placering for regnudsigten her</string>
+    <string name="sheet_allow_location">Tillad</string>
+    <string name="sheet_play">Afspil radaren</string>
+    <string name="sheet_pause">Pause</string>
+    <string name="sheet_now">Nu</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Torden</string>
+    <string name="sheet_overlay_mesocyclones">Meso</string>
+    <string name="sheet_overlay_lightning">Lyn</string>
+    <string name="sheet_overlay_motion">Bevægelse</string>
+    <string name="sheet_unavailable">Regnprognose ikke tilgængelig</string>
+    <string name="sheet_checking">Tjekker regnen…</string>
+    <string name="sheet_dry_through">Ingen regn ventet frem til %1$s</string>
+    <string name="sheet_level_light">Let regn</string>
+    <string name="sheet_level_rain">Regn</string>
+    <string name="sheet_level_heavy">Kraftig regn</string>
+    <string name="sheet_level_very_heavy">Meget kraftig regn</string>
+    <string name="sheet_level_extreme">Ekstrem regn</string>
+    <string name="sheet_starts_in">%1$s om %2$s</string>
+    <string name="sheet_raining_now">%1$s nu</string>
+    <string name="sheet_no_location">Slå placering til for at se regnen, hvor du er</string>
+    <string name="sheet_your_location">Din placering</string>
+    <string name="sheet_duration_minutes">%1$d min</string>
+    <string name="sheet_duration_hours">%1$d t</string>
+    <string name="sheet_duration_hours_minutes">%1$d t %2$d min</string>
+    <string name="sheet_lasts">varer %1$s</string>
+    <string name="sheet_ends_in">slutter om %1$s</string>
+    <string name="sheet_beyond">fortsætter efter prognosens slutning</string>
+    <string name="sheet_peak">top %1$s mm/t</string>
+    <string name="sheet_live">Live</string>
+    <string name="sheet_back_to_live">Tilbage til live</string>
+    <string name="sheet_expand">Vis prognosen</string>
+    <string name="sheet_collapse">Skjul prognosen</string>
+    <string name="sheet_scrub">Radartid</string>
+    <string name="sheet_chart">Regnprognose</string>
+    <string name="sheet_legend_dbz">%1$d dBZ</string>
+    <string name="sheet_offline">offline siden %1$s</string>
+    <string name="sheet_retry">Prøv igen</string>
+    <string name="sheet_reflectivity_note">Grafen viser regnens reflektivitet (dBZ), ikke kortets produkt</string>
+    <string name="sheet_archive_title">Radararkiv</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
+</resources>

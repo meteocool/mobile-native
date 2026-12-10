@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Sade nyt</string>
+    <string name="widget_description">Milloin sade alkaa tai loppuu sijainnissasi seuraavan kahden tunnin aikana.</string>
+    <string name="widget_loading">Ladataan…</string>
+    <string name="widget_refresh">Päivitä</string>
+    <string name="widget_now">Nyt</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s %2$d min päästä</string>
+    <string name="widget_starts_now">%1$s alkaa nyt</string>
+    <string name="widget_raining">%1$s nyt</string>
+    <string name="widget_dry">Sadetta ei odoteta seuraavan 2 tunnin aikana</string>
+    <string name="widget_unavailable">Säätiedot puuttuvat tai ovat vanhentuneet</string>
+    <string name="widget_no_location">Sijainti puuttuu. Avaa meteocool.</string>
+    <string name="widget_peak">enintään %1$s</string>
+    <string name="widget_updated">päivitetty %1$s</string>
+    <string name="widget_level_light">Heikko sade</string>
+    <string name="widget_level_rain">Sade</string>
+    <string name="widget_level_heavy">Rankkasade</string>
+    <string name="widget_level_intense">Voimakas sade</string>
+</resources>

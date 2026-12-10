@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Locatie bepalen…</string>
+    <string name="sheet_location_denied">Sta locatie toe voor de regenverwachting hier</string>
+    <string name="sheet_allow_location">Toestaan</string>
+    <string name="sheet_play">Radar afspelen</string>
+    <string name="sheet_pause">Pauzeren</string>
+    <string name="sheet_now">Nu</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Onweer</string>
+    <string name="sheet_overlay_mesocyclones">Meso\'s</string>
+    <string name="sheet_overlay_lightning">Bliksem</string>
+    <string name="sheet_overlay_motion">Beweging</string>
+    <string name="sheet_unavailable">Regenverwachting niet beschikbaar</string>
+    <string name="sheet_checking">Regen controleren…</string>
+    <string name="sheet_dry_through">Geen regen verwacht tot %1$s</string>
+    <string name="sheet_level_light">Lichte regen</string>
+    <string name="sheet_level_rain">Regen</string>
+    <string name="sheet_level_heavy">Zware regen</string>
+    <string name="sheet_level_very_heavy">Zeer zware regen</string>
+    <string name="sheet_level_extreme">Extreme regen</string>
+    <string name="sheet_starts_in">%1$s over %2$s</string>
+    <string name="sheet_raining_now">%1$s nu</string>
+    <string name="sheet_no_location">Zet je locatie aan om de regen bij jou te zien</string>
+    <string name="sheet_your_location">Jouw locatie</string>
+    <string name="sheet_duration_minutes">%1$d min</string>
+    <string name="sheet_duration_hours">%1$d u</string>
+    <string name="sheet_duration_hours_minutes">%1$d u %2$d min</string>
+    <string name="sheet_lasts">duurt %1$s</string>
+    <string name="sheet_ends_in">stopt over %1$s</string>
+    <string name="sheet_beyond">gaat door na het einde van de verwachting</string>
+    <string name="sheet_peak">piek %1$s mm/h</string>
+    <string name="sheet_live">Live</string>
+    <string name="sheet_back_to_live">Terug naar live</string>
+    <string name="sheet_expand">Verwachting tonen</string>
+    <string name="sheet_collapse">Verwachting verbergen</string>
+    <string name="sheet_scrub">Radartijd</string>
+    <string name="sheet_chart">Regenverwachting</string>
+    <string name="sheet_legend_dbz">%1$d dBZ</string>
+    <string name="sheet_offline">offline sinds %1$s</string>
+    <string name="sheet_retry">Probeer opnieuw</string>
+    <string name="sheet_reflectivity_note">De grafiek toont de reflectiviteit van regen (dBZ), niet het product op de kaart</string>
+    <string name="sheet_archive_title">Radararchief</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
+</resources>
