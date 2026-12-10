@@ -42,7 +42,8 @@ data class MotionLayer(val tileId: String, val validAt: Long) {
 
 /** Where the map's tiles are, as MapLibre URL templates. */
 object TileUrls {
-    const val ASSETS = "https://assets.meteocool.com/meteoradar"
+    /** The current environment's asset host ([Backend.current]); radar, lightning and motion tiles live there. */
+    val assets: String get() = Backend.current.assets
 
     /** The asset bucket of observed radar frames. */
     const val RADAR_BUCKET = "meteoradar"
@@ -50,7 +51,7 @@ object TileUrls {
     /** The asset bucket of nowcast frames, which are not in [RADAR_BUCKET]. */
     const val NOWCAST_BUCKET = "meteonowcast"
 
-    /** Base map vector tiles, Protomaps schema, up to zoom 15. */
+    /** Base map vector tiles, Protomaps schema, up to zoom 15. Production in every [BackendEnvironment]. */
     const val BASEMAP = "https://map.meteocool.com/20260104/{z}/{x}/{y}.mvt"
 
     /**
@@ -65,11 +66,11 @@ object TileUrls {
      * to 9. [bucket] is the frame's [com.meteocool.shared.radar.RadarFrame.bucket].
      */
     fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET): String =
-        "https://assets.meteocool.com/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
+        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
 
-    fun lightning(tileId: String): String = "$ASSETS/$tileId/{z}/{x}/{y}.pbf"
+    fun lightning(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
 
-    fun motion(tileId: String): String = "$ASSETS/$tileId/{z}/{x}/{y}.pbf"
+    fun motion(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
 
     /**
      * Splits a marked radar tile URL into the URL to fetch and the palette,

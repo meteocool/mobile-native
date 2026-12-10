@@ -48,7 +48,13 @@ import com.meteocool.app.resources.settings_about_meteocool
 import com.meteocool.app.resources.settings_alerts
 import com.meteocool.app.resources.settings_alerts_summary
 import com.meteocool.app.resources.settings_back
+import com.meteocool.app.resources.settings_backend
+import com.meteocool.app.resources.settings_backend_experimental
+import com.meteocool.app.resources.settings_backend_production
+import com.meteocool.app.resources.settings_backend_restart
+import com.meteocool.app.resources.settings_backend_summary
 import com.meteocool.app.resources.settings_cancel
+import com.meteocool.app.resources.settings_experimental
 import com.meteocool.app.resources.settings_feedback
 import com.meteocool.app.resources.settings_general
 import com.meteocool.app.resources.settings_github
@@ -78,6 +84,8 @@ import com.meteocool.app.resources.settings_units_metric
 import com.meteocool.app.resources.settings_version
 import com.meteocool.app.resources.weather_tools
 import com.meteocool.app.weather.RainStatus
+import com.meteocool.shared.api.Backend
+import com.meteocool.shared.api.BackendEnvironment
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.settings.SettingKey
@@ -162,6 +170,10 @@ private fun MainPage(settings: AppSettings, open: (Page) -> Unit) {
 
             section(Res.string.weather_tools)
             item { LinkRow(Res.string.rain_monitor, chevron = true) { open(Page.RAIN_STATUS) } }
+
+            section(Res.string.settings_experimental)
+            item { ChoiceRow(Res.string.settings_backend, settings, Backend.SETTING, BACKENDS) }
+            item { BackendNote(settings) }
 
             section(Res.string.settings_about)
             item { LinkRow(Res.string.settings_sources, chevron = true) { open(Page.SOURCES) } }
@@ -248,6 +260,27 @@ private fun LazyListScope.section(title: StringResource) {
     }
 }
 
+/** What the backend choice does, and that it waits for a restart while it differs from the running one. */
+@Composable
+private fun BackendNote(settings: AppSettings) {
+    val chosen by settings.observe(Backend.SETTING).collectAsState()
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            stringResource(Res.string.settings_backend_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (chosen != Backend.current) {
+            Text(
+                stringResource(Res.string.settings_backend_restart),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
 private fun LazyListScope.footer(text: StringResource) {
     item {
         HorizontalDivider()
@@ -321,4 +354,9 @@ private fun switchColours() = SwitchDefaults.colors(
     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
     uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
     uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+)
+
+private val BACKENDS = mapOf(
+    BackendEnvironment.PRODUCTION to Res.string.settings_backend_production,
+    BackendEnvironment.EXPERIMENTAL to Res.string.settings_backend_experimental,
 )

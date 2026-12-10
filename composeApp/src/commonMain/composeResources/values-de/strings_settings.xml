@@ -62,4 +62,10 @@
     <string name="settings_source_blitzortung">Blitze · CC BY-SA 4.0, bearbeitet</string>
     <string name="settings_source_osm">Kartendaten · ODbL</string>
     <string name="settings_source_protomaps">Schema der Kartenkacheln und Schriftzeichen</string>
+    <string name="settings_experimental">Experimentell</string>
+    <string name="settings_backend">Backend</string>
+    <string name="settings_backend_production">meteocool (Standard)</string>
+    <string name="settings_backend_experimental">meteocool next (experimentell)</string>
+    <string name="settings_backend_summary">Experimentell: Radar, Vorhersagen, Blitze und Stationen vom nächsten meteocool-Backend, das langsamer oder nicht erreichbar sein kann. Regenalarme, geteilte Links und die Grundkarte bleiben beim Standard-Backend. Wirkt nach einem Neustart der App.</string>
+    <string name="settings_backend_restart">Starte die App neu, um das Backend zu wechseln.</string>
 </resources>

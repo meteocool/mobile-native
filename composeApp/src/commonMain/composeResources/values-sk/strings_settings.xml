@@ -56,4 +56,10 @@
     <string name="settings_source_blitzortung">Blesky · CC BY-SA 4.0, upravené</string>
     <string name="settings_source_osm">Údaje podkladovej mapy · ODbL</string>
     <string name="settings_source_protomaps">Schéma dlaždíc a glyfy podkladovej mapy</string>
+    <string name="settings_experimental">Experimental</string>
+    <string name="settings_backend">Backend</string>
+    <string name="settings_backend_production">meteocool (default)</string>
+    <string name="settings_backend_experimental">meteocool next (experimental)</string>
+    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool\'s next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
+    <string name="settings_backend_restart">Restart the app to switch the backend.</string>
 </resources>

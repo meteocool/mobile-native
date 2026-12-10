@@ -23,12 +23,12 @@ import kotlinx.coroutines.CancellationException
 /**
  * The read-only meteocool endpoints the native map draws from. Every call
  * returns null on any failure: the map keeps what it has and asks again on
- * its next round.
+ * its next round. The hosts default to [Backend.current].
  */
 class MeteocoolApi(
     private val client: HttpClient,
-    private val api: String = "https://api.meteocool.com",
-    private val data: String = "https://data.meteocool.com",
+    private val api: String = Backend.current.api,
+    private val data: String = Backend.current.data,
 ) {
     suspend fun radarFrames(): RadarFrames? =
         get("$api/v3/radar/timeseries?products=merged")?.let(RadarFrames::parse)

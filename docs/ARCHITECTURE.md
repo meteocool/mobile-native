@@ -93,6 +93,24 @@ Shared logic sits in `shared/widget`: `WidgetConfig` (the per-widget settings),
   The edit sheet cannot show a map, so iOS has no map picking. Clock and
   Places are Android only for now.
 
+## Backend environment
+
+`shared/api/BackendEnvironment.kt` holds the meteocool hosts: `api`, `data` and
+`assets` for `PRODUCTION` and `EXPERIMENTAL` (api-next, data-staging,
+assets-staging). `Backend.current` is the one place that `MeteocoolApi`'s
+defaults and `TileUrls` read from.
+
+The setting, *Settings › Experimental › Backend*, takes effect on the next
+start. `Backend.start` fixes the environment once per process, so a running map
+never mixes one environment's tile ids with the other's tiles. When the
+environment differs from the previous start, the stored widget forecast is
+dropped. Tile caches stay apart because the host is part of every tile URL.
+
+Always production, whatever the setting:
+- push registration (`PushApi`);
+- shared links (`MapLink`);
+- the base map (`TileUrls.BASEMAP`).
+
 ## Dependency injection
 
 Koin. `di/AppModules.kt` declares `coreModule` (HttpClient, `MeteocoolApi`,

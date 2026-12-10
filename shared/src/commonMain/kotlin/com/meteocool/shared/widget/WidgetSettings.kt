@@ -54,6 +54,9 @@ object WidgetSettings {
         settings[CACHE] = json.encodeToString(CachedForecast.serializer(), CachedForecast(lat, lon, fetched, forecast))
     }
 
+    /** Drops the cached forecast, as when the app switches its backend environment. */
+    fun clearCache(settings: AppSettings) = settings.reset(CACHE)
+
     /** The cached forecast for [lat], [lon] and the time it was fetched, or null when there is none that fits. */
     fun cached(settings: AppSettings, lat: Double, lon: Double, nowSeconds: Long): Pair<RainForecast, Long>? {
         val cached = runCatching { json.decodeFromString(CachedForecast.serializer(), settings[CACHE]) }.getOrNull()
