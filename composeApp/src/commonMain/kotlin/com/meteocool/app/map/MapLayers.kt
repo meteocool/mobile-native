@@ -31,9 +31,12 @@ import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.spatialk.geojson.BoundingBox
 import kotlin.time.Duration.Companion.milliseconds
 
+/** How long a radar tile takes to fade in over what was drawn there before. */
+private const val TILE_FADE_MS = 250
+
 /**
  * One raster layer per tile of the frames in [loaded] ([RadarLayerPlan]), only
- * [shown]'s visible. Frames that were
+ * [shown]'s visible, and [held]'s under it while [shown]'s tiles load. Frames that were
  * shown recently stay loaded (hidden), so stepping back and forth through the
  * timeline does not fetch their tiles again.
  *
@@ -45,12 +48,13 @@ import kotlin.time.Duration.Companion.milliseconds
 fun RadarLayers(
     loaded: List<RadarFrame>,
     shown: RadarFrame?,
+    held: RadarFrame?,
     palette: String,
     resources: MapResources,
     opacity: Double = 0.9,
 ) {
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
-    RadarLayerPlan.layers(loaded, shown, palette).forEach { layer ->
+    RadarLayerPlan.layers(loaded, shown, palette, held).forEach { layer ->
         key(layer.id) {
             val index = layer.index
             // Only for its side effect: registered before the source exists, so not even its first tile
@@ -66,8 +70,11 @@ fun RadarLayers(
             }
             Layer(id = layer.id, type = "raster", source = source) {
                 paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
-                paint("raster-fade-duration", js(0))
-                paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+                // A tile fades in over its coarser parent, which MapLibre draws until it has come.
+                paint("raster-fade-duration", js(TILE_FADE_MS))
+                // As long as a tile's fade-in: in a crossfade the frame going out fades as slowly as the
+                // one coming in, so the map does not show through between them.
+                paintTransition("raster-opacity", TransitionOptions(duration = TILE_FADE_MS.milliseconds))
             }
         }
     }

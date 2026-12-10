@@ -78,6 +78,17 @@ class AlertsViewModel(
         lastAt.takeIf { on && !background && it > 0 && AlertRepository.nowSeconds() - it > STALE_SECONDS }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    // Declared before init: its collector can run at once, on Main.immediate, and would meet them unset.
+
+    /** The clock for [CoverageCheck]; replaced in tests. */
+    internal var nowMillis: () -> Long = AlertRepository::nowMillis
+
+    /** One coverage lookup at a time, so the next one sees the last one's record. */
+    private val coverage = Mutex()
+
+    /** The last coverage lookup from the app, recorded as it starts; see [CoverageCheck]. */
+    private var coverageChecked: CoverageCheck.Checked? = null
+
     init {
         // WorkManager keeps its schedule, iOS needs a new request each launch; both are idempotent.
         platform.schedule(enabled.value)
@@ -89,15 +100,6 @@ class AlertsViewModel(
             }
         }
     }
-
-    /** The clock for [CoverageCheck]; replaced in tests. */
-    internal var nowMillis: () -> Long = AlertRepository::nowMillis
-
-    /** One coverage lookup at a time, so the next one sees the last one's record. */
-    private val coverage = Mutex()
-
-    /** The last coverage lookup from the app, recorded as it starts; see [CoverageCheck]. */
-    private var coverageChecked: CoverageCheck.Checked? = null
 
     /**
      * The alerts screen was opened: its notice may stem from a check at another place.

@@ -76,4 +76,23 @@ class RadarLayerPlanTest {
         assertEquals(ch, layers.getValue("ch").index)
         assertNull(layers.getValue("fr").index)
     }
+
+    @Test
+    fun theHeldFrameStaysVisibleUnderTheShownOne() {
+        val before = frame(1, "a", listOf("n1"))
+        val next = frame(2, "b", listOf("n2"))
+        val other = frame(3, "c")
+        val layers = RadarLayerPlan.layers(listOf(other, before, next), shown = next, palette = "classic", held = before)
+        assertEquals(setOf("n1", "a", "n2", "b"), layers.filter { it.visible }.map { it.tileId }.toSet())
+        // The shown frame, loaded last, is drawn on top.
+        assertEquals("b", layers.last().tileId)
+    }
+
+    @Test
+    fun theHeldFrameIsHiddenOnceNoFrameIsShown() {
+        // An archive opening or closing empties the frames: the last live frame must not linger.
+        val before = frame(1, "a", listOf("n1"))
+        val layers = RadarLayerPlan.layers(listOf(before), shown = null, palette = "classic", held = before)
+        assertEquals(emptyList(), layers.filter { it.visible }.map { it.tileId })
+    }
 }
