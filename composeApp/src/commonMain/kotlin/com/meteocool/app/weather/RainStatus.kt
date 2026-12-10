@@ -19,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.app.core.location.rememberLocationPermissionRequest
@@ -53,7 +56,7 @@ private sealed interface RainCheck {
 
 /**
  * The rain at the reader's place in one line, as the Android app's Rain Status has
- * it: checked every minute while the page is open, and at once on Refresh, which
+ * it: checked every minute while the page is open and the app in front, and at once on Refresh, which
  * asks for location first when it is missing.
  */
 @Composable
@@ -66,12 +69,16 @@ fun RainStatus(
     val requestLocation = rememberLocationPermissionRequest(location)
     val permission by location.permission.collectAsState()
 
-    DisposableEffect(location) {
-        location.start()
-        onDispose { location.stop() }
+    // Location and the checks run only while the page is in front: the app in the background polls nothing.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val started = lifecycle.isAtLeast(Lifecycle.State.STARTED)
+    DisposableEffect(location, started) {
+        if (started) location.start()
+        onDispose { if (started) location.stop() }
     }
-    // A permission granted from Refresh restarts the checks at once.
-    LaunchedEffect(permission) {
+    // A permission granted from Refresh restarts the checks at once, and so does coming back to the page.
+    LaunchedEffect(permission, started) {
+        if (!started) return@LaunchedEffect
         while (true) {
             check = RainCheck.Checking
             check = if (permission != LocationPermission.GRANTED) {
