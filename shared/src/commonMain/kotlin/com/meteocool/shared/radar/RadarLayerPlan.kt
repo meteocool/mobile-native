@@ -47,17 +47,4 @@ object RadarLayerPlan {
         }
         return byId.values.toList()
     }
-
-    /** How many zoom levels a coarse underlay sits below the map's zoom. */
-    const val COARSE_STEPS = 3
-
-    /**
-     * The deepest zoom a coarse underlay of a frame with [index] asks for at map zoom [zoom]:
-     * [COARSE_STEPS] above it, so a sixty-fourth of the tiles stands in while the sharp ones load.
-     * Null when that would be no coarser than the full-resolution layer, or the frame has no index.
-     */
-    fun coarseZoom(index: TileIndex?, zoom: Int): Int? {
-        val minZoom = index?.minZoom ?: return null
-        return maxOf(minZoom, zoom - COARSE_STEPS).takeIf { it < zoom && it < (index.maxZoom ?: return null) }
-    }
 }

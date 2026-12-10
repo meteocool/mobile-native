@@ -75,14 +75,6 @@ class MeteocoolApiTest {
         assertEquals("https://assets.meteocool.com/meteoradar/abc/5/16/20.png" to "nws", TileUrls.paletteOf(url))
         assertEquals("https://x/a.png?v=1" to "classic", TileUrls.paletteOf("https://x/a.png?v=1&mc_palette=classic"))
         assertNull(TileUrls.paletteOf("https://x/a.png?v=1"))
-    }
-
-    @Test
-    fun aCoarseTileIsTheSameTileOnceItsMarkIsOff() {
-        val fine = TileUrls.radar("abc", "nws")
-        val coarse = TileUrls.radar("abc", "nws", coarse = true)
-        assertEquals(fine to true, TileUrls.coarseOf(coarse))
-        assertEquals(fine to false, TileUrls.coarseOf(fine))
         assertNull(TileUrls.paletteOf(TileUrls.BASEMAP))
     }
 }
