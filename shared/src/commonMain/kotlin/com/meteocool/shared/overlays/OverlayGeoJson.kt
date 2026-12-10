@@ -60,7 +60,14 @@ object OverlayGeoJson {
                 properties.obj("path")?.takeIf { it.string("type") == "LineString" }?.let { path ->
                     add(feature("path", path, id, severity, hail, opacity))
                 }
-                add(feature("cell", geometry, id, severity, hail, opacity))
+                // What a tap on the cell shows: its strongest echo, its motion and when it was last seen.
+                val details = buildJsonObject {
+                    properties.double("peak_dbz")?.let { put("peak_dbz", it) }
+                    properties.double("speed_kmh")?.let { put("speed_kmh", it) }
+                    properties.double("heading_deg")?.let { put("heading_deg", it) }
+                    put("last_seen", lastSeen)
+                }
+                add(feature("cell", geometry, id, severity, hail, opacity, details))
             }
         }
         return collection(features)
@@ -113,7 +120,15 @@ object OverlayGeoJson {
         return 183 * 0.2 * (size / 40.0) / 2
     }
 
-    private fun feature(kind: String, geometry: JsonObject, id: String, severity: Int, hail: Boolean, opacity: Double) =
+    private fun feature(
+        kind: String,
+        geometry: JsonObject,
+        id: String,
+        severity: Int,
+        hail: Boolean,
+        opacity: Double,
+        details: JsonObject = JsonObject(emptyMap()),
+    ) =
         buildJsonObject {
             put("type", "Feature")
             put("geometry", geometry)
@@ -125,6 +140,7 @@ object OverlayGeoJson {
                     put("severity", severity)
                     put("hail", hail)
                     put("opacity", opacity)
+                    details.forEach { (key, value) -> put(key, value) }
                 },
             )
         }

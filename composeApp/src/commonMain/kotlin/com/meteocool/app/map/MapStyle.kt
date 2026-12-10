@@ -113,16 +113,20 @@ object MapStyle {
     )
 
     /**
-     * The style as JSON: [baseMap] in light or [dark] (meteocool's own only),
+     * The style as JSON: [baseMap], in light or [dark] when it follows the system (meteocool's own only),
      * with place names in [language] where the tiles have them.
      */
     fun json(dark: Boolean, language: String, baseMap: BaseMap = BaseMap.METEOCOOL): String {
         val detailed = when (baseMap) {
-            BaseMap.METEOCOOL -> null
+            BaseMap.METEOCOOL, BaseMap.LIGHT, BaseMap.DARK -> null
             BaseMap.OSM -> OSM
             BaseMap.CYCLOSM -> CYCLOSM
         }
-        val p = if (dark && detailed == null) DARK else LIGHT
+        val p = when (baseMap) {
+            BaseMap.LIGHT -> LIGHT
+            BaseMap.DARK -> DARK
+            else -> if (dark && detailed == null) DARK else LIGHT
+        }
         val style = mapOf(
             "version" to 8,
             "name" to "meteocool ${baseMap.name.lowercase()}${if (p === DARK) " dark" else ""}",

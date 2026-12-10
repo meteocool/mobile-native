@@ -19,6 +19,7 @@ import com.meteocool.shared.radar.RadarProducts
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.Layer
+import org.maplibre.compose.layers.LayerProperties
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.TileScheme
 import org.maplibre.compose.sources.rememberGeoJsonSource
@@ -37,17 +38,17 @@ import kotlin.time.Duration.Companion.milliseconds
  * ([RadarProducts.paletteFor]).
  */
 @Composable
-fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String) {
+fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String, opacity: Double = 0.9) {
     loaded.forEach { frame ->
         val colours = RadarProducts.paletteFor(frame.encoding, palette)
         val visible = frame.tileId == shown?.tileId
-        frame.networkTileIds.forEach { network -> RadarTiles(network, colours, TileUrls.RADAR_BUCKET, visible) }
-        RadarTiles(frame.tileId, colours, frame.bucket, visible)
+        frame.networkTileIds.forEach { network -> RadarTiles(network, colours, TileUrls.RADAR_BUCKET, visible, opacity) }
+        RadarTiles(frame.tileId, colours, frame.bucket, visible, opacity)
     }
 }
 
 @Composable
-private fun RadarTiles(tileId: String, palette: String, bucket: String, visible: Boolean) {
+private fun RadarTiles(tileId: String, palette: String, bucket: String, visible: Boolean, opacity: Double) {
     key(tileId, palette) {
         val source = rememberRasterTileSource(listOf(TileUrls.radar(tileId, palette, bucket)), tileSize = 512) {
             scheme = TileScheme.Tms
@@ -56,7 +57,7 @@ private fun RadarTiles(tileId: String, palette: String, bucket: String, visible:
         }
         // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
         Layer(id = "radar-$palette-$tileId", type = "raster", source = source) {
-            paint("raster-opacity", js(if (visible) 0.9 else 0.0))
+            paint("raster-opacity", js(if (visible) opacity else 0.0))
             paint("raster-fade-duration", js(0))
             paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
         }
@@ -145,30 +146,42 @@ fun MesocycloneLayer(geoJson: String) {
 fun LightningLayer(layer: LightningLayer, nowSeconds: Long) {
     key(layer.tileId) {
         val source = rememberVectorTileSource(tiles = listOf(TileUrls.lightning(layer.tileId))) { maxZoom = 9 }
-        val age = listOf("-", nowSeconds, listOf("to-number", listOf("get", "time_wall")))
         Layer(id = "lightning", type = "symbol", source = source) {
             root("source-layer", JsonPrimitive(layer.sourceLayer))
-            layout("text-field", js("+"))
-            layout("text-font", js(listOf(MapStyle.FONT_BOLD)))
-            layout("text-size", js(listOf("interpolate", listOf("linear"), listOf("zoom"), 4, 16, 10, 26)))
-            layout("text-allow-overlap", js(true))
-            layout("text-ignore-placement", js(true))
-            paint(
-                "text-color",
-                js(
-                    listOf(
-                        "case", listOf(">", age, 7200), "#aaaaaa",
-                        listOf(
-                            "interpolate", listOf("linear"), age,
-                            0, "#ffffff", 300, "#ffe066", 1200, "#ff922b", 3600, "#e03131", 7200, "#862e9c",
-                        ),
-                    ),
-                ),
-            )
-            paint("text-halo-color", js("#1b1e23"))
-            paint("text-halo-width", js(1))
+            strikeStyle(nowSeconds)
         }
     }
+}
+
+/** The strikes newer than the tile set ([com.meteocool.shared.overlays.LightningStrikes]), drawn as the tiles' own. */
+@Composable
+fun RecentStrikesLayer(geoJson: String, nowSeconds: Long) {
+    val source = rememberGeoJsonSource(GeoJsonData.JsonString(geoJson))
+    Layer(id = "lightning-recent", type = "symbol", source = source) { strikeStyle(nowSeconds) }
+}
+
+/** A "+" per strike, white when new, through yellow, orange and red to purple at two hours, grey beyond. */
+private fun LayerProperties.strikeStyle(nowSeconds: Long) {
+    val age = listOf("-", nowSeconds, listOf("to-number", listOf("get", "time_wall")))
+    layout("text-field", js("+"))
+    layout("text-font", js(listOf(MapStyle.FONT_BOLD)))
+    layout("text-size", js(listOf("interpolate", listOf("linear"), listOf("zoom"), 4, 16, 10, 26)))
+    layout("text-allow-overlap", js(true))
+    layout("text-ignore-placement", js(true))
+    paint(
+        "text-color",
+        js(
+            listOf(
+                "case", listOf(">", age, 7200), "#aaaaaa",
+                listOf(
+                    "interpolate", listOf("linear"), age,
+                    0, "#ffffff", 300, "#ffe066", 1200, "#ff922b", 3600, "#e03131", 7200, "#862e9c",
+                ),
+            ),
+        ),
+    )
+    paint("text-halo-color", js("#1b1e23"))
+    paint("text-halo-width", js(1))
 }
 
 /**

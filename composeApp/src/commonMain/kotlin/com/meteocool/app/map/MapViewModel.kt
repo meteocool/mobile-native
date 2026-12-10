@@ -5,10 +5,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteocool.app.alerts.AlertKeys
+import com.meteocool.app.alerts.AlertRepository
 import com.meteocool.app.core.location.LocationProvider
+import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.api.MotionLayer
+import com.meteocool.shared.overlays.LightningStrikes
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.RadarArchive
 import com.meteocool.shared.radar.RadarProducts
@@ -20,6 +24,7 @@ import com.meteocool.shared.timeline.TimelineState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -52,10 +57,15 @@ class MapViewModel(
     val timeline: TimelineState,
     val location: LocationProvider,
     val settings: AppSettings,
+    private val alerts: AlertRepository,
 ) : ViewModel() {
     var status by mutableStateOf<MapStatus>(MapStatus.Loading)
         private set
     var lightning by mutableStateOf<LightningLayer?>(null)
+        private set
+
+    /** The strikes since the lightning tile set, as GeoJSON, while the lightning map shows; null otherwise. */
+    var recentStrikes by mutableStateOf<String?>(null)
         private set
     var motion by mutableStateOf<MotionLayer?>(null)
         private set
@@ -76,8 +86,17 @@ class MapViewModel(
     var archiveCoverage by mutableStateOf<RadarArchive.Coverage?>(null)
         private set
 
+    /** Whether alerts are on, so the map offers to mute them. */
+    val alertsEnabled: StateFlow<Boolean> = settings.observe(AlertKeys.ENABLED)
+
+    /** The running alert mute, shared with the Alerts tab. */
+    val mute: StateFlow<AlertMute?> = alerts.mute
+
     private var lastRadarAt: Long? = null
     private val retries = MutableStateFlow(0)
+
+    /** Whether the map is on screen: the map tab shows and the app is in the foreground. Polling runs only then. */
+    private val active = MutableStateFlow(false)
 
     init {
         timeline.selectProduct(RadarProduct(RadarProducts.of(settings[MapSettings.PRODUCT]).id))
@@ -86,35 +105,68 @@ class MapViewModel(
                 settings.observe(MapSettings.PRODUCT).collect { timeline.selectProduct(RadarProduct(RadarProducts.of(it).id)) }
             }
             launch {
-                combine(timeline.product, timeline.archive, retries) { product, window, _ -> product to window }
-                    .collectLatest { (product, window) ->
+                combine(timeline.product, timeline.archive, retries, active) { product, window, _, on -> Triple(product, window, on) }
+                    .collectLatest { (product, window, on) ->
+                        if (!on) return@collectLatest
                         // A past window does not change: load it until it comes, then stop.
                         while (true) {
                             val ok = refreshRadar(product.id, window)
                             if (window != null && ok) break
-                            delay(if (window != null && !ok) 30.seconds else 2.minutes)
+                            // Live radar every 30 s, as on Android; a failure is tried again sooner, so the map recovers by itself.
+                            delay(if (ok) RADAR_PERIOD else RETRY_PERIOD)
                         }
                     }
             }
             launch {
-                combine(settings.observe(MapSettings.STATIONS), settings.observe(MapSettings.STATION_PARAMETER)) { on, id ->
-                    if (on) StationParameter.of(id) else null
+                combine(settings.observe(MapSettings.STATIONS), settings.observe(MapSettings.STATION_PARAMETER), active) { on, id, visible ->
+                    if (on && visible) StationParameter.of(id) else null
                 }.collectLatest { parameter ->
-                    stations = null
+                    if (!settings[MapSettings.STATIONS]) stations = null
                     while (parameter != null) {
                         api.stations(parameter, decimalComma())?.let { stations = it }
                         delay(10.minutes)
                     }
                 }
             }
+            launch {
+                // The tiles lag a few minutes behind; fill the gap, as core's lightning map does from its socket.
+                combine(settings.observe(MapSettings.MAP_KIND), timeline.archive, active) { kind, window, on ->
+                    kind == MapKind.LIGHTNING && window == null && on
+                }.collectLatest { on ->
+                    if (!on) recentStrikes = null
+                    while (on) {
+                        val baseline = LightningStrikes.baseline(lightning?.mostRecentStrike, nowSeconds())
+                        api.strikesSince(baseline)?.let { recentStrikes = it }
+                        delay(STRIKES_PERIOD)
+                    }
+                }
+            }
             launch { archiveCoverage = api.archiveCoverage() }
             every(1.minutes) { api.lightning()?.let { lightning = it } }
-            every(3.minutes) { api.storms(EUROPE, nowSeconds())?.let { storms = it } }
+            // The whole world: the feed has cells over North America (MRMS) as well as Europe.
+            every(3.minutes) { api.storms(WORLD, nowSeconds())?.let { storms = it } }
             every(3.minutes) { api.mesocyclones()?.let { mesocyclones = it } }
             every(5.minutes) { api.motion()?.let { motion = it } }
             every(30.seconds) { now = nowSeconds() }
         }
     }
+
+    /**
+     * The map came on screen or left it. Polling stops while it is hidden and
+     * catches up at once when it shows again.
+     */
+    fun setActive(visible: Boolean) {
+        if (visible) now = nowSeconds()
+        active.value = visible
+    }
+
+    /** Mutes alerts for a day, as Android's map button does. */
+    fun muteForADay() = alerts.setMute(AlertMute.timed(1, nowSeconds()))
+
+    /** Ends the running mute; [previous] is put back by [restoreMute] for an undo. */
+    fun unmute() = alerts.setMute(null)
+
+    fun restoreMute(previous: AlertMute?) = alerts.setMute(previous)
 
     /** Tries the radar again now, from the error or offline banner. */
     fun retry() {
@@ -185,18 +237,36 @@ class MapViewModel(
     /** Whether the reader's language writes 1,5 rather than 1.5. */
     private fun decimalComma(): Boolean = androidx.compose.ui.text.intl.Locale.current.language in COMMA_LANGUAGES
 
+    /** Runs [block] every [period] while the map is on screen, and at once when it comes back after a pause. */
     private fun CoroutineScope.every(period: Duration, block: suspend () -> Unit) = launch {
-        while (true) {
-            block()
-            delay(period)
+        var last: Long? = null
+        active.collectLatest { on ->
+            if (!on) return@collectLatest
+            last?.let { delay((it + period.inWholeMilliseconds - nowMillis()).coerceAtLeast(0)) }
+            while (true) {
+                block()
+                last = nowMillis()
+                delay(period)
+            }
         }
     }
 
     companion object {
-        /** West, south, east, north: the area storms are asked for. */
-        val EUROPE = doubleArrayOf(-25.0, 30.0, 45.0, 72.0)
+        /** West, south, east, north: the area storms are asked for, everything the feed has. */
+        val WORLD = doubleArrayOf(-180.0, -90.0, 180.0, 90.0)
+
+        /** How often the live radar is asked for, as on Android. */
+        val RADAR_PERIOD = 30.seconds
+
+        /** How often the strikes since the lightning tiles are asked for. */
+        val STRIKES_PERIOD = 30.seconds
+
+        /** How soon a failed radar request is tried again. */
+        val RETRY_PERIOD = 15.seconds
 
         fun nowSeconds() = Clock.System.now().epochSeconds
+
+        private fun nowMillis() = Clock.System.now().toEpochMilliseconds()
 
         private val COMMA_LANGUAGES = setOf(
             "de", "fr", "it", "es", "pt", "nl", "pl", "cs", "sk", "da", "sv", "nb", "no", "fi", "ru", "uk", "tr", "hu", "ro",

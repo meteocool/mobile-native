@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.meteocool.app.map.MapSettings
-import com.meteocool.app.map.layers.utcLabel
+import com.meteocool.app.map.layers.archiveLabel
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_collapse
 import com.meteocool.app.resources.sheet_expand
@@ -110,7 +110,7 @@ fun ForecastSheet(
                             live = false,
                             offsetMinutes = null,
                             onBackToLive = onGoLive,
-                            label = shown?.step?.let { utcLabel(it, withDay = false) },
+                            label = shown?.step?.let { archiveLabel(it, withDay = false) },
                         )
                     }
                     PlayButton(playing, enabled = frames.frames.size > 1, onToggle = timeline::toggle)

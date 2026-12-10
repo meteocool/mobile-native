@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · radar fra for %1$d min. siden</string>
     <string name="map_retry">Prøv igen</string>
     <string name="map_layers">Kortlag</string>
-    <string name="map_share">Del</string>
     <string name="map_share_title">Del kortudsnit</string>
     <string name="map_product_title">Radarprodukt</string>
     <string name="map_product_hx">Laveste scan: nationale kompositter</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Tordenbygecelle med hagl</string>
     <string name="map_legend_mesocyclone">Mesocyklon</string>
     <string name="map_legend_lightning">Lyn, falmer med alderen</string>
-    <string name="map_archive_open">Tidligere</string>
     <string name="map_archive_open_description">Vis radaren fra en tidligere dag</string>
     <string name="map_archive_pick_date">Radararkiv: dag</string>
     <string name="map_archive_pick_time">Radararkiv: tidspunkt (UTC)</string>
@@ -54,4 +52,36 @@
     <string name="map_next">Næste</string>
     <string name="map_show">Vis</string>
     <string name="map_cancel">Annuller</string>
+
+    <string name="map_location">Location</string>
+    <string name="map_location_off">Off</string>
+    <string name="map_location_active">Showing your location</string>
+    <string name="map_location_tracking">Following your location</string>
+    <string name="map_zoom_on_start">Zoom to my location after start</string>
+    <string name="map_radar_live">Radar %1$s · %2$s</string>
+    <string name="map_radar_outdated">Radar %1$s · %2$s · outdated</string>
+    <string name="map_radar_forecast">Forecast %1$s · %2$s</string>
+    <string name="map_radar_archive">Archive %1$s</string>
+    <string name="map_age_now">just now</string>
+    <string name="map_age_minutes">%1$d min ago</string>
+    <string name="map_age_hours">%1$d h ago</string>
+    <string name="map_age_in">in %1$d min</string>
+    <string name="map_mute">Mute alerts for a day</string>
+    <string name="map_unmute">Unmute alerts</string>
+    <string name="map_legend_pictograms">Show pictograms</string>
+    <string name="map_legend_dbz">Show dBZ values</string>
+    <string name="map_base_light">meteocool light</string>
+    <string name="map_base_dark">meteocool dark</string>
+    <string name="map_detail_storm">Storm cell</string>
+    <string name="map_detail_severity">Severity %1$d of 3</string>
+    <string name="map_detail_hail">Hail likely</string>
+    <string name="map_detail_peak">Peak %1$d dBZ</string>
+    <string name="map_detail_motion">Heading %1$d° at %2$d km/h</string>
+    <string name="map_detail_seen">Last seen %1$s</string>
+    <string name="map_detail_station">Weather station</string>
+    <string name="map_detail_lightning">Lightning strike</string>
+    <string name="map_kind">Map</string>
+    <string name="map_kind_radar">Rain radar</string>
+    <string name="map_kind_lightning">⚡ Lightning</string>
+    <string name="map_lightning_scale">Strike age</string>
 </resources>
