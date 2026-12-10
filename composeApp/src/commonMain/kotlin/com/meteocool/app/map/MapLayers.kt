@@ -53,7 +53,8 @@ fun RadarLayers(
     RadarLayerPlan.layers(loaded, shown, palette).forEach { layer ->
         key(layer.id) {
             val index = layer.index
-            // Registered before the source exists, so not even its first tile is asked for in vain.
+            // Only for its side effect: registered before the source exists, so not even its first tile
+            // is asked for in vain, and again only when the tile or its index changes.
             remember(layer.tileId, index) { if (index != null) resources.register(layer.tileId, index) }
             val source = rememberRasterTileSource(listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket)), tileSize = 512) {
                 scheme = TileScheme.Tms

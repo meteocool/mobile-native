@@ -20,6 +20,7 @@ import org.maplibre.compose.resource.MapResourceRequest
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Answers the two kinds of request the map must not send to the network as they are:
@@ -48,7 +49,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         while (indexes.size > MAX_INDEXES) indexes.remove(indexes.keys.first())
     }
 
-    private fun exists(upstream: String): Boolean {
+    internal fun exists(upstream: String): Boolean {
         // .../<bucket>/<tileId>/<z>/<x>/<y>.png
         val parts = upstream.substringBefore('?').split('/')
         if (parts.size < 4) return true
@@ -68,9 +69,10 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         return try {
             val response = client.get(upstream)
             when {
-                // The radar covers only part of the world; tiles outside it don't exist.
+                // The radar covers only part of the world; tiles outside it don't exist. Kept only briefly:
+                // a frame can be published before all its tiles are uploaded.
                 response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.Forbidden ->
-                    MapResourceLoad.NoContent(expires = expires)
+                    MapResourceLoad.NoContent(expires = Clock.System.now() + MISSING_LIFETIME)
                 !response.status.isSuccess() -> failed(MapResourceError.Server, "${response.status} for $upstream")
                 else -> {
                     val image = PngCodec.decode(response.bodyAsBytes())
@@ -114,5 +116,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val MAX_INDEXES = 512
 
         val TILE_LIFETIME = 1.hours
+
+        /** For a tile the index doesn't rule out but the server hasn't got (yet). */
+        val MISSING_LIFETIME = 1.minutes
     }
 }

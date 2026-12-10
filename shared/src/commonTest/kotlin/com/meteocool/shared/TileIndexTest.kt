@@ -67,9 +67,15 @@ class TileIndexTest {
     }
 
     @Test
-    fun `broken bits rule every tile out instead of crashing`() {
-        val index = TileIndex(mapOf(5 to TileIndex.Rows(0, 0, 2, 2, "not base64!")))
-        assertFalse(index.has(5, 0, 0))
+    fun `bits that can't be read rule nothing out`() {
+        val broken = TileIndex(mapOf(5 to TileIndex.Rows(0, 0, 2, 2, "not base64!")))
+        assertTrue(broken.has(5, 0, 0))
+        assertTrue(broken.has(5, 1, 1))
+        // 3 x 3 needs 9 bits; one byte has 8.
+        val short = TileIndex(mapOf(5 to TileIndex.Rows(0, 0, 3, 3, "AA==")))
+        assertTrue(short.has(5, 2, 2))
+        // Outside the rectangle is still out.
+        assertFalse(broken.has(5, 2, 0))
     }
 
     @Test

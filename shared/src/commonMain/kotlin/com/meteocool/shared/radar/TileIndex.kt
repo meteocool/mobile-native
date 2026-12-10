@@ -23,14 +23,19 @@ import kotlin.math.sinh
  */
 data class TileIndex(val levels: Map<Int, Rows>) {
     data class Rows(val x: Int, val y: Int, val w: Int, val h: Int, val bits: String) {
-        private val bytes: ByteArray by lazy { runCatching { Base64.decode(bits) }.getOrDefault(ByteArray(0)) }
+        // Null when the bits can't be read, or are too few for the rectangle.
+        private val bytes: ByteArray? by lazy {
+            runCatching { Base64.decode(bits) }.getOrNull()?.takeIf { it.size * 8 >= w * h }
+        }
 
         fun has(x: Int, tmsY: Int): Boolean {
             val column = x - this.x
             val row = tmsY - y
             if (column < 0 || row < 0 || column >= w || row >= h) return false
+            // An index that can't be read rules nothing out: ask for the tile rather than blank the level.
+            val bytes = bytes ?: return true
             val at = row * w + column
-            val byte = bytes.getOrNull(at shr 3)?.toInt() ?: return false
+            val byte = bytes[at shr 3].toInt()
             return byte and (0x80 shr (at and 7)) != 0
         }
     }

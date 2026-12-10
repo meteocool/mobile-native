@@ -84,7 +84,10 @@ data class RadarFrames(val frames: List<RadarFrame>) {
                     .filterValues { !it.forecast }
                     .mapValues { (step, frame) ->
                         val atStep = networks.mapNotNull { it[step] }
-                        frame.copy(networkTileIds = atStep.map { it.tileId }, indexes = frame.indexes + atStep.flatMap { it.indexes.entries }.associate { it.toPair() })
+                        frame.copy(
+                            networkTileIds = atStep.map { it.tileId },
+                            indexes = atStep.fold(frame.indexes) { acc, f -> acc + f.indexes },
+                        )
                     }
             } else {
                 frameMap(root.obj("products")?.obj(info.id), forecast = false, encoding = info.kind.encoding)
