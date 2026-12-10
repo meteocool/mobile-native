@@ -23,8 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteocool.app.core.location.LocationPermission
-import com.meteocool.app.resources.Res
 import com.meteocool.app.map.layers.utcLabel
+import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_allow_location
 import com.meteocool.app.resources.sheet_archive_span
 import com.meteocool.app.resources.sheet_archive_title
