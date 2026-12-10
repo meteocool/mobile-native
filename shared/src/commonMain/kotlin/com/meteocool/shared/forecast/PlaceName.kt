@@ -54,7 +54,12 @@ class PlaceName(
         // Whatever comes of it, not again for this place at once: a place without a name is asked about once.
         tried = Lookup(lat, lon, now)
         val result = runCatching { geocoder.placeName(lat, lon) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-        if (result == null || !this.allowed) return
+        if (!this.allowed) {
+            // Turned off while asking: the next time it is on, this place is asked about afresh.
+            tried = null
+            return
+        }
+        if (result == null) return
         found = Lookup(lat, lon, now)
         _name.value = result
     }
@@ -62,6 +67,8 @@ class PlaceName(
     /** Location was turned off or the permission withdrawn: forget the name, and drop one still on its way. */
     fun clear() {
         allowed = false
+        // A name that was found is asked for again once location is back on; a place that had none stays throttled.
+        if (found != null) tried = null
         found = null
         _name.value = null
     }

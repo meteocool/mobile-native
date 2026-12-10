@@ -51,6 +51,27 @@ class PlaceNameTest {
     }
 
     @Test
+    fun turningLocationOffAndOnNamesThePlaceAgain() = runTest {
+        val place = named("Berlin")
+        place.update(true, 52.52, 13.40)
+        place.clear()
+        assertNull(place.name.value)
+        place.update(false, 52.52, 13.40)
+        place.update(true, 52.52, 13.40)
+        assertEquals("Berlin", place.name.value)
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun aPlaceWithoutANameStaysThrottledAfterOffAndOn() = runTest {
+        val place = named(null)
+        place.update(true, 52.52, 13.40)
+        place.clear()
+        place.update(true, 52.52, 13.40)
+        assertEquals(1, asked.size)
+    }
+
+    @Test
     fun movingOnAsksAgain() = runTest {
         val place = named("Somewhere")
         place.update(true, 52.52, 13.40)
