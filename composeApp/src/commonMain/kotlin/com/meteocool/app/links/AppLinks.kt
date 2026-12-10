@@ -47,21 +47,12 @@ class AppLinks(private val alerts: AlertRepository) {
 
     /**
      * What an alert notification carries to the app when tapped (Android intent extras,
-     * iOS userInfo). The keys are the alerts' own notification payload.
+     * iOS userInfo) under the [com.meteocool.app.alerts.AlertPayload] keys.
      */
     data class AlertTap(val received: Long?, val latitude: Double?, val longitude: Double?) {
         fun link(nowMillis: Long): String? {
             val at = received ?: return null
             return AlertLink.url(ReceivedAlert(id = "", title = "", body = "", received = at, latitude = latitude, longitude = longitude), nowMillis)
-        }
-
-        companion object {
-            const val ID = "meteocool.alert.id"
-            const val LATITUDE = "meteocool.alert.latitude"
-            const val LONGITUDE = "meteocool.alert.longitude"
-
-            /** Epoch millis when the alert was raised. */
-            const val RECEIVED = "meteocool.alert.received"
         }
     }
 }

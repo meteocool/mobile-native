@@ -198,9 +198,9 @@ class IosAlertsPlatform : AlertsPlatform {
             if (didReceiveNotificationResponse.actionIdentifier == UNNotificationDefaultActionIdentifier) {
                 val info = didReceiveNotificationResponse.notification.request.content.userInfo
                 val tap = AppLinks.AlertTap(
-                    received = (info[AppLinks.AlertTap.RECEIVED] as? Number)?.toLong(),
-                    latitude = (info[AppLinks.AlertTap.LATITUDE] as? Number)?.toDouble(),
-                    longitude = (info[AppLinks.AlertTap.LONGITUDE] as? Number)?.toDouble(),
+                    received = (info[AlertPayload.RECEIVED] as? Number)?.toLong(),
+                    latitude = (info[AlertPayload.LATITUDE] as? Number)?.toDouble(),
+                    longitude = (info[AlertPayload.LONGITUDE] as? Number)?.toDouble(),
                 )
                 dispatch_async(dispatch_get_main_queue()) { KoinPlatform.getKoin().get<AppLinks>().openFromNotification(tap) }
             }
