@@ -1,0 +1,38 @@
+package com.meteocool.shared.radar
+
+import com.meteocool.shared.api.TileUrls
+
+/**
+ * The raster layers the map draws for the loaded radar frames, bottom to top: each
+ * frame's national networks (hx) under the frame itself.
+ *
+ * A layer's id is its palette and tile, and MapLibre refuses a style that declares one
+ * id twice. Tiles do repeat: a network that publishes less often than the steps come
+ * lists the same composite under two steps, so two loaded hx frames both carry it.
+ * Each tile therefore gets one layer, at its first place, visible if any frame that
+ * carries it is shown. Its place stays under the shown frame's own tile, since every
+ * earlier frame's layers are below that one.
+ */
+object RadarLayerPlan {
+    data class TileLayer(val tileId: String, val palette: String, val bucket: String, val visible: Boolean) {
+        val id: String get() = layerId(palette, tileId)
+    }
+
+    // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
+    fun layerId(palette: String, tileId: String): String = "radar-$palette-$tileId"
+
+    fun layers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String): List<TileLayer> {
+        val byId = LinkedHashMap<String, TileLayer>()
+        fun add(layer: TileLayer) {
+            val earlier = byId[layer.id]
+            byId[layer.id] = if (earlier == null) layer else earlier.copy(visible = earlier.visible || layer.visible)
+        }
+        loaded.forEach { frame ->
+            val colours = RadarProducts.paletteFor(frame.encoding, palette)
+            val visible = frame.tileId == shown?.tileId
+            frame.networkTileIds.forEach { add(TileLayer(it, colours, TileUrls.RADAR_BUCKET, visible)) }
+            add(TileLayer(frame.tileId, colours, frame.bucket, visible))
+        }
+        return byId.values.toList()
+    }
+}

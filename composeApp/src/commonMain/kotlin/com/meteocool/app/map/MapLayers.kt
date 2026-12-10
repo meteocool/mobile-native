@@ -15,6 +15,7 @@ import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarProducts
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.image
@@ -29,7 +30,8 @@ import org.maplibre.compose.style.TransitionOptions
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * One raster layer per frame in [loaded], only [shown] visible. Frames that were
+ * One raster layer per tile of the frames in [loaded] ([RadarLayerPlan]), only
+ * [shown]'s visible. Frames that were
  * shown recently stay loaded (hidden), so stepping back and forth through the
  * timeline does not fetch their tiles again.
  *
@@ -39,27 +41,19 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Composable
 fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String, opacity: Double = 0.9) {
-    loaded.forEach { frame ->
-        val colours = RadarProducts.paletteFor(frame.encoding, palette)
-        val visible = frame.tileId == shown?.tileId
-        frame.networkTileIds.forEach { network -> RadarTiles(network, colours, TileUrls.RADAR_BUCKET, visible, opacity) }
-        RadarTiles(frame.tileId, colours, frame.bucket, visible, opacity)
-    }
-}
-
-@Composable
-private fun RadarTiles(tileId: String, palette: String, bucket: String, visible: Boolean, opacity: Double) {
-    key(tileId, palette) {
-        val source = rememberRasterTileSource(listOf(TileUrls.radar(tileId, palette, bucket)), tileSize = 512) {
-            scheme = TileScheme.Tms
-            minZoom = 3
-            maxZoom = 9
-        }
-        // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
-        Layer(id = "radar-$palette-$tileId", type = "raster", source = source) {
-            paint("raster-opacity", js(if (visible) opacity else 0.0))
-            paint("raster-fade-duration", js(0))
-            paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+    // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
+    RadarLayerPlan.layers(loaded, shown, palette).forEach { layer ->
+        key(layer.id) {
+            val source = rememberRasterTileSource(listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket)), tileSize = 512) {
+                scheme = TileScheme.Tms
+                minZoom = 3
+                maxZoom = 9
+            }
+            Layer(id = layer.id, type = "raster", source = source) {
+                paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
+                paint("raster-fade-duration", js(0))
+                paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+            }
         }
     }
 }
