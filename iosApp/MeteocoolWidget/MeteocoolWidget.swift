@@ -39,10 +39,13 @@ struct NowcastProvider: TimelineProvider {
 
     private func load(_ completion: @escaping (NowcastEntry) -> Void) {
         // Prefer the widget's own location (NSWidgetUsesLocation), else the last fix the app shared.
-        if let location = CLLocationManager().location, Date().timeIntervalSince(location.timestamp) < 3600 {
+        // Only while the app may use the location: revoking it also stops the stored fix being sent.
+        let manager = CLLocationManager()
+        let allowed = [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus)
+        if allowed, let location = manager.location, Date().timeIntervalSince(location.timestamp) < 3600 {
             bridge.saveFix(lat: location.coordinate.latitude, lon: location.coordinate.longitude)
         }
-        guard let fix = bridge.lastFix(), fix.count == 2 else {
+        guard allowed, let fix = bridge.lastFix(), fix.count == 2 else {
             completion(NowcastEntry(date: Date(), nowcast: nil, peak: nil))
             return
         }

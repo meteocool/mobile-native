@@ -9,7 +9,7 @@ import com.meteocool.shared.widget.WidgetSettings
 
 /** Where the widget forecasts for: the device's last known fix, else the last one the app saved. */
 internal object WidgetLocation {
-    fun current(context: Context, settings: AppSettings): Pair<Double, Double>? {
+    private fun current(context: Context, settings: AppSettings): Pair<Double, Double>? {
         val now = System.currentTimeMillis() / 1000
         lastKnown(context)?.let { (lat, lon, time) ->
             if (now - time < WidgetSettings.MAX_AGE_SECONDS) {

@@ -62,7 +62,8 @@ class NowcastWidget : ReloadingWidget<NowcastState>() {
 
     override suspend fun load(context: Context, id: GlanceId): NowcastState {
         val settings = SharedServices.appSettings()
-        val position = WidgetLocation.current(context, settings) ?: return NowcastState(null, null)
+        // Only while the app may use the location: revoking it also stops the stored fix being sent.
+        val position = WidgetLocation.currentIfAllowed(context, settings) ?: return NowcastState(null, null)
         val nowcast = SharedServices.nowcastLoader(settings = settings).load(position.first, position.second)
         return NowcastState(
             nowcast,
