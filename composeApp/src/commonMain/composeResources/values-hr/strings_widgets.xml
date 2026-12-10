@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Radarska karta</string>
+    <string name="widget_kind_radar">Radar</string>
     <string name="widget_kind_forecast">Prognoza kiše</string>
     <string name="widget_kind_clock">Kišni sat</string>
     <string name="widget_kind_places">Mjesta</string>

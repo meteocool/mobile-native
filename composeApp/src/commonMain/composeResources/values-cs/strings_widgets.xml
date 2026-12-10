@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Radarová mapa</string>
+    <string name="widget_kind_radar">Radar</string>
     <string name="widget_kind_forecast">Předpověď srážek</string>
     <string name="widget_kind_clock">Dešťové hodiny</string>
     <string name="widget_kind_places">Místa</string>

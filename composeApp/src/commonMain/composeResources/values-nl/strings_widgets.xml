@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_kind_radar">Radarkaart</string>
+    <string name="widget_kind_radar">Radar</string>
     <string name="widget_kind_forecast">Regenverwachting</string>
     <string name="widget_kind_clock">Regenklok</string>
     <string name="widget_kind_places">Plekken</string>
