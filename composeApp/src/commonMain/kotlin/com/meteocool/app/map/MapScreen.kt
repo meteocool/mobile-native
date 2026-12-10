@@ -99,6 +99,11 @@ import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlin.math.floor
 
 /** The layers a tap asks about, in this order. */
 private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels", "lightning-recent", "lightning")
@@ -111,6 +116,9 @@ private val SETTLE_START = 150.milliseconds
 
 /** For MapLibre to draw the answered tiles. */
 private val SETTLE_DRAW = 100.milliseconds
+
+/** How long a radar tile fades in (MapLayers' raster-fade-duration). */
+private val TILE_FADE = 250.milliseconds
 
 /** The longest the previous frame stays on show for a frame whose tiles don't come. */
 private val SETTLE_LIMIT = 1500.milliseconds
@@ -231,6 +239,33 @@ fun MapScreen(
         delay(SETTLE_DRAW)
         held = frame
     }
+    // A coarse underlay for the frame on show while its sharp tiles load; never during playback,
+    // where the held frame covers the step and every frame would cost the extra requests.
+    val playing by timeline.playing.collectAsState()
+    var coarse by remember { mutableStateOf<RadarFrame?>(null) }
+    var coarseOn by remember { mutableStateOf(false) }
+    var zoomLevel by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shown?.tileId, playing) {
+        val frame = shown?.takeUnless { playing } ?: run {
+            coarseOn = false
+            coarse = null
+            return@LaunchedEffect
+        }
+        coarse = frame
+        // On from the start, so its few tiles are asked for together with the sharp ones, not after.
+        coarseOn = true
+        delay(SETTLE_START)
+        val ids = (frame.networkTileIds + frame.tileId).toSet()
+        resources.busy.map { busy -> busy.any { it in ids } }.distinctUntilChanged().collectLatest { loading ->
+            if (loading) {
+                coarseOn = true
+            } else {
+                // Until the last sharp tiles are drawn and faded in.
+                delay(SETTLE_DRAW + TILE_FADE)
+                coarseOn = false
+            }
+        }
+    }
     val currentPalette by rememberUpdatedState(palette)
     DisposableEffect(timeline, resources) {
         // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT.
@@ -267,7 +302,11 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, held, palette, resources, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(
+                loaded, shown, held, palette, resources,
+                opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9,
+                coarse = coarse, coarseOn = coarseOn, zoom = zoomLevel,
+            )
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
@@ -278,6 +317,9 @@ fun MapScreen(
         if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }
 
+    LaunchedEffect(mapState) {
+        snapshotFlow { floor(mapState.cameraPosition.zoom).toInt() }.collect { zoomLevel = it }
+    }
     // Remember where the map rests.
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.isCameraMoving to mapState.cameraPosition }

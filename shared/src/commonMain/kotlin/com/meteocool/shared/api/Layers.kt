@@ -65,8 +65,20 @@ object TileUrls {
      * A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3
      * to 9. [bucket] is the frame's [com.meteocool.shared.radar.RadarFrame.bucket].
      */
-    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET): String =
-        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
+    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET, coarse: Boolean = false): String =
+        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette" + if (coarse) "&$COARSE_MARK" else ""
+
+    /**
+     * Marks a tile asked for by a coarse underlay ([radar] with `coarse`): the app's provider
+     * takes it off again ([coarseOf]), so the tile is the same one the full-resolution layer gets.
+     */
+    private const val COARSE_MARK = "mc_coarse=1"
+
+    /** [url] without the coarse mark, and whether it had one. */
+    fun coarseOf(url: String): Pair<String, Boolean> {
+        val marked = url.contains("&$COARSE_MARK")
+        return (if (marked) url.replace("&$COARSE_MARK", "") else url) to marked
+    }
 
     fun lightning(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
 

@@ -95,4 +95,15 @@ class RadarLayerPlanTest {
         val layers = RadarLayerPlan.layers(listOf(before), shown = null, palette = "classic", held = before)
         assertEquals(emptyList(), layers.filter { it.visible }.map { it.tileId })
     }
+
+    @Test
+    fun theCoarseUnderlaySitsThreeLevelsUpWithinTheFramesLevels() {
+        val index = TileIndex((3..9).associateWith { TileIndex.Rows(0, 0, 1, 1, "gA==") })
+        assertEquals(5, RadarLayerPlan.coarseZoom(index, 8))
+        assertEquals(3, RadarLayerPlan.coarseZoom(index, 5), "not above the coarsest level")
+        assertEquals(3, RadarLayerPlan.coarseZoom(index, 4))
+        assertNull(RadarLayerPlan.coarseZoom(index, 3), "no coarser level than the map's")
+        assertNull(RadarLayerPlan.coarseZoom(index, 12), "past the deepest level both would overzoom the same tile")
+        assertNull(RadarLayerPlan.coarseZoom(null, 8), "without an index the levels are unknown")
+    }
 }

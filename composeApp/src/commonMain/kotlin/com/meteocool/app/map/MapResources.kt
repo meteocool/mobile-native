@@ -23,6 +23,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -86,9 +89,6 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
-    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
-    suspend fun awaitSettled(tileIds: Collection<String>) {
-        val ids = tileIds.toSet()
     /**
      * Whether every tile of [layers] at the places the map asked for [likeIds]' tiles is cached,
      * so the map can draw them at once. False when that is not known: a layer without an index,
@@ -107,15 +107,27 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
+    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
+    suspend fun awaitSettled(tileIds: Collection<String>) {
+        val ids = tileIds.toSet()
         while (synchronized(lock) { inFlight.values.any { it.first in ids } }) delay(SETTLE_POLL)
     }
 
     /** Stops what is still being fetched. */
     fun close() = fetches.cancel()
 
-    private suspend fun radar(url: String, remember: Boolean = true): MapResourceLoad {
+    /**
+     * The tile ids whose full-resolution tiles are being fetched; a coarse underlay's are not counted,
+     * so it can tell when the tiles it stands in for are in.
+     */
+    val busy: StateFlow<Set<String>> get() = busyIds.asStateFlow()
+
+    private suspend fun radar(marked: String, remember: Boolean = true): MapResourceLoad {
+        // A coarse underlay's tile is the same tile: one cache entry, one fetch. Its place is not
+        // remembered, so playback does not prefetch coarse levels, and it does not count as busy.
+        val (url, coarse) = TileUrls.coarseOf(marked)
         val (upstream, palette) = TileUrls.paletteOf(url) ?: return failed(MapResourceError.NotFound, url)
-        if (remember) place(upstream)?.let { (tileId, at) -> rememberPlace(tileId, at) }
+        if (remember && !coarse) place(upstream)?.let { (tileId, at) -> rememberPlace(tileId, at) }
         // A tile id's tiles never change, so MapLibre may keep what it gets for as long as the timeline does.
         val expires = Clock.System.now() + TILE_LIFETIME
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
@@ -125,8 +137,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         // waiting for it (a pan away): the tile is then cached for the way back.
         val fetch = synchronized(lock) {
             inFlight[url]?.second ?: fetches.async { fetch(url, upstream, palette) }.also { job ->
-                inFlight[url] = (place(upstream)?.first ?: "") to job
-                job.invokeOnCompletion { synchronized(lock) { inFlight.remove(url) } }
+                inFlight[url] = (place(upstream)?.first?.takeUnless { coarse } ?: "") to job
+                publishBusy()
+                job.invokeOnCompletion { synchronized(lock) { inFlight.remove(url); publishBusy() } }
             }
         }
         return fetch.await()
@@ -200,6 +213,12 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         while (requested.size > MAX_INDEXES) requested.remove(requested.keys.first())
     }
 
+    // Under the lock.
+    private fun publishBusy() {
+        busyIds.value = inFlight.values.mapNotNullTo(HashSet()) { (tileId, _) -> tileId.ifEmpty { null } }
+    }
+
+    private val busyIds = MutableStateFlow<Set<String>>(emptySet())
     private val lock = SynchronizedObject()
     private val indexes = LinkedHashMap<String, TileIndex>()
 

@@ -43,6 +43,10 @@ private const val TILE_FADE_MS = 250
  * A frame's other national networks (hx) are drawn under it. Reflectivity is
  * coloured with the reader's [palette]; column products keep their fixed scale
  * ([RadarProducts.paletteFor]).
+ *
+ * Under all of them, [coarse]'s tiles a few levels up ([RadarLayerPlan.coarseZoom] at map
+ * zoom [zoom]) stand in while its sharp tiles load, visible only while [coarseOn]: they are
+ * few, so they come first, and the sharp tiles fade in over them.
  */
 @Composable
 fun RadarLayers(
@@ -52,7 +56,34 @@ fun RadarLayers(
     palette: String,
     resources: MapResources,
     opacity: Double = 0.9,
+    coarse: RadarFrame? = null,
+    coarseOn: Boolean = false,
+    zoom: Int = 0,
 ) {
+    // Drawn first, so under every sharp layer, the held frame's included.
+    coarse?.let { frame ->
+        RadarLayerPlan.layers(listOf(frame), frame, palette).forEach { layer ->
+            val index = layer.index
+            val level = RadarLayerPlan.coarseZoom(index, zoom) ?: return@forEach
+            // The level is in the id: a new level is a new source, and its layer may appear before the old one goes.
+            key(layer.id, level) {
+                val source = rememberRasterTileSource(
+                    listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket, coarse = true)),
+                    tileSize = 512,
+                ) {
+                    scheme = TileScheme.Tms
+                    minZoom = index?.minZoom ?: 3
+                    maxZoom = level
+                    index?.bounds()?.let { boundingBox = BoundingBox(it.west, it.south, it.east, it.north) }
+                }
+                Layer(id = "radar-coarse-$level-${layer.id}", type = "raster", source = source) {
+                    paint("raster-opacity", js(if (coarseOn) opacity else 0.0))
+                    paint("raster-fade-duration", js(0))
+                    paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+                }
+            }
+        }
+    }
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
     RadarLayerPlan.layers(loaded, shown, palette, held).forEach { layer ->
         key(layer.id) {
@@ -70,7 +101,8 @@ fun RadarLayers(
             }
             Layer(id = layer.id, type = "raster", source = source) {
                 paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
-                // A tile fades in over its coarser parent, which MapLibre draws until it has come.
+                // A tile fades in over what is drawn under it: within this source its coarser parent, if
+                // MapLibre still has it; else the held frame or the coarse underlay.
                 paint("raster-fade-duration", js(TILE_FADE_MS))
                 paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
             }
