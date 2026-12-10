@@ -72,6 +72,7 @@ internal fun FrameSlider(frames: RadarFrames, shownStep: Long?, onSelect: (Long?
         onValueChange = { onSelect(list.getOrNull(it.roundToInt())?.step) },
         valueRange = 0f..(list.size - 1).coerceAtLeast(1).toFloat(),
         enabled = list.size > 1,
-        modifier = modifier.semantics { contentDescription = label },
+        // Spans the screen's width like the chart: a drag from either edge must not become back.
+        modifier = modifier.keepSystemGesturesOff().semantics { contentDescription = label },
     )
 }
