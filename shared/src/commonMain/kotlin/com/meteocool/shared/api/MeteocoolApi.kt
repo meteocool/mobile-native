@@ -2,15 +2,19 @@ package com.meteocool.shared.api
 
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.overlays.OverlayGeoJson
+import com.meteocool.shared.radar.RadarArchive
 import com.meteocool.shared.radar.RadarFrames
+import com.meteocool.shared.radar.RadarProducts
+import com.meteocool.shared.stations.StationObservations
+import com.meteocool.shared.stations.StationParameter
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 
 /**
  * The read-only meteocool endpoints the native map draws from. Every call
@@ -24,6 +28,27 @@ class MeteocoolApi(
 ) {
     suspend fun radarFrames(): RadarFrames? =
         get("$api/v3/radar/timeseries?products=merged")?.let(RadarFrames::parse)
+
+    /**
+     * The frames of [product] ([RadarProducts]), live or, with [window], of a past window.
+     * `hx` is assembled from DWD's own frames and the networks', which every answer carries.
+     */
+    suspend fun radarFrames(product: String, window: RadarArchive.Window? = null): RadarFrames? {
+        val asked = if (product == RadarProducts.HX) "merged" else product
+        val past = window?.let { "&start=${it.start}&end=${it.end}" }.orEmpty()
+        return get("$api/v3/radar/timeseries?products=$asked$past")
+            ?.let { RadarFrames.parse(it, product, withForecast = window == null) }
+    }
+
+    /** What the radar archive covers (`/v3/archive`). */
+    suspend fun archiveCoverage(): RadarArchive.Coverage? = get("$api/v3/archive")?.let(RadarArchive::parseCoverage)
+
+    /** The weather stations' newest [parameter], as map GeoJSON ([StationObservations.geoJson]). */
+    suspend fun stations(parameter: StationParameter, decimalComma: Boolean = false): String? {
+        val query = parameter.parameters.joinToString("&") { "parameter=$it" }
+        return get("$data/stations/observations?$query&max_age_minutes=${StationObservations.MAX_AGE_MINUTES}")
+            ?.let { StationObservations.geoJson(it, parameter, decimalComma) }
+    }
 
     suspend fun lightning(): LightningLayer? = get("$api/v3/lightning/layer")?.let(LightningLayer::parse)
 

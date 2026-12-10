@@ -1,6 +1,8 @@
 package com.meteocool.app.map
 
+import com.meteocool.shared.radar.RadarProducts
 import com.meteocool.shared.settings.SettingKey
+import com.meteocool.shared.stations.StationParameter
 
 /** The map's persisted choices. Other features declare their keys in their own package. */
 object MapSettings {
@@ -17,4 +19,19 @@ object MapSettings {
 
     /** The palettes the tile painter knows (`RadarColormaps`), in the order Settings lists them. */
     val RADAR_PALETTES = listOf("classic", "nws", "pyart_stepseq", "homeyer", "lang")
+
+    val STATIONS = SettingKey.boolean("map.overlay.stations", false)
+
+    /** The station value on show, a [com.meteocool.shared.stations.StationParameter] id. */
+    val STATION_PARAMETER = SettingKey.string("map.stations.parameter", StationParameter.DEFAULT.id)
+
+    /** The radar product, a [com.meteocool.shared.radar.RadarProducts] id. */
+    val PRODUCT = SettingKey.string("map.radar.product", RadarProducts.DEFAULT.id)
+
+    val BASE_MAP = SettingKey.enum("map.basemap", BaseMap.METEOCOOL)
+
+    /** The last camera, restored when the location is not known; Germany before the first. */
+    val CAMERA_LAT = SettingKey.double("map.camera.lat", 51.0)
+    val CAMERA_LON = SettingKey.double("map.camera.lon", 10.4)
+    val CAMERA_ZOOM = SettingKey.double("map.camera.zoom", 5.0)
 }

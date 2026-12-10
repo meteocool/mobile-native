@@ -37,7 +37,14 @@ internal fun PlayButton(playing: Boolean, enabled: Boolean, onToggle: () -> Unit
  * step relative to it ("+15 min"), and a tap goes back to live.
  */
 @Composable
-internal fun LivePill(live: Boolean, offsetMinutes: Int?, onBackToLive: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LivePill(
+    live: Boolean,
+    offsetMinutes: Int?,
+    onBackToLive: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** What the pill says instead of the offset, as the archive's clock time. */
+    label: String? = null,
+) {
     val colours = MaterialTheme.colorScheme
     val back = stringResource(Res.string.sheet_back_to_live)
     Surface(
@@ -47,7 +54,7 @@ internal fun LivePill(live: Boolean, offsetMinutes: Int?, onBackToLive: () -> Un
         color = if (live) colours.primaryContainer else colours.secondaryContainer,
         modifier = if (live) modifier else modifier.semantics { contentDescription = back },
     ) {
-        val text = if (live || offsetMinutes == null) stringResource(Res.string.sheet_live) else SheetTexts.offset(offsetMinutes)
+        val text = label ?: if (live || offsetMinutes == null) stringResource(Res.string.sheet_live) else SheetTexts.offset(offsetMinutes)
         Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             Text(text, style = MaterialTheme.typography.labelLarge)
         }

@@ -41,4 +41,6 @@
     <string name="sheet_offline">offline since %1$s</string>
     <string name="sheet_retry">Retry</string>
     <string name="sheet_reflectivity_note">The chart shows rain reflectivity (dBZ), not the map's product</string>
+    <string name="sheet_archive_title">Radar archive</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
 </resources>
