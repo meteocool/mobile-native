@@ -1,0 +1,5 @@
+// The bundle id for the iOS app. Android's applicationId is set in androidApp/build.gradle.kts.
+BUNDLE_ID=com.meteocool.mobile
+APP_NAME=meteocool
+// Set your Apple development team id to run on a physical device. The simulator needs none.
+TEAM_ID=
