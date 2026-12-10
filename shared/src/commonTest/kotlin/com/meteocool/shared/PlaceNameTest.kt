@@ -127,15 +127,37 @@ class PlaceNameTest {
         assertNull(place.name.value)
     }
 
+    /** What the sheet's collectLatest does when location is turned off during the first lookup. */
+    private fun turnedOffWhileAsking(clearFirst: Boolean) = runTest {
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> if (calls++ == 0) awaitCancellation() else "Berlin" }, { now })
+        val job = launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        if (clearFirst) place.clear()
+        job.cancel()
+        runCurrent()
+        assertTrue(job.isCancelled)
+        if (!clearFirst) place.update(false, 52.52, 13.40)
+        place.update(true, 52.52, 13.40)
+        assertEquals(2, calls)
+        assertEquals("Berlin", place.name.value)
+    }
+
     @Test
-    fun aPlaceTurnedOffWhileAskingIsAskedAboutAgainWhenBackOn() = runTest {
+    fun aLookupCancelledThenClearedIsAskedAgainWhenBackOn() = turnedOffWhileAsking(clearFirst = false)
+
+    @Test
+    fun aLookupClearedThenCancelledIsAskedAgainWhenBackOn() = turnedOffWhileAsking(clearFirst = true)
+
+    @Test
+    fun aNameArrivingAfterTurnedOffIsAskedAgainWhenBackOn() = runTest {
         val first = CompletableDeferred<String?>()
         var calls = 0
         val place = PlaceName(ReverseGeocoder { _, _ -> if (calls++ == 0) first.await() else "Berlin" }, { now })
         launch { place.update(true, 52.52, 13.40) }
         runCurrent()
         place.clear()
-        first.complete(null)
+        first.complete("Somewhere")
         runCurrent()
         place.update(true, 52.52, 13.40)
         assertEquals(2, calls)
@@ -143,14 +165,16 @@ class PlaceNameTest {
     }
 
     @Test
-    fun aCancelledLookupIsNotSwallowed() = runTest {
-        val place = PlaceName(ReverseGeocoder { _, _ -> awaitCancellation() }, { now })
+    fun aLookupCancelledByANewFixKeepsTheThrottle() = runTest {
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> calls++; awaitCancellation() }, { now })
         val job = launch { place.update(true, 52.52, 13.40) }
         runCurrent()
         job.cancel()
         runCurrent()
         assertTrue(job.isCancelled)
-        assertNull(place.name.value)
+        place.update(true, 52.5201, 13.4001)
+        assertEquals(1, calls)
     }
 
     @Test

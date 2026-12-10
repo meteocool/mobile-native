@@ -38,6 +38,9 @@ class PlaceName(
     private var tried: Lookup? = null
     private var allowed = false
 
+    /** The last lookup started and didn't finish: it was cancelled, or is still on its way. */
+    private var unfinished = false
+
     /**
      * The newest location state: [allowed] when the permission is granted and the app
      * has location on, [lat]/[lon] the fix, null without one. Looks the name up when
@@ -54,13 +57,16 @@ class PlaceName(
         val geocoder = geocoder ?: return
         // Whatever comes of it, not again for this place at once: a place without a name is asked about once.
         tried = Lookup(lat, lon, now)
+        unfinished = true
         val result = try {
             geocoder.placeName(lat, lon)
         } catch (e: CancellationException) {
+            // Left unfinished on purpose: turning location off cancels this lookup, before or after clear() runs.
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }?.trim()?.takeIf { it.isNotEmpty() }
+        unfinished = false
         if (!this.allowed) {
             // Turned off while asking: the next time it is on, this place is asked about afresh.
             tried = null
@@ -74,8 +80,10 @@ class PlaceName(
     /** Location was turned off or the permission withdrawn: forget the name, and drop one still on its way. */
     fun clear() {
         allowed = false
-        // A name that was found is asked for again once location is back on; a place that had none stays throttled.
-        if (found != null) tried = null
+        // A name that was found, or a lookup cut short, is asked for again once location is back on;
+        // a place the geocoder had no name for stays throttled.
+        if (found != null || unfinished) tried = null
+        unfinished = false
         found = null
         _name.value = null
     }
