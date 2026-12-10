@@ -8,6 +8,13 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
@@ -29,7 +36,10 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -97,8 +107,29 @@ private class ConfiguredState(
 abstract class ConfiguredWidget(val kind: WidgetKind) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val state = load(context, appWidgetId)
-        provideContent { Content(state) }
+        val loadedAt = getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[RELOAD] ?: 0L
+        val initial = load(context, appWidgetId)
+        provideContent {
+            // update() on a running session only recomposes; provideGlance doesn't run again. So a
+            // config saved in setup, a refresh or the periodic work bumps RELOAD, and that loads anew.
+            val reload = currentState(RELOAD) ?: 0L
+            var state by remember { mutableStateOf(initial) }
+            LaunchedEffect(reload) { if (reload != loadedAt) state = load(context, appWidgetId) }
+            Content(state)
+        }
+    }
+
+    /** Loads the widget [id] again, its config included, and redraws it, whether or not its session is running. */
+    suspend fun reload(context: Context, id: GlanceId) {
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
+            prefs.toMutablePreferences().apply { this[RELOAD] = (this[RELOAD] ?: 0L) + 1 }
+        }
+        update(context, id)
+    }
+
+    /** [reload] for every placed widget of this kind. */
+    suspend fun reloadAll(context: Context) {
+        GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { reload(context, it) }
     }
 
     private suspend fun load(context: Context, appWidgetId: Int): ConfiguredState {
@@ -143,6 +174,8 @@ abstract class ConfiguredWidget(val kind: WidgetKind) : GlanceAppWidget() {
     private suspend fun loadMap(api: MeteocoolApi, lat: Double, lon: Double, zoom: Double, wide: Boolean, palette: String): Bitmap? =
         api.mapPreview(lat, lon, zoom, wide, palette)?.let { WidgetDrawing.map(it) }
 }
+
+private val RELOAD = longPreferencesKey("reload")
 
 class RadarWidget : ConfiguredWidget(WidgetKind.RADAR)
 class ForecastWidget : ConfiguredWidget(WidgetKind.FORECAST)
@@ -264,7 +297,7 @@ internal fun widgetFor(kind: WidgetKind): ConfiguredWidget = when (kind) {
 class RefreshConfiguredAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val kind = kindOf(context, GlanceAppWidgetManager(context).getAppWidgetId(glanceId)) ?: return
-        widgetFor(kind).update(context, glanceId)
+        widgetFor(kind).reload(context, glanceId)
     }
 }
 
@@ -324,7 +357,7 @@ class ConfiguredWidgetsWorker(context: Context, params: WorkerParameters) : Coro
             ConfiguredWidgets.cancel(applicationContext)
             return Result.success()
         }
-        WidgetKind.entries.forEach { widgetFor(it).updateAll(applicationContext) }
+        WidgetKind.entries.forEach { widgetFor(it).reloadAll(applicationContext) }
         return Result.success()
     }
 }
