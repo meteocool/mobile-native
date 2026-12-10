@@ -73,6 +73,7 @@ internal fun RainChart(
             Modifier
                 .fillMaxWidth()
                 .height(96.dp)
+                .keepSystemGesturesOff()
                 .pointerInput(bars, frames) {
                     detectTapGestures { select(bars[ForecastChart.barAt(it.x, size.width.toFloat(), bars.size)].time) }
                 }
