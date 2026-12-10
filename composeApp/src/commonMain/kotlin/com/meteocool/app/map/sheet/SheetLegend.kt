@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.meteocool.app.map.RADAR_PALETTE
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_legend_dbz
 import com.meteocool.app.resources.sheet_reflectivity_note
@@ -31,11 +30,11 @@ import kotlin.math.roundToInt
  * does not, a note says the chart stays in reflectivity instead.
  */
 @Composable
-internal fun SheetLegend(mapShowsReflectivity: Boolean, modifier: Modifier = Modifier) {
+internal fun SheetLegend(mapShowsReflectivity: Boolean, palette: String, modifier: Modifier = Modifier) {
     val from = ForecastChart.LEGEND_FROM_DBZ
-    val to = remember { ForecastChart.legendToDbz(RADAR_PALETTE) }
-    val colours = remember(from, to) {
-        List(64) { i -> ForecastChart.barColour(from + (to - from) * i / 63, RADAR_PALETTE, forecast = false) }
+    val to = remember(palette) { ForecastChart.legendToDbz(palette) }
+    val colours = remember(from, to, palette) {
+        List(64) { i -> ForecastChart.barColour(from + (to - from) * i / 63, palette, forecast = false) }
     }
     Column(modifier.fillMaxWidth()) {
         Canvas(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))) {

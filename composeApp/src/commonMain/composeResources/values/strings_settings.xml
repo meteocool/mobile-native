@@ -1,5 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Settings</string>
-    <string name="settings_empty">Settings for the map, alerts and widgets will appear here.</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_back">Back</string>
+
+    <string name="settings_general">General</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_units">Units</string>
+    <string name="settings_units_metric">Metric (mm/h)</string>
+    <string name="settings_units_imperial">Imperial (in/h)</string>
+
+    <string name="settings_map">Map View</string>
+    <string name="settings_palette">Radar Color Map</string>
+    <string name="settings_palette_classic">meteocool classic</string>
+    <string name="settings_palette_nws">NWS</string>
+    <string name="settings_palette_pyart_stepseq">Py-ART StepSeq</string>
+    <string name="settings_palette_homeyer">Homeyer Rainbow</string>
+    <string name="settings_palette_lang">Lang Rainbow</string>
+    <string name="settings_rotate">Two-Finger Map Rotation</string>
+    <string name="settings_rotate_summary">Rotate the map with two fingers. Off keeps north up.</string>
+
+    <string name="settings_alerts">Rain Alerts</string>
+    <string name="settings_alerts_summary">Notifications before rain reaches you</string>
+
+    <string name="settings_about">About</string>
+    <string name="settings_github">Contribute on GitHub</string>
+    <string name="settings_feedback">Feedback and Support</string>
+    <string name="settings_about_meteocool">About meteocool</string>
+    <string name="settings_privacy">Imprint &amp; Privacy Policy</string>
+    <string name="settings_sources">Data Sources &amp; Licences</string>
+    <string name="settings_licences">Open Source Licences</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <string name="settings_sources_footer">The providers do not endorse meteocool and give no warranty. Tap a source for its licence.</string>
+    <string name="settings_licences_footer">The licences of meteocool and of the software and material it is built on. Tap one to read it.</string>
+    <string name="settings_licence_app">meteocool app</string>
+
+    <string name="settings_source_dwd">Radar Germany, storm cells, mesocyclones · CC BY 4.0, modified</string>
+    <string name="settings_source_meteoswiss">Radar Switzerland · CC BY 4.0, modified</string>
+    <string name="settings_source_meteofrance">Radar France · Licence Ouverte 2.0 (Etalab), modified</string>
+    <string name="settings_source_chmi">Radar Czechia · CC BY 4.0, modified</string>
+    <string name="settings_source_imgw">Radar Poland · CC BY 4.0. The source of data is the Institute of Meteorology and Water Management – National Research Institute. Data from IMGW-PIB has been processed by meteocool.</string>
+    <string name="settings_source_rmi">Radar Belgium (Jabbeke, Wideumont) · CC BY 4.0, modified</string>
+    <string name="settings_source_vmm">Radar Belgium (Helchteren) · CC BY 4.0 / Modellicentie Gratis Hergebruik v1.0, modified</string>
+    <string name="settings_source_shmu">Radar Slovakia · CC BY 4.0, modified</string>
+    <string name="settings_source_lhmt">Radar Lithuania · CC BY 4.0 / CC BY-SA 4.0, modified</string>
+    <string name="settings_source_kaur">Radar Estonia · CC BY 4.0, modified</string>
+    <string name="settings_source_met_eireann">Radar Ireland · Copyright Met Éireann. Source: www.met.ie. Published under the Creative Commons Attribution 4.0 International licence (CC BY 4.0). The data has been modified: composited, reprojected, cleared of ground clutter and speckle, and colored by meteocool.</string>
+    <string name="settings_source_dhmz">Radar Croatia · Izvor: DHMZ. CC BY 4.0 / Otvorena dozvola, modified</string>
+    <string name="settings_source_dmi">Radar Denmark · CC BY 4.0, modified</string>
+    <string name="settings_source_knmi">Radar Netherlands (Den Helder, Herwijnen) · CC BY 4.0, modified</string>
+    <string name="settings_source_fmi">Radar Finland · CC BY 4.0, modified</string>
+    <string name="settings_source_smhi">Radar Sweden · CC BY 4.0, modified</string>
+    <string name="settings_source_met_norway">Radar Norway · Based on data from MET Norway. NLOD 2.0 / CC BY 4.0, modified</string>
+    <string name="settings_source_eumetnet">Radar Switzerland, France, Czechia, Poland, Belgium, Slovakia, Lithuania, Estonia, Ireland, Croatia, Denmark, the Netherlands, Finland, Sweden and Norway, delivered through it</string>
+    <string name="settings_source_noaa">Radar United States and southern Canada · public domain. From NOAA NSSL\'s MRMS mosaic and NOAA\'s National Weather Service, processed by meteocool, so not NOAA\'s original data. NOAA does not endorse meteocool.</string>
+    <string name="settings_source_environment_canada">Radar southern Canada, within the MRMS mosaic · Canadian radar data was provided courtesy of Environment Canada</string>
+    <string name="settings_source_blitzortung">Lightning · CC BY-SA 4.0, modified</string>
+    <string name="settings_source_osm">Base map data · ODbL</string>
+    <string name="settings_source_protomaps">Base map tile schema and glyphs</string>
 </resources>

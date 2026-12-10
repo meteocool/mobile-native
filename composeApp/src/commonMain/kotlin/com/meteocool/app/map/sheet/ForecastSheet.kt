@@ -60,6 +60,7 @@ fun ForecastSheet(
     val product by timeline.product.collectAsState()
     val permission by viewModel.location.permission.collectAsState()
     val collapsed by settings.observe(SheetSettings.COLLAPSED).collectAsState()
+    val palette by settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
 
     val state = viewModel.state
     val now = viewModel.now
@@ -102,11 +103,11 @@ fun ForecastSheet(
             AnimatedVisibility(visible = !collapsed, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (summary != null) {
-                        RainChart(summary, frames, shown?.step, live, onSelect = timeline::select)
+                        RainChart(summary, frames, shown?.step, live, palette, onSelect = timeline::select)
                     } else {
                         FrameSlider(frames, shown?.step, onSelect = timeline::select)
                     }
-                    SheetLegend(ForecastChart.mapShowsReflectivity(product))
+                    SheetLegend(ForecastChart.mapShowsReflectivity(product), palette)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OverlayChip(Res.string.sheet_overlay_storms, MapSettings.STORMS, settings)
                         OverlayChip(Res.string.sheet_overlay_mesocyclones, MapSettings.MESOCYCLONES, settings)

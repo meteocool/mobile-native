@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.meteocool.app.map.RADAR_PALETTE
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_chart
 import com.meteocool.shared.forecast.ForecastChart
@@ -54,6 +53,8 @@ internal fun RainChart(
     /** The step the map shows, or null with no frames yet. */
     shownStep: Long?,
     live: Boolean,
+    /** The radar colour map, the same as the map's. */
+    palette: String,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,7 +100,7 @@ internal fun RainChart(
             val chartHeight = size.height - top
             bars.forEachIndexed { i, bar ->
                 val forecast = i >= summary.firstForecastBar
-                val argb = ForecastChart.barColour(bar.dbz, RADAR_PALETTE, forecast)
+                val argb = ForecastChart.barColour(bar.dbz, palette, forecast)
                 val drawable = frames.covers(bar.time)
                 val colour = (argb?.let(::Color) ?: colours.outlineVariant)
                     .let { if (drawable) it else it.copy(alpha = it.alpha * UNDRAWABLE_ALPHA) }
