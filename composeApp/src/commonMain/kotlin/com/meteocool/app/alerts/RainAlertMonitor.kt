@@ -73,8 +73,13 @@ class RainAlertMonitor(
             }
             is RainAlertDecision.Alert -> {
                 val muted = mute?.isActive(now) == true
-                val delivery = RainAlertRules.delivery(decision, muted, platform.canNotify(), settings[AlertKeys.HELD_UNTIL].orNone())
-                if (delivery == RainAlertRules.Delivery.SKIP) return Outcome.HELD_BACK
+                val heldUntil = settings[AlertKeys.HELD_UNTIL].orNone()
+                val delivery = RainAlertRules.delivery(decision, muted, platform.canNotify(), heldUntil)
+                if (delivery == RainAlertRules.Delivery.SKIP) {
+                    // Still blocked, same spell: follow it if the rain lasts longer, so it is not recorded twice.
+                    settings[AlertKeys.HELD_UNTIL] = RainAlertRules.heldUntil(decision, heldUntil)
+                    return Outcome.HELD_BACK
+                }
                 val alert = alertFor(decision, intensity, place, "rain-${decision.arrival}")
                     .copy(muted = delivery != RainAlertRules.Delivery.NOTIFY)
                 repository.record(alert)
@@ -90,7 +95,7 @@ class RainAlertMonitor(
                     }
                     else -> {
                         // Blocked: the spell stays un-alerted, so it still alerts once notifications are back.
-                        settings[AlertKeys.HELD_UNTIL] = decision.episodeEnd
+                        settings[AlertKeys.HELD_UNTIL] = RainAlertRules.heldUntil(decision, heldUntil)
                         Outcome.HELD_BACK
                     }
                 }

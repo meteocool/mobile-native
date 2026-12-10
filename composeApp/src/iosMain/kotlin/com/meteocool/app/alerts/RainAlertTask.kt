@@ -4,6 +4,7 @@ import com.meteocool.app.di.initKoin
 import com.meteocool.app.di.iosPlatformModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -25,7 +26,8 @@ fun registerRainAlerts() {
         val koin = KoinPlatform.getKoin()
         // Queue the next run first, as Apple recommends: if this one expires, the chain goes on.
         koin.get<AlertsPlatform>().schedule(koin.get<AppSettings>()[AlertKeys.ENABLED])
-        val job = scope.launch {
+        // Started only once the expiration handler is set, so an early expiry still cancels it.
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             val success = try {
                 koin.get<RainAlertMonitor>().check()
                 true
@@ -40,5 +42,6 @@ fun registerRainAlerts() {
             job.cancel()
             refresh.setTaskCompletedWithSuccess(false)
         }
+        job.start()
     }
 }

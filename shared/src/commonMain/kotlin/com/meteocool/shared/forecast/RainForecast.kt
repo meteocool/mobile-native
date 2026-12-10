@@ -35,10 +35,10 @@ data class RainForecast(
 
     fun phase(nowSeconds: Long): Phase {
         if (!fresh(nowSeconds) || !threshold.isFinite() || threshold < 0) return Phase.Unavailable
-        val from = maxOf(observed - 1, ((nowSeconds - start) / interval).toInt()).coerceAtMost(dbz.lastIndex)
+        val from = nowIndex(nowSeconds)
         if (dbz.drop(from).any { it == null || !it.isFinite() }) return Phase.Unavailable
-        val wet = min(threshold, 14.0)
-        val dry = min(threshold, 10.0)
+        val wet = wet()
+        val dry = dry()
         var began = false
         var dryCount = 0
         for (i in from downTo 0) {
@@ -62,6 +62,30 @@ data class RainForecast(
         if (end == null && dbz.lastIndex - lastWet >= 2) end = at(lastWet + 1)
         return if (raining) Phase.Raining(end) else Phase.Approaching(at(arrival), end)
     }
+
+    /**
+     * When the rain falling at [nowSeconds] began, from the observed frames: the first wet
+     * frame after the last two dry ones. Null when it was already raining as far back as
+     * the series goes, or a frame is missing, so the start is unknown.
+     */
+    fun rainStart(nowSeconds: Long): Long? {
+        var first = nowIndex(nowSeconds)
+        var dryCount = 0
+        for (i in first downTo 0) {
+            val value = dbz[i]?.takeIf(Double::isFinite) ?: return null
+            if (value >= wet()) first = i
+            dryCount = if (value < dry()) dryCount + 1 else 0
+            if (dryCount == 2) return at(first)
+        }
+        return null
+    }
+
+    private fun nowIndex(nowSeconds: Long): Int =
+        maxOf(observed - 1, ((nowSeconds - start) / interval).toInt()).coerceAtMost(dbz.lastIndex)
+
+    /** Rain at or above this keeps a spell going; below [dry] twice in a row ends it. */
+    private fun wet() = min(threshold, 14.0)
+    private fun dry() = min(threshold, 10.0)
 
     companion object {
         /** The reflectivity the app calls rain by default, as the Android app's alert threshold. */

@@ -139,7 +139,7 @@ private fun AlertHistoryList(onSettings: () -> Unit) {
                 item {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onSettings)) {
                         Text(
-                            stringResource(Res.string.alerts_stale_place, formatClock(lastAt)),
+                            stringResource(Res.string.alerts_stale_place, formatDateTime(lastAt)),
                             Modifier.padding(16.dp),
                             style = MaterialTheme.typography.bodyMedium,
                         )

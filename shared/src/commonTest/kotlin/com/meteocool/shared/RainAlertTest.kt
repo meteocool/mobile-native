@@ -71,13 +71,54 @@ class RainAlertRulesTest {
         assertEquals(RainAlertDecision.Quiet(now + 900), RainAlertRules.decide(f, now, 15, alertedUntil = now - 300))
     }
 
+    /** A series with [past] observed frames before now, then the nowcast. */
+    private fun observed(past: Int, vararg values: Double?) = RainForecast(now - past * 300L, 300, values.toList(), past + 1, 20.0)
+
+    @Test fun `a late check during long rain extends the spell instead of alerting again`() {
+        // Alerted for rain until 20 minutes ago; it began 30 minutes ago and is still falling.
+        val alertedUntil = now - 20 * 60
+        val f = observed(8, 0.0, 0.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
+        assertEquals(now - 1800, f.rainStart(now))
+        assertEquals(RainAlertDecision.Quiet(now + 900), RainAlertRules.decide(f, now, 15, alertedUntil))
+        // Raining for as long as the radar series goes back: the same spell, too.
+        val always = observed(3, 30.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
+        assertNull(always.rainStart(now))
+        assertEquals(RainAlertDecision.Quiet(now + 600), RainAlertRules.decide(always, now, 15, alertedUntil))
+    }
+
+    @Test fun `rain that began after the alerted spell is a new one`() {
+        // The alerted spell ended an hour ago; this rain began 15 minutes ago after a dry spell.
+        val f = observed(8, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
+        val decision = RainAlertRules.decide(f, now, 15, alertedUntil = now - 3600)
+        assertEquals(RainAlertDecision.Alert(0, now, now + 300, 30.0, now + 300, spellStart = now - 900), decision)
+    }
+
+    @Test fun `a blocked spell that lasts longer is held back once`() {
+        // First check: rain in 10 minutes, notifications blocked.
+        val first = RainAlertDecision.Alert(10, now + 600, now + 1200, 30.0, now + 1200)
+        assertEquals(RainAlertRules.Delivery.HOLD_BLOCKED, RainAlertRules.delivery(first, muted = false, notificationsAllowed = false, heldUntil = null))
+        var held = RainAlertRules.heldUntil(first, null)
+        assertEquals(now + 1200, held)
+        // Thirty minutes after that end it is still raining, since now + 600: the same spell, end pushed out.
+        val later = RainAlertDecision.Alert(0, now + 3000, now + 3600, 30.0, now + 3600, spellStart = now + 600)
+        assertEquals(RainAlertRules.Delivery.SKIP, RainAlertRules.delivery(later, muted = false, notificationsAllowed = false, heldUntil = held))
+        held = RainAlertRules.heldUntil(later, held)
+        assertEquals(now + 3600, held)
+        val latest = RainAlertDecision.Alert(0, now + 4800, now + 5400, 30.0, now + 5400, spellStart = now + 600)
+        assertEquals(RainAlertRules.Delivery.SKIP, RainAlertRules.delivery(latest, muted = false, notificationsAllowed = false, heldUntil = held))
+        // A shower that begins well after the held spell is recorded again.
+        val next = RainAlertDecision.Alert(10, now + 9000, now + 9600, 30.0, now + 9600)
+        assertEquals(RainAlertRules.Delivery.HOLD_BLOCKED, RainAlertRules.delivery(next, muted = false, notificationsAllowed = false, heldUntil = RainAlertRules.heldUntil(latest, held)))
+    }
+
     @Test fun `a dry forecast forgets the alerted spell`() {
         assertEquals(RainAlertDecision.Quiet(null), RainAlertRules.decide(forecast(0.0, 0.0, 0.0), now, 15, alertedUntil = now))
     }
 
     @Test fun `rain already falling alerts with zero minutes`() {
         val decision = RainAlertRules.decide(forecast(25.0, 25.0, 0.0, 0.0), now, 15, alertedUntil = null)
-        assertEquals(RainAlertDecision.Alert(0, now, now + 600, 25.0, now + 600), decision)
+        // Raining as far back as the series goes: the start is unknown.
+        assertEquals(RainAlertDecision.Alert(0, now, now + 600, 25.0, now + 600, spellStart = null), decision)
     }
 
     @Test fun `rain beyond the forecast counts to its end`() {
