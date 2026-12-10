@@ -42,6 +42,7 @@ import com.meteocool.app.map.MapSettings
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.ic_settings_back
 import com.meteocool.app.resources.ic_settings_chevron
+import com.meteocool.app.resources.rain_monitor
 import com.meteocool.app.resources.settings_about
 import com.meteocool.app.resources.settings_about_meteocool
 import com.meteocool.app.resources.settings_alerts
@@ -75,6 +76,8 @@ import com.meteocool.app.resources.settings_units
 import com.meteocool.app.resources.settings_units_imperial
 import com.meteocool.app.resources.settings_units_metric
 import com.meteocool.app.resources.settings_version
+import com.meteocool.app.resources.weather_tools
+import com.meteocool.app.weather.RainStatus
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.settings.SettingKey
@@ -85,7 +88,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-private enum class Page { MAIN, ALERTS, SOURCES, LICENCES }
+private enum class Page { MAIN, ALERTS, RAIN_STATUS, SOURCES, LICENCES }
 
 private val THEMES = mapOf(
     ThemeMode.SYSTEM to Res.string.settings_theme_system,
@@ -117,6 +120,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, settings: AppSettings = koinIn
         when (page) {
             Page.MAIN -> MainPage(settings) { page = it }
             Page.ALERTS -> AlertsSettings(onBack = back)
+            Page.RAIN_STATUS -> SettingsSubPage(Res.string.rain_monitor, back) { RainStatus() }
             Page.SOURCES -> SettingsSubPage(Res.string.settings_sources, back) { SourcesList() }
             Page.LICENCES -> SettingsSubPage(Res.string.settings_licences, back) { LicencesList() }
         }
@@ -155,6 +159,9 @@ private fun MainPage(settings: AppSettings, open: (Page) -> Unit) {
                     open(Page.ALERTS)
                 }
             }
+
+            section(Res.string.weather_tools)
+            item { LinkRow(Res.string.rain_monitor, chevron = true) { open(Page.RAIN_STATUS) } }
 
             section(Res.string.settings_about)
             item { LinkRow(Res.string.settings_sources, chevron = true) { open(Page.SOURCES) } }
