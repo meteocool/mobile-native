@@ -74,6 +74,14 @@ class RadarPngTest {
         assertNull(RadarPng.colour(png(header(8, 0), "IDAT" to byteArrayOf(0)).copyOf(40), lut), "cut short")
     }
 
+    @Test
+    fun aChunkLengthNearIntMaxIsRejected() {
+        val tile = png(header(8, 0), "IDAT" to byteArrayOf(1, 2, 3))
+        // The IDAT length sits after the signature (8) and the IHDR chunk (12 + 13).
+        int(0x7FFFFFF0).copyInto(tile, 8 + 12 + 13)
+        assertNull(RadarPng.colour(tile, lut))
+    }
+
     // Fully transparent colours compare equal whatever their RGB.
     private fun visible(argb: Int) = if (argb ushr 24 == 0) 0 else argb
 

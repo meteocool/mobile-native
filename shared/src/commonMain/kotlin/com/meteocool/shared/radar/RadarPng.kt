@@ -85,7 +85,8 @@ object RadarPng {
         var at = SIGNATURE.size
         while (at + 12 <= png.size) {
             val length = int(png, at)
-            if (length < 0 || at + 12 + length > png.size) return null
+            // Compared without adding to it: a length near Int.MAX_VALUE would overflow the sum.
+            if (length < 0 || length > png.size - at - 12) return null
             val type = (0 until 4).map { png[at + 4 + it].toInt().toChar() }.joinToString("")
             chunks += Chunk(type, at + 8, length)
             at += 12 + length
