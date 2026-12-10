@@ -6,6 +6,7 @@ import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.StoredAppSettings
 import com.meteocool.shared.widget.NowcastLoader
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 
 /**
  * The wiring the app and its widgets share. The app's Koin module builds its
@@ -13,8 +14,17 @@ import io.ktor.client.HttpClient
  * Android receiver, an iOS extension), builds its own from the same functions.
  */
 object SharedServices {
-    /** Ktor with the platform's engine: OkHttp on Android, Darwin on iOS. */
-    fun httpClient(): HttpClient = HttpClient()
+    /**
+     * Ktor with the platform's engine: OkHttp on Android, Darwin on iOS. Timeouts are set so a
+     * stalled request fails instead of holding a tile fetch, and the playback waiting on it, forever.
+     */
+    fun httpClient(): HttpClient = HttpClient {
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            socketTimeoutMillis = 15_000
+            requestTimeoutMillis = 20_000
+        }
+    }
 
     /** The API on this process's [Backend] environment, fixed by the first call here or to [appSettings]. */
     fun api(client: HttpClient = httpClient()): MeteocoolApi {
