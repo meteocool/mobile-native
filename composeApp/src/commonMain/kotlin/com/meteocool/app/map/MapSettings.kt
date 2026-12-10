@@ -1,7 +1,7 @@
 package com.meteocool.app.map
 
-import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.radar.RadarProducts
+import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.settings.SettingKey
 import com.meteocool.shared.stations.StationParameter
 

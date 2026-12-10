@@ -20,9 +20,10 @@ sealed interface ForecastHeadline {
         }
 
     companion object {
-        fun of(forecast: RainForecast?, nowSeconds: Long): ForecastHeadline {
+        /** [maxAgeSeconds] as for [RainForecast.fresh]; null keeps its default. */
+        fun of(forecast: RainForecast?, nowSeconds: Long, maxAgeSeconds: Long? = null): ForecastHeadline {
             forecast ?: return Unavailable
-            val phase = forecast.phase(nowSeconds)
+            val phase = if (maxAgeSeconds == null) forecast.phase(nowSeconds) else forecast.phase(nowSeconds, maxAgeSeconds)
             val interval = forecast.interval.toLong()
             val episode = when (phase) {
                 is RainForecast.Phase.Raining -> (nowSeconds - interval)..(phase.end ?: Long.MAX_VALUE)

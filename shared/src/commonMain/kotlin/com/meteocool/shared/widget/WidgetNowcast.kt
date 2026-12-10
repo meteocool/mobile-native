@@ -4,6 +4,7 @@ import com.meteocool.shared.forecast.ForecastChart
 import com.meteocool.shared.forecast.ForecastHeadline
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.forecast.RainIntensity
+import kotlin.math.sin
 
 /**
  * What a home-screen widget shows for one place: the sheet's headline, the
@@ -42,8 +43,12 @@ data class WidgetNowcast(
             ForecastHeadline.Unavailable -> Kind.UNAVAILABLE
         }
 
-    /** Each bar's ARGB colour in the radar [palette], as the map and the forecast chart draw it; null when dry. */
-    fun colours(palette: String): List<Int?> = bars.map { ForecastChart.barColour(it.dbz, palette, it.forecast) }
+    /**
+     * Each bar's ARGB colour in the radar [palette], as the map and the forecast chart draw it; null where
+     * the bar is dry (no [Bar.level]), so a flat bar is drawn in the widget's empty-bar grey.
+     */
+    fun colours(palette: String): List<Int?> =
+        bars.map { if (it.level == null) null else ForecastChart.barColour(it.dbz, palette, it.forecast) }
 
     /** The headline's rain level, or -1 when there is none. */
     val level: Int
@@ -69,13 +74,17 @@ data class WidgetNowcast(
 
         /** Made-up rain arriving in 20 minutes, for the widget gallery, which must not wait on the network. */
         fun sample(nowSeconds: Long): WidgetNowcast {
-            val dbz = List(MAX_BARS) { i -> if (i < 4) 0.0 else 20.0 + 25.0 * kotlin.math.sin((i - 4) / 6.0).coerceAtLeast(0.2) }
+            val dbz = List(MAX_BARS) { i -> if (i < 4) 0.0 else 20.0 + 25.0 * sin((i - 4) / 6.0).coerceAtLeast(0.2) }
             val forecast = RainForecast(nowSeconds - 300, 300, listOf<Double?>(0.0, 0.0) + dbz, observed = 2, threshold = 20.0)
             return of(forecast, nowSeconds)
         }
 
-        fun of(forecast: RainForecast?, nowSeconds: Long): WidgetNowcast {
-            val headline = ForecastHeadline.of(forecast, nowSeconds)
+        /**
+         * The nowcast at [nowSeconds]. [maxAgeSeconds] lets an older forecast through, as for
+         * [RainForecast.fresh]; null keeps the default freshness.
+         */
+        fun of(forecast: RainForecast?, nowSeconds: Long, maxAgeSeconds: Long? = null): WidgetNowcast {
+            val headline = ForecastHeadline.of(forecast, nowSeconds, maxAgeSeconds)
             if (forecast == null || headline == ForecastHeadline.Unavailable) return unavailable(nowSeconds)
             val from = maxOf(forecast.observed - 1, ((nowSeconds - forecast.start) / forecast.interval).toInt())
                 .coerceIn(0, forecast.dbz.lastIndex)

@@ -54,7 +54,6 @@ private val Muted = ColorProvider(day = Color(0xFF5D626C), night = Color(0xFFC2C
 private val Track = ColorProvider(day = Color(0xFFE1E3EA), night = Color(0xFF43474E))
 private val Accent = ColorProvider(day = Color(0xFF2A6FC4), night = Color(0xFFA9C7FF))
 
-
 private const val BAR_AREA_DP = 48
 private const val BARS_PER_GROUP = 6
 

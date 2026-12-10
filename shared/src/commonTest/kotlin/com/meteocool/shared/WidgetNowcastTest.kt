@@ -58,4 +58,11 @@ class WidgetNowcastTest {
         assertTrue(!n.bars.first().forecast && n.bars.drop(1).all { it.forecast })
         assertTrue(n.bars.any { it.level != null })
     }
+
+    @Test fun `bars at or barely above 0 dBZ get no palette colour`() {
+        val colours = WidgetNowcast.of(forecast(0.0, 1.0, 35.0), now).colours("classic")
+        assertNull(colours[0])
+        assertNull(colours[1])
+        assertTrue(colours[2] != null)
+    }
 }
