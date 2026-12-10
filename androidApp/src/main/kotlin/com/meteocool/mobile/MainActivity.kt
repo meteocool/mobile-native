@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import com.meteocool.app.App
 import com.meteocool.app.di.initKoin
 import com.meteocool.app.links.handleLinkIntent
+import com.meteocool.mobile.widget.ConfiguredWidgets
 import com.meteocool.mobile.widget.NowcastWidgetReceiver
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +34,9 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // The app has just saved a fresh location fix; let the widgets use it. Not on a
         // rotation or other configuration change: the app stays in front then.
-        if (!isChangingConfigurations) NowcastWidgetReceiver.refreshAll(this)
+        if (!isChangingConfigurations) {
+            NowcastWidgetReceiver.refreshAll(this)
+            if (ConfiguredWidgets.anyPlaced(this)) ConfiguredWidgets.refreshAll(this)
+        }
     }
 }

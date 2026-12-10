@@ -1,5 +1,13 @@
 package com.meteocool.shared.widget
 
+import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.settings.SettingKey
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import platform.Foundation.NSData
+import platform.Foundation.dataWithBytes
+
 import com.meteocool.shared.SharedServices
 import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.units.RainRate
@@ -45,4 +53,44 @@ class WidgetBridge {
 
     /** The peak rain rate of [nowcast] in the units chosen in Settings, or null when it stays dry. */
     fun peakRate(nowcast: WidgetNowcast): String? = RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS])
+
+    private val api = SharedServices.api()
+
+    /**
+     * The rain forecast for one place of a configurable widget, at the rain intensity set
+     * for the app's alerts, or null when there is none; [completion] runs on a background thread.
+     */
+    fun loadForecast(lat: Double, lon: Double, range: WidgetRange, completion: (WidgetForecast?) -> Unit) {
+        scope.launch {
+            val threshold = AlertThresholds.clampIntensity(settings[APP_INTENSITY]).toDouble()
+            completion(WidgetForecast.of(api.forecast(lat, lon, threshold), now(), range, 1))
+        }
+    }
+
+    /** A widget's map as PNG data, or null; downloaded only next to a forecast that is there. */
+    @OptIn(ExperimentalForeignApi::class)
+    fun loadMap(lat: Double, lon: Double, zoom: Double, wide: Boolean, completion: (NSData?) -> Unit) {
+        scope.launch {
+            val bytes = api.mapPreview(lat, lon, zoom, wide, settings[GeneralSettings.RADAR_PALETTE])
+            completion(bytes?.usePinned { NSData.dataWithBytes(it.addressOf(0), bytes.size.toULong()) })
+        }
+    }
+
+    /** Made-up rain, for the widget gallery. */
+    fun sampleForecast(range: WidgetRange): WidgetForecast = WidgetForecast.sample(now(), range)
+
+    /** Each chart step's colour as ARGB in the app's radar palette; -1 where it is dry. */
+    fun stepColours(steps: List<WidgetForecast.Step>): List<Long> {
+        val palette = settings[GeneralSettings.RADAR_PALETTE]
+        return steps.map { it.colour(palette)?.toLong()?.and(0xFFFFFFFFL) ?: -1L }
+    }
+
+    /** Each chart step's height, 0 to 1. */
+    fun stepHeights(steps: List<WidgetForecast.Step>): List<Double> =
+        steps.map { (((it.dbz ?: 0.0) - WidgetForecast.DRY_DBZ) / 50.0).coerceIn(0.0, 1.0) }
+
+    private companion object {
+        /** The app's alert intensity (composeApp's AlertKeys.INTENSITY), which the widgets use as their threshold. */
+        val APP_INTENSITY = SettingKey.int("alerts.intensity", AlertThresholds.DEFAULT_INTENSITY)
+    }
 }

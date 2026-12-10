@@ -8,9 +8,12 @@ import com.meteocool.shared.radar.RadarFrames
 import com.meteocool.shared.radar.RadarProducts
 import com.meteocool.shared.stations.StationObservations
 import com.meteocool.shared.stations.StationParameter
+import com.meteocool.shared.widget.WidgetMap
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
+import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -72,6 +75,21 @@ class MeteocoolApi(
     suspend fun forecast(lat: Double, lon: Double, threshold: Double = RainForecast.DEFAULT_THRESHOLD): RainForecast? =
         get("$api/v3/radar/timeseries?lat=${fixed(lat, 4)}&lon=${fixed(lon, 4)}&threshold=${fixed(threshold, 0)}&lang=en&details=true")
             ?.let { RainForecast.fromTimeseries(it, threshold) }
+
+    /**
+     * A widget's map: PNG bytes of the radar around [lat], [lon], or null on any failure
+     * or when the image is larger than [WidgetMap.MAX_BYTES].
+     */
+    suspend fun mapPreview(lat: Double, lon: Double, zoom: Double, wide: Boolean, palette: String): ByteArray? = try {
+        val response = client.get(WidgetMap.url(api, lat, lon, zoom, wide, palette))
+        val length = response.contentLength()
+        if (!response.status.isSuccess() || (length != null && length > WidgetMap.MAX_BYTES)) null
+        else response.readRawBytes().takeIf { it.isNotEmpty() && it.size <= WidgetMap.MAX_BYTES }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     private suspend fun get(url: String): String? = try {
         val response = client.get(url)
