@@ -51,7 +51,7 @@
     <string name="settings_source_smhi">Radar Sverige · CC BY 4.0, bearbejdet</string>
     <string name="settings_source_met_norway">Radar Norge · Baseret på data fra MET Norway. NLOD 2.0 / CC BY 4.0, bearbejdet</string>
     <string name="settings_source_eumetnet">Radar Schweiz, Frankrig, Tjekkiet, Polen, Belgien, Slovakiet, Litauen, Estland, Irland, Kroatien, Danmark, Nederlandene, Finland, Sverige og Norge, leveret herigennem</string>
-    <string name="settings_source_noaa">Radar USA og det sydlige Canada · public domain. Fra NOAA NSSL\'s MRMS-mosaik og NOAA\'s National Weather Service, behandlet af meteocool, så det er ikke NOAA\'s originale data. NOAA støtter ikke meteocool.</string>
+    <string name="settings_source_noaa">Radar USA og det sydlige Canada · public domain. Fra NOAA NSSL's MRMS-mosaik og NOAA's National Weather Service, behandlet af meteocool, så det er ikke NOAA's originale data. NOAA støtter ikke meteocool.</string>
     <string name="settings_source_environment_canada">Radar det sydlige Canada, i MRMS-mosaikken · Canadian radar data was provided courtesy of Environment Canada</string>
     <string name="settings_source_blitzortung">Lyn · CC BY-SA 4.0, bearbejdet</string>
     <string name="settings_source_osm">Data til baggrundskort · ODbL</string>

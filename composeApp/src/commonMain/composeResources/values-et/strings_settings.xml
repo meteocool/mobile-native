@@ -51,7 +51,7 @@
     <string name="settings_source_smhi">Radar Rootsi · CC BY 4.0, muudetud</string>
     <string name="settings_source_met_norway">Radar Norra · Põhineb MET Norway andmetel. NLOD 2.0 / CC BY 4.0, muudetud</string>
     <string name="settings_source_eumetnet">Radar Šveits, Prantsusmaa, Tšehhi, Poola, Belgia, Slovakkia, Leedu, Eesti, Iirimaa, Horvaatia, Taani, Holland, Soome, Rootsi ja Norra, edastatud selle kaudu</string>
-    <string name="settings_source_noaa">Radar USA ja Lõuna-Kanada · avalik omand. NOAA NSSL-i MRMS-mosaiigist ja NOAA National Weather Service\'ilt, töödelnud meteocool, seega mitte NOAA algandmed. NOAA ei toeta meteocooli.</string>
+    <string name="settings_source_noaa">Radar USA ja Lõuna-Kanada · avalik omand. NOAA NSSL-i MRMS-mosaiigist ja NOAA National Weather Service'ilt, töödelnud meteocool, seega mitte NOAA algandmed. NOAA ei toeta meteocooli.</string>
     <string name="settings_source_environment_canada">Radar Lõuna-Kanada, MRMS-mosaiigis · Canadian radar data was provided courtesy of Environment Canada</string>
     <string name="settings_source_blitzortung">Välk · CC BY-SA 4.0, muudetud</string>
     <string name="settings_source_osm">Aluskaardi andmed · ODbL</string>

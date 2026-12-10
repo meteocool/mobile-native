@@ -24,7 +24,7 @@
     <string name="alerts_muted_until">Muted until %1$s</string>
     <string name="alerts_muted_rain">Muted until the rain is over (about %1$s)</string>
     <string name="alerts_mute_no_rain">The forecast shows no rain here, so there is nothing to mute.</string>
-    <string name="alerts_mute_no_forecast">The forecast for your location couldn\'t be loaded. Try again later.</string>
+    <string name="alerts_mute_no_forecast">The forecast for your location couldn't be loaded. Try again later.</string>
     <string name="alerts_mute_no_location">Your location is unknown, so there is no rain to follow.</string>
     <string name="alerts_settings">Alert settings</string>
     <string name="alerts_back">Back</string>

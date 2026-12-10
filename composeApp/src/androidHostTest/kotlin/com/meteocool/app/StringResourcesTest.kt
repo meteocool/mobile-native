@@ -78,6 +78,23 @@ class StringResourcesTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
+    /**
+     * Compose resources show text as written: `\'` would appear with its backslash. Android's own
+     * `res/values` needs the escape, so only the shared UI strings are checked.
+     */
+    @Test
+    fun composeStringsHaveNoAndroidEscapes() {
+        val composeResources = resourceDirs.first()
+        val problems = composeResources.listFiles { f -> f.isDirectory && f.name.startsWith("values") }.orEmpty().sorted()
+            .flatMap { dir -> stringFiles(dir).map { dir to it } }
+            .flatMap { (dir, file) ->
+                file.readLines().withIndex()
+                    .filter { (_, line) -> "\\'" in line || "\\\"" in line }
+                    .map { (index, _) -> "${dir.name}/${file.name}:${index + 1} has an Android escape (\\' or \\\")" }
+            }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
     private fun checkStrings(name: String, english: Map<String, String>, translated: Map<String, String>, problems: MutableList<String>) {
         for ((key, value) in english) {
             val other = translated[key]

@@ -11,8 +11,8 @@
     <string name="onboarding_feature_free_text">Sviluppato e gestito da volontari nel loro tempo libero.</string>
     <string name="onboarding_location_title">Accesso alla posizione</string>
     <string name="onboarding_location_text">Per mostrare la tua posizione attuale sulla mappa, ci serve il tuo permesso.\n\nNon condivideremo mai i tuoi dati di posizione.</string>
-    <string name="onboarding_location_allow">Consenti l\'accesso alla posizione</string>
-    <string name="onboarding_alerts_text">Ricevi un avviso poco prima che inizi a piovere dove ti trovi, anche quando meteocool è chiuso.\n\nPer questo il dispositivo chiederà anche l\'accesso alla posizione in background. Non preoccuparti, la batteria non ne risentirà.\n\nmeteocool non è un servizio di allerta ufficiale.</string>
+    <string name="onboarding_location_allow">Consenti l'accesso alla posizione</string>
+    <string name="onboarding_alerts_text">Ricevi un avviso poco prima che inizi a piovere dove ti trovi, anche quando meteocool è chiuso.\n\nPer questo il dispositivo chiederà anche l'accesso alla posizione in background. Non preoccuparti, la batteria non ne risentirà.\n\nmeteocool non è un servizio di allerta ufficiale.</string>
     <string name="onboarding_alerts_allow">Avvisami prima che piova!</string>
     <string name="onboarding_settings_footnote">Puoi cambiarlo in qualsiasi momento nelle impostazioni.</string>
     <string name="onboarding_continue">Continua</string>

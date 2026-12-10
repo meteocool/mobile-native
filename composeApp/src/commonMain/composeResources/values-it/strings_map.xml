@@ -57,7 +57,7 @@
     <string name="map_location_off">Disattivata</string>
     <string name="map_location_active">Mostra la tua posizione</string>
     <string name="map_location_tracking">Segue la tua posizione</string>
-    <string name="map_zoom_on_start">Zoom automatico all\'avvio</string>
+    <string name="map_zoom_on_start">Zoom automatico all'avvio</string>
     <string name="map_radar_live">Radar %1$s · %2$s</string>
     <string name="map_radar_outdated">Radar %1$s · %2$s · obsoleto</string>
     <string name="map_radar_forecast">Previsione %1$s · %2$s</string>

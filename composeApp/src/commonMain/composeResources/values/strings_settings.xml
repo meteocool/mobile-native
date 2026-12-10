@@ -57,7 +57,7 @@
     <string name="settings_source_smhi">Radar Sweden · CC BY 4.0, modified</string>
     <string name="settings_source_met_norway">Radar Norway · Based on data from MET Norway. NLOD 2.0 / CC BY 4.0, modified</string>
     <string name="settings_source_eumetnet">Radar Switzerland, France, Czechia, Poland, Belgium, Slovakia, Lithuania, Estonia, Ireland, Croatia, Denmark, the Netherlands, Finland, Sweden and Norway, delivered through it</string>
-    <string name="settings_source_noaa">Radar United States and southern Canada · public domain. From NOAA NSSL\'s MRMS mosaic and NOAA\'s National Weather Service, processed by meteocool, so not NOAA\'s original data. NOAA does not endorse meteocool.</string>
+    <string name="settings_source_noaa">Radar United States and southern Canada · public domain. From NOAA NSSL's MRMS mosaic and NOAA's National Weather Service, processed by meteocool, so not NOAA's original data. NOAA does not endorse meteocool.</string>
     <string name="settings_source_environment_canada">Radar southern Canada, within the MRMS mosaic · Canadian radar data was provided courtesy of Environment Canada</string>
     <string name="settings_source_blitzortung">Lightning · CC BY-SA 4.0, modified</string>
     <string name="settings_source_osm">Base map data · ODbL</string>
@@ -66,6 +66,6 @@
     <string name="settings_backend">Backend</string>
     <string name="settings_backend_production">meteocool (default)</string>
     <string name="settings_backend_experimental">meteocool next (experimental)</string>
-    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool\'s next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
+    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool's next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
     <string name="settings_backend_restart">Restart the app to switch the backend.</string>
 </resources>

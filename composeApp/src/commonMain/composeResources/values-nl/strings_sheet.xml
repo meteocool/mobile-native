@@ -9,7 +9,7 @@
     <string name="sheet_minutes_ahead">+%1$d min</string>
     <string name="sheet_minutes_ago">−%1$d min</string>
     <string name="sheet_overlay_storms">Onweer</string>
-    <string name="sheet_overlay_mesocyclones">Meso\'s</string>
+    <string name="sheet_overlay_mesocyclones">Meso's</string>
     <string name="sheet_overlay_lightning">Bliksem</string>
     <string name="sheet_overlay_motion">Beweging</string>
     <string name="sheet_unavailable">Regenverwachting niet beschikbaar</string>

@@ -25,7 +25,7 @@
     <string name="alerts_muted_rain">Silenziati fino alla fine della pioggia (verso le %1$s)</string>
     <string name="alerts_mute_no_rain">La previsione non mostra pioggia qui, quindi non c’è nulla da silenziare.</string>
     <string name="alerts_mute_no_forecast">Impossibile caricare la previsione per la tua posizione. Riprova più tardi.</string>
-    <string name="alerts_mute_no_location">La tua posizione è sconosciuta, quindi non c\'è pioggia da seguire.</string>
+    <string name="alerts_mute_no_location">La tua posizione è sconosciuta, quindi non c'è pioggia da seguire.</string>
     <string name="alerts_settings">Impostazioni avvisi</string>
     <string name="alerts_back">Indietro</string>
     <string name="alerts_enable">Avvisi pioggia</string>
@@ -36,7 +36,7 @@
     <string name="alerts_intensity_rain">Pioggia</string>
     <string name="alerts_intensity_intense">Pioggia sostenuta</string>
     <string name="alerts_intensity_heavy">Pioggia forte</string>
-    <string name="alerts_ahead">Anticipo dell\'avviso</string>
+    <string name="alerts_ahead">Anticipo dell'avviso</string>
     <string name="alerts_ahead_value">%1$d min prima della pioggia</string>
     <string name="alerts_location_title">La tua posizione</string>
     <string name="alerts_location_rationale">Gli avvisi riguardano il luogo in cui ti trovi, quindi hanno bisogno della tua posizione.</string>
@@ -45,12 +45,12 @@
     <string name="alerts_notifications_rationale">Gli avvisi arrivano come notifiche. Senza permesso compaiono solo in questo elenco.</string>
     <string name="alerts_notifications_allow">Consenti le notifiche</string>
     <string name="alerts_background_title">Avvisi con meteocool chiuso</string>
-    <string name="alerts_background_rationale">Gli avvisi pioggia controllano la tua posizione quando meteocool è chiuso, circa ogni 15 minuti. Nella schermata successiva scegli «%1$s». Senza questo permesso, gli avvisi usano il luogo in cui hai aperto l\'app l\'ultima volta.</string>
+    <string name="alerts_background_rationale">Gli avvisi pioggia controllano la tua posizione quando meteocool è chiuso, circa ogni 15 minuti. Nella schermata successiva scegli «%1$s». Senza questo permesso, gli avvisi usano il luogo in cui hai aperto l'app l'ultima volta.</string>
     <string name="alerts_background_allow">Consenti la posizione in background</string>
     <string name="alerts_background_option_android">Consenti sempre</string>
     <string name="alerts_background_option_ios">Sempre</string>
     <string name="alerts_test">Invia un avviso di prova</string>
-    <string name="alerts_test_summary">Mostra com\'è fatto un avviso.</string>
+    <string name="alerts_test_summary">Mostra com'è fatto un avviso.</string>
     <string name="alerts_on_device">Gli avvisi vengono controllati su questo dispositivo circa ogni 15 minuti, tanto spesso quanto il sistema consente, quindi un avviso può arrivare con qualche minuto di ritardo.</string>
     <string name="alerts_disclaimer">meteocool non è un servizio di allerta ufficiale. Gli avvisi possono arrivare in ritardo o mancare. In caso di maltempo, segui il servizio meteorologico nazionale.</string>
     <string name="alerts_channel_name">Avvisi pioggia</string>
@@ -61,10 +61,10 @@
     <string name="alerts_body_starts_until">Inizia alle %1$s, pioggia fino alle %2$s</string>
     <string name="alerts_body_until">Pioggia fino alle %1$s</string>
     <string name="alerts_body_now">Sta piovendo nella tua posizione.</string>
-    <string name="alerts_stale_place">Gli avvisi usano il luogo in cui eri il %1$s. Perché ti seguano anche con meteocool chiuso, consenti sempre l\'accesso alla posizione.</string>
+    <string name="alerts_stale_place">Gli avvisi usano il luogo in cui eri il %1$s. Perché ti seguano anche con meteocool chiuso, consenti sempre l'accesso alla posizione.</string>
     <string name="alerts_outside_coverage">Le notifiche di meteocool non funzionano nella tua posizione, perché è fuori dall’area coperta dai nostri dati radar. Le notifiche restano attive e inizieranno quando sarai in un’area coperta.</string>
     <string name="alerts_downgraded_title">Gli avvisi pioggia non ti seguono</string>
-    <string name="alerts_downgraded_body">meteocool può usare la tua posizione solo mentre è aperto, quindi gli avvisi riguardano il luogo in cui l\'hai aperto l\'ultima volta. Per avvisi ovunque tu sia, imposta l\'accesso alla posizione su «%1$s» nelle impostazioni.</string>
+    <string name="alerts_downgraded_body">meteocool può usare la tua posizione solo mentre è aperto, quindi gli avvisi riguardano il luogo in cui l'hai aperto l'ultima volta. Per avvisi ovunque tu sia, imposta l'accesso alla posizione su «%1$s» nelle impostazioni.</string>
     <string name="alerts_downgraded_settings">Modifica nelle impostazioni</string>
     <string name="alerts_downgraded_dismiss">OK</string>
     <string name="alerts_details">Mostra dettagli meteorologici</string>
