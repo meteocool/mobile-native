@@ -63,6 +63,8 @@ private const val APACHE_2 = "https://www.apache.org/licenses/LICENSE-2.0"
 
 /** Everything in THIRD_PARTY.md. Keep the two in step. */
 val LICENCES = listOf(
+    // The old app's wording, which it never translated either.
+    Licence("App icon: Artwork designed by Freepik", "Freepik licence, attribution required", "https://www.freepik.com"),
     Licence("Noto Sans (map glyphs)", "SIL Open Font License 1.1", "https://openfontlicense.org/open-font-license-official-text/"),
     Licence("Material Symbols (icons)", "Apache 2.0", "https://github.com/google/material-design-icons"),
     Licence("MapLibre Native, maplibre-native-ffi", "BSD 2-Clause", "https://github.com/maplibre/maplibre-native/blob/main/LICENSE.md"),
