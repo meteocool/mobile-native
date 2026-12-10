@@ -86,9 +86,6 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
-    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
-    suspend fun awaitSettled(tileIds: Collection<String>) {
-        val ids = tileIds.toSet()
     /**
      * Whether every tile of [layers] at the places the map asked for [likeIds]' tiles is cached,
      * so the map can draw them at once. False when that is not known: a layer without an index,
@@ -107,6 +104,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
+    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
+    suspend fun awaitSettled(tileIds: Collection<String>) {
+        val ids = tileIds.toSet()
         while (synchronized(lock) { inFlight.values.any { it.first in ids } }) delay(SETTLE_POLL)
     }
 
