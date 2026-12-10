@@ -8,13 +8,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
@@ -26,20 +19,15 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.currentState
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -88,9 +76,9 @@ private val Accent = androidx.glance.color.ColorProvider(day = Color(0xFF2A6FC4)
 private val TRACK = Color(0xFF8E939C).copy(alpha = 0.45f).toArgb()
 
 /** One place of a widget, resolved to a position, with its forecast if there is one. */
-private class PlaceState(val place: WidgetPlace, val lat: Double?, val lon: Double?, val forecast: WidgetForecast?)
+class PlaceState internal constructor(val place: WidgetPlace, val lat: Double?, val lon: Double?, val forecast: WidgetForecast?)
 
-private class ConfiguredState(
+class ConfiguredState internal constructor(
     val appWidgetId: Int,
     val config: WidgetConfig?,
     val places: List<PlaceState> = emptyList(),
@@ -104,33 +92,12 @@ private class ConfiguredState(
  * widget has its own [WidgetConfig], set up in [WidgetSetupActivity]; until then it asks
  * to be set up.
  */
-abstract class ConfiguredWidget(val kind: WidgetKind) : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val loadedAt = getAppWidgetState<Preferences>(context, PreferencesGlanceStateDefinition, id)[RELOAD] ?: 0L
-        val initial = load(context, appWidgetId)
-        provideContent {
-            // update() on a running session only recomposes; provideGlance doesn't run again. So a
-            // config saved in setup, a refresh or the periodic work bumps RELOAD, and that loads anew.
-            val reload = currentState(RELOAD) ?: 0L
-            var state by remember { mutableStateOf(initial) }
-            LaunchedEffect(reload) { if (reload != loadedAt) state = load(context, appWidgetId) }
-            Content(state)
-        }
-    }
+abstract class ConfiguredWidget(val kind: WidgetKind) : ReloadingWidget<ConfiguredState>() {
+    override suspend fun load(context: Context, id: GlanceId): ConfiguredState =
+        load(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
 
-    /** Loads the widget [id] again, its config included, and redraws it, whether or not its session is running. */
-    suspend fun reload(context: Context, id: GlanceId) {
-        updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
-            prefs.toMutablePreferences().apply { this[RELOAD] = (this[RELOAD] ?: 0L) + 1 }
-        }
-        update(context, id)
-    }
-
-    /** [reload] for every placed widget of this kind. */
-    suspend fun reloadAll(context: Context) {
-        GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { reload(context, it) }
-    }
+    @Composable
+    override fun Content(data: ConfiguredState, loading: Boolean) = ConfiguredContent(data, loading)
 
     private suspend fun load(context: Context, appWidgetId: Int): ConfiguredState {
         val settings = SharedServices.appSettings()
@@ -175,15 +142,13 @@ abstract class ConfiguredWidget(val kind: WidgetKind) : GlanceAppWidget() {
         api.mapPreview(lat, lon, zoom, wide, palette)?.let { WidgetDrawing.map(it) }
 }
 
-private val RELOAD = longPreferencesKey("reload")
-
 class RadarWidget : ConfiguredWidget(WidgetKind.RADAR)
 class ForecastWidget : ConfiguredWidget(WidgetKind.FORECAST)
 class ClockWidget : ConfiguredWidget(WidgetKind.CLOCK)
 class PlacesWidget : ConfiguredWidget(WidgetKind.PLACES)
 
 @Composable
-private fun Content(state: ConfiguredState) {
+private fun ConfiguredContent(state: ConfiguredState, loading: Boolean) {
     val context = LocalContext.current
     val config = state.config
     val setup = Intent(context, WidgetSetupActivity::class.java)
@@ -191,8 +156,10 @@ private fun Content(state: ConfiguredState) {
         .setData(Uri.parse("meteocool-widget://setup/${state.appWidgetId}"))
     val root = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp).background(Background)
     if (config == null) {
+        // Just set up, its config being loaded: not "Tap to set up" for that moment.
+        val text = if (loading) R.string.widget_loading else R.string.widget_set_up
         Box(root.padding(12.dp).clickable(actionStartActivity(setup)), contentAlignment = Alignment.Center) {
-            Text(context.getString(R.string.widget_set_up), style = TextStyle(color = OnBackground, fontSize = 14.sp))
+            Text(context.getString(text), style = TextStyle(color = OnBackground, fontSize = 14.sp))
         }
         return
     }

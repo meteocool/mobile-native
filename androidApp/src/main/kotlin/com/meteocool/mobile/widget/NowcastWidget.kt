@@ -14,13 +14,11 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
@@ -46,7 +44,7 @@ import com.meteocool.shared.widget.WidgetNowcast
 import java.util.Date
 
 /** What the widget shows: the nowcast, or that there is no position to show one for. */
-private class WidgetState(val nowcast: WidgetNowcast?, val peak: String?, val colours: List<Int?> = emptyList())
+class NowcastState internal constructor(val nowcast: WidgetNowcast?, val peak: String?, val colours: List<Int?> = emptyList())
 
 private val Background = ColorProvider(day = Color(0xFFFDFBFF), night = Color(0xFF1A1C20))
 private val OnBackground = ColorProvider(day = Color(0xFF1A1C20), night = Color(0xFFE3E2E6))
@@ -58,17 +56,15 @@ private const val BAR_AREA_DP = 48
 private const val BARS_PER_GROUP = 6
 
 /** The home-screen nowcast: when rain starts or stops at the user's location, over the next two hours. */
-class NowcastWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = load(context)
-        provideContent { Content(state) }
-    }
+class NowcastWidget : ReloadingWidget<NowcastState>() {
+    @Composable
+    override fun Content(data: NowcastState, loading: Boolean) = NowcastContent(data)
 
-    private suspend fun load(context: Context): WidgetState {
+    override suspend fun load(context: Context, id: GlanceId): NowcastState {
         val settings = SharedServices.appSettings()
-        val position = WidgetLocation.current(context, settings) ?: return WidgetState(null, null)
+        val position = WidgetLocation.current(context, settings) ?: return NowcastState(null, null)
         val nowcast = SharedServices.nowcastLoader(settings = settings).load(position.first, position.second)
-        return WidgetState(
+        return NowcastState(
             nowcast,
             RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS], context.resources.configuration.locales[0].language),
             nowcast.colours(settings[GeneralSettings.RADAR_PALETTE]),
@@ -77,7 +73,7 @@ class NowcastWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun Content(state: WidgetState) {
+private fun NowcastContent(state: NowcastState) {
     val context = LocalContext.current
     Column(
         GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp).background(Background)
@@ -173,6 +169,6 @@ private fun levelName(context: Context, level: Int): String = context.getString(
 /** The refresh button: fetch again now. */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        NowcastWidget().update(context, glanceId)
+        NowcastWidget().reload(context, glanceId)
     }
 }
