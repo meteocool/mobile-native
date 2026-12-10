@@ -20,6 +20,8 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_21)
         }
         androidResources { enable = true }
+        // Runs the string resource checks on the JVM (testAndroidHostTest).
+        withHostTest {}
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -56,6 +58,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.maplibre.native.runtime.metal)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.test)
         }
     }
 }

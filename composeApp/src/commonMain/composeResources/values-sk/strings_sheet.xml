@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Zisťuje sa poloha…</string>
+    <string name="sheet_location_denied">Povoľ polohu pre predpoveď dažďa tu</string>
+    <string name="sheet_allow_location">Povoliť</string>
+    <string name="sheet_play">Prehrať radar</string>
+    <string name="sheet_pause">Pozastaviť</string>
+    <string name="sheet_now">Teraz</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Búrky</string>
+    <string name="sheet_overlay_mesocyclones">Mezo</string>
+    <string name="sheet_overlay_lightning">Blesky</string>
+    <string name="sheet_overlay_motion">Pohyb</string>
+    <string name="sheet_unavailable">Predpoveď dažďa nie je dostupná</string>
+    <string name="sheet_checking">Zisťuje sa dážď…</string>
+    <string name="sheet_dry_through">Do %1$s sa dážď neočakáva</string>
+    <string name="sheet_level_light">Slabý dážď</string>
+    <string name="sheet_level_rain">Dážď</string>
+    <string name="sheet_level_heavy">Silný dážď</string>
+    <string name="sheet_level_very_heavy">Veľmi silný dážď</string>
+    <string name="sheet_level_extreme">Extrémny dážď</string>
+    <string name="sheet_starts_in">%1$s o %2$s</string>
+    <string name="sheet_raining_now">%1$s práve teraz</string>
+    <string name="sheet_no_location">Zapni polohu a uvidíš dážď u seba</string>
+    <string name="sheet_your_location">Tvoja poloha</string>
+    <string name="sheet_duration_minutes">%1$d min</string>
+    <string name="sheet_duration_hours">%1$d h</string>
+    <string name="sheet_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="sheet_lasts">potrvá %1$s</string>
+    <string name="sheet_ends_in">skončí o %1$s</string>
+    <string name="sheet_beyond">potrvá aj po konci predpovede</string>
+    <string name="sheet_peak">špička %1$s mm/h</string>
+    <string name="sheet_live">Naživo</string>
+    <string name="sheet_back_to_live">Späť naživo</string>
+    <string name="sheet_expand">Zobraziť predpoveď</string>
+    <string name="sheet_collapse">Skryť predpoveď</string>
+    <string name="sheet_scrub">Čas radaru</string>
+    <string name="sheet_chart">Predpoveď dažďa</string>
+    <string name="sheet_legend_dbz">%1$d dBZ</string>
+    <string name="sheet_offline">offline od %1$s</string>
+    <string name="sheet_retry">Skúsiť znova</string>
+    <string name="sheet_reflectivity_note">Graf ukazuje odrazivosť dažďa (dBZ), nie produkt mapy</string>
+    <string name="sheet_archive_title">Archív radaru</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
+</resources>

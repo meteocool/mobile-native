@@ -1,0 +1,3 @@
+/* Lithuanian permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool rodo tavo vietą radaro žemėlapyje ir lietaus prognozę ten, kur esi.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool tikrina lietaus prognozę ten, kur esi, net kai programėlė uždaryta, kad įspėtų tave prieš prasidedant lietui.";

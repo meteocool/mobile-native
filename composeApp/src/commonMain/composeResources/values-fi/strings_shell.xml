@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_map">Kartta</string>
+    <string name="tab_alerts">Hälytykset</string>
+    <string name="tab_settings">Asetukset</string>
+</resources>

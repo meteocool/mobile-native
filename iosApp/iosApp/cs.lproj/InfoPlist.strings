@@ -1,0 +1,3 @@
+/* Czech permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool ukazuje tvou polohu na radarové mapě a předpověď deště pro tvé místo.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool kontroluje předpověď deště pro tvé místo i při zavřené aplikaci, aby tě varoval před deštěm.";

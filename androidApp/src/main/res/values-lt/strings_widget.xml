@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Lietus dabar</string>
+    <string name="widget_description">Kada tavo vietoje prasidės ar baigsis lietus per artimiausias dvi valandas.</string>
+    <string name="widget_loading">Įkeliama…</string>
+    <string name="widget_refresh">Atnaujinti</string>
+    <string name="widget_now">Dabar</string>
+    <string name="widget_in_minutes">+%1$d min.</string>
+    <string name="widget_starts_in">%1$s po %2$d min.</string>
+    <string name="widget_starts_now">%1$s prasideda dabar</string>
+    <string name="widget_raining">%1$s dabar</string>
+    <string name="widget_dry">Per artimiausias 2 valandas lietaus nesitikima</string>
+    <string name="widget_unavailable">Orų duomenų nėra arba jie pasenę</string>
+    <string name="widget_no_location">Vieta nepasiekiama. Atidaryk meteocool.</string>
+    <string name="widget_peak">iki %1$s</string>
+    <string name="widget_updated">atnaujinta %1$s</string>
+    <string name="widget_level_light">Nedidelis lietus</string>
+    <string name="widget_level_rain">Lietus</string>
+    <string name="widget_level_heavy">Smarkus lietus</string>
+    <string name="widget_level_intense">Stiprus lietus</string>
+</resources>

@@ -1,0 +1,3 @@
+/* Danish permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool viser din position på radarkortet og regnudsigten for, hvor du er.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool tjekker regnudsigten, hvor du er, mens appen er lukket, så du får besked, før regnen starter.";

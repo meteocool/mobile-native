@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Haetaan sijaintia…</string>
+    <string name="sheet_location_denied">Salli sijainti nähdäksesi sadeennusteen tässä</string>
+    <string name="sheet_allow_location">Salli</string>
+    <string name="sheet_play">Toista tutka</string>
+    <string name="sheet_pause">Tauko</string>
+    <string name="sheet_now">Nyt</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Ukkoset</string>
+    <string name="sheet_overlay_mesocyclones">Meso</string>
+    <string name="sheet_overlay_lightning">Salamat</string>
+    <string name="sheet_overlay_motion">Liike</string>
+    <string name="sheet_unavailable">Sade-ennuste ei saatavilla</string>
+    <string name="sheet_checking">Tarkistetaan sadetta…</string>
+    <string name="sheet_dry_through">Sadetta ei odoteta klo %1$s asti</string>
+    <string name="sheet_level_light">Heikko sade</string>
+    <string name="sheet_level_rain">Sade</string>
+    <string name="sheet_level_heavy">Rankkasade</string>
+    <string name="sheet_level_very_heavy">Erittäin rankka sade</string>
+    <string name="sheet_level_extreme">Äärimmäinen sade</string>
+    <string name="sheet_starts_in">%1$s %2$s kuluttua</string>
+    <string name="sheet_raining_now">%1$s nyt</string>
+    <string name="sheet_no_location">Ota sijainti käyttöön nähdäksesi sateen omalla paikallasi</string>
+    <string name="sheet_your_location">Sijaintisi</string>
+    <string name="sheet_duration_minutes">%1$d min</string>
+    <string name="sheet_duration_hours">%1$d h</string>
+    <string name="sheet_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="sheet_lasts">kestää %1$s</string>
+    <string name="sheet_ends_in">päättyy %1$s kuluttua</string>
+    <string name="sheet_beyond">jatkuu ennustejakson jälkeenkin</string>
+    <string name="sheet_peak">huippu %1$s mm/h</string>
+    <string name="sheet_live">Nyt</string>
+    <string name="sheet_back_to_live">Takaisin reaaliaikaan</string>
+    <string name="sheet_expand">Näytä ennuste</string>
+    <string name="sheet_collapse">Piilota ennuste</string>
+    <string name="sheet_scrub">Tutkan aika</string>
+    <string name="sheet_chart">Sade-ennuste</string>
+    <string name="sheet_legend_dbz">%1$d dBZ</string>
+    <string name="sheet_offline">offline klo %1$s alkaen</string>
+    <string name="sheet_retry">Yritä uudelleen</string>
+    <string name="sheet_reflectivity_note">Kaavio näyttää sateen heijastavuuden (dBZ), ei kartan tuotetta</string>
+    <string name="sheet_archive_title">Tutka-arkisto</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
+</resources>
