@@ -2,6 +2,7 @@ package com.meteocool.app.alerts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_mute_no_forecast
@@ -11,6 +12,7 @@ import com.meteocool.shared.alerts.AlertFeed
 import com.meteocool.shared.alerts.AlertList
 import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.alerts.CoverageCheck
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.settings.AppSettings
@@ -23,6 +25,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
 
 class AlertsViewModel(
@@ -77,6 +81,42 @@ class AlertsViewModel(
     init {
         // WorkManager keeps its schedule, iOS needs a new request each launch; both are idempotent.
         platform.schedule(enabled.value)
+        // A new foreground fix while alerts are on rechecks coverage, so the notice follows the user.
+        // Collected in place: a fix that comes in during a lookup waits for it, then meets its record.
+        viewModelScope.launch {
+            combine(enabled, location.location) { on, place -> place?.takeIf { on } }.collect { place ->
+                if (place != null) refreshCoverageAt(place)
+            }
+        }
+    }
+
+    /** The clock for [CoverageCheck]; replaced in tests. */
+    internal var nowMillis: () -> Long = AlertRepository::nowMillis
+
+    /** One coverage lookup at a time, so the next one sees the last one's record. */
+    private val coverage = Mutex()
+
+    /** The last coverage lookup from the app, recorded as it starts; see [CoverageCheck]. */
+    private var coverageChecked: CoverageCheck.Checked? = null
+
+    /**
+     * The alerts screen was opened: its notice may stem from a check at another place.
+     * With a live fix the collector above follows it already; without one this looks
+     * from where a check would run, through the same [CoverageCheck].
+     */
+    fun onScreenOpened() {
+        if (location.location.value != null) return
+        viewModelScope.launch { monitor.currentPlace()?.let { refreshCoverageAt(it) } }
+    }
+
+    private suspend fun refreshCoverageAt(place: LatLon) = coverage.withLock {
+        if (!enabled.value) return@withLock
+        val now = nowMillis()
+        if (!CoverageCheck.due(place.lat, place.lon, now, coverageChecked)) return@withLock
+        val attempt = CoverageCheck.Checked(place.lat, place.lon, now)
+        coverageChecked = attempt
+        // Unless alerts were switched on again meanwhile, which starts the record afresh.
+        if (monitor.refreshCoverage(place) && coverageChecked === attempt) coverageChecked = attempt.copy(answered = true)
     }
 
     fun setEnabled(on: Boolean) {
@@ -84,7 +124,14 @@ class AlertsViewModel(
         settings[AlertKeys.ALERTED_UNTIL] = 0L
         settings[AlertKeys.HELD_UNTIL] = 0L
         platform.schedule(on)
-        if (on) viewModelScope.launch { monitor.check(background = false) }
+        if (!on) return
+        // Turned on again, maybe elsewhere: the next fix looks again, wherever the last lookup was.
+        coverageChecked = null
+        viewModelScope.launch {
+            monitor.check(background = false)
+            // With push the check leaves the notice alone, and without a fix no lookup follows one.
+            if (monitor.pushAvailable && location.location.value == null) monitor.currentPlace()?.let { refreshCoverageAt(it) }
+        }
     }
 
     fun setDetails(on: Boolean) {
