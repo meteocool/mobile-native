@@ -33,6 +33,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.atomicfu)
             implementation(project(":shared"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

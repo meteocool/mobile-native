@@ -16,7 +16,7 @@ fun androidPlatformModule(context: Context) = module {
     single<PlaceSearch> { DevicePlaceSearch(get()) }
 }
 
-/** Starts Koin for the Android app; the launcher activity calls it before `setContent`. */
+/** Starts Koin for the Android app; `MeteocoolApplication.onCreate` calls it once per process. */
 fun initKoin(context: Context) = initKoin(androidPlatformModule(context))
 
 private fun nowMillis() = kotlin.time.Clock.System.now().toEpochMilliseconds()

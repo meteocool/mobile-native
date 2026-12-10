@@ -10,7 +10,7 @@ import com.meteocool.shared.settings.SettingKey
 object AlertKeys {
     val ENABLED = SettingKey.boolean("alerts.enabled", false)
     /** The reflectivity (dBZ) rain must reach; one of [AlertThresholds.INTENSITIES]. */
-    val INTENSITY = SettingKey.int("alerts.intensity", AlertThresholds.DEFAULT_INTENSITY)
+    val INTENSITY = AlertThresholds.INTENSITY
     /** Minutes of warning before the rain. */
     val AHEAD = SettingKey.int("alerts.ahead", AlertThresholds.DEFAULT_AHEAD)
     /** The running mute as JSON, "" when not muted. */

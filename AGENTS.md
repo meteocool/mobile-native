@@ -7,7 +7,9 @@ codebase. It replaces the WebView-based [meteocool/android](https://github.com/m
 app and the separate iOS app over time. The web app (`core`) and the backend stay
 in their own repositories; this app only talks to them over HTTP.
 
-- `shared`: pure Kotlin, no Android or iOS APIs. Data, API clients, radar colouring.
+- `shared`: data, API clients, radar colouring. `commonMain` is pure Kotlin, with no
+  Android or iOS APIs; the platform source sets hold only the settings storage and
+  the widget bridge.
   Keep it that way, so its logic is tested once for both platforms.
 - `composeApp`: Compose Multiplatform UI. Platform code goes in `androidMain` /
   `iosMain` only where there is no common API.

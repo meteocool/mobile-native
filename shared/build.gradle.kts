@@ -33,6 +33,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.atomicfu)
             api(libs.multiplatform.settings)
             api(libs.kotlinx.serialization.json)
             api(libs.ktor.client.core)
