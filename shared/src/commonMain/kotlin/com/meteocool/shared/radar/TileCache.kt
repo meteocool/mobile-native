@@ -1,0 +1,31 @@
+package com.meteocool.shared.radar
+
+/**
+ * Coloured radar tiles by URL, least recently used first out once they pass [maxBytes].
+ * A tile id's tiles never change, so an entry is never stale. Not thread-safe: the caller locks.
+ */
+class TileCache(private val maxBytes: Int) {
+    private val entries = LinkedHashMap<String, ByteArray>()
+    var bytes: Int = 0
+        private set
+
+    val size: Int get() = entries.size
+
+    /** The tile, now the most recently used, or null. */
+    fun hit(url: String): ByteArray? {
+        val tile = entries.remove(url) ?: return null
+        entries[url] = tile
+        return tile
+    }
+
+    fun put(url: String, tile: ByteArray) {
+        if (tile.size > maxBytes) return
+        entries.remove(url)?.let { bytes -= it.size }
+        entries[url] = tile
+        bytes += tile.size
+        while (bytes > maxBytes) {
+            val oldest = entries.keys.first()
+            bytes -= entries.remove(oldest)!!.size
+        }
+    }
+}

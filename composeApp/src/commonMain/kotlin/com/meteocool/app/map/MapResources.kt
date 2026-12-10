@@ -2,7 +2,10 @@ package com.meteocool.app.map
 
 import com.meteocool.app.resources.Res
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarLut
+import com.meteocool.shared.radar.RadarPng
+import com.meteocool.shared.radar.TileCache
 import com.meteocool.shared.radar.TileIndex
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -12,6 +15,17 @@ import io.ktor.http.isSuccess
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
@@ -20,15 +34,18 @@ import org.maplibre.compose.resource.MapResourceRequest
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /**
  * Answers the two kinds of request the map must not send to the network as they are:
  *
  * - radar tiles, marked with a palette by [TileUrls.radar]. They are served as grayscale
- *   bytes (`rvp6-u8`); this fetches one, colours it with [RadarLut] and hands MapLibre
- *   the coloured PNG. The colouring lives here, in common code, so both platforms draw
- *   the same colours from the same tested table;
+ *   bytes (`rvp6-u8`); this fetches one, colours it with [RadarLut] (through [RadarPng],
+ *   which rewrites only the palette) and hands MapLibre the coloured PNG. Coloured tiles
+ *   are kept in a [TileCache], so playback and [prefetch] fetch each tile once. The
+ *   colouring lives here, in common code, so both platforms draw the same colours from
+ *   the same tested table;
  * - glyphs, from the Noto Sans ranges bundled as Compose resources.
  */
 class MapResources(private val client: HttpClient) : MapResourceProvider {
@@ -50,22 +67,62 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     internal fun exists(upstream: String): Boolean {
-        // .../<bucket>/<tileId>/<z>/<x>/<y>.png
-        val parts = upstream.substringBefore('?').split('/')
-        if (parts.size < 4) return true
-        val z = parts[parts.size - 3].toIntOrNull() ?: return true
-        val x = parts[parts.size - 2].toIntOrNull() ?: return true
-        val y = parts[parts.size - 1].substringBefore('.').toIntOrNull() ?: return true
-        val index = synchronized(lock) { indexes[parts[parts.size - 4]] } ?: return true
-        return index.has(z, x, y)
+        val (tileId, at) = place(upstream) ?: return true
+        val index = synchronized(lock) { indexes[tileId] } ?: return true
+        return index.has(at.first, at.second, at.third)
     }
 
-    private suspend fun radar(url: String): MapResourceLoad {
+    /**
+     * Fetches [layers]' tiles into the cache before the map asks for them, at the places the
+     * map asked for [likeIds]' tiles (the frames it draws now), so the next playback step finds
+     * them ready. Only layers with an index are fetched, and only the tiles their index has:
+     * without one, every place another network covers would be a request in vain.
+     */
+    suspend fun prefetch(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>) {
+        val places = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() }.toSet() }
+        val urls = layers.flatMap { layer ->
+            val index = layer.index ?: return@flatMap emptyList()
+            places.filter { (z, x, y) -> index.has(z, x, y) }.map { (z, x, y) ->
+                TileUrls.radar(layer.tileId, layer.palette, layer.bucket)
+                    .replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
+            }
+        }
+        val gate = Semaphore(PREFETCH_PARALLEL)
+        coroutineScope {
+            urls.forEach { url -> launch { gate.withPermit { radar(url, remember = false) } } }
+        }
+    }
+
+    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
+    suspend fun awaitSettled(tileIds: Collection<String>) {
+        val ids = tileIds.toSet()
+        while (synchronized(lock) { inFlight.values.any { it.first in ids } }) delay(SETTLE_POLL)
+    }
+
+    /** Stops what is still being fetched. */
+    fun close() = fetches.cancel()
+
+    private suspend fun radar(url: String, remember: Boolean = true): MapResourceLoad {
         val (upstream, palette) = TileUrls.paletteOf(url) ?: return failed(MapResourceError.NotFound, url)
+        if (remember) place(upstream)?.let { (tileId, at) -> rememberPlace(tileId, at) }
         // A tile id's tiles never change, so MapLibre may keep what it gets for as long as the timeline does.
         val expires = Clock.System.now() + TILE_LIFETIME
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
         if (!exists(upstream)) return MapResourceLoad.NoContent(expires = expires)
+        synchronized(lock) { cache.hit(url) }?.let { return MapResourceLoad.Bytes(it, expires = expires) }
+        // One fetch per tile, shared by the map and a prefetch, and finished even when the map stops
+        // waiting for it (a pan away): the tile is then cached for the way back.
+        val fetch = synchronized(lock) {
+            inFlight[url]?.second ?: fetches.async { fetch(url, upstream, palette) }.also { job ->
+                inFlight[url] = (place(upstream)?.first ?: "") to job
+                job.invokeOnCompletion { synchronized(lock) { inFlight.remove(url) } }
+            }
+        }
+        return fetch.await()
+    }
+
+    private suspend fun fetch(url: String, upstream: String, palette: String): MapResourceLoad {
+        val expires = Clock.System.now() + TILE_LIFETIME
         return try {
             val response = client.get(upstream)
             when {
@@ -75,10 +132,17 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
                     MapResourceLoad.NoContent(expires = Clock.System.now() + MISSING_LIFETIME)
                 !response.status.isSuccess() -> failed(MapResourceError.Server, "${response.status} for $upstream")
                 else -> {
-                    val image = PngCodec.decode(response.bodyAsBytes())
-                        ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
-                    RadarLut.paint(image.pixels, RadarLut.forPalette(palette))
-                    MapResourceLoad.Bytes(PngCodec.encode(image), expires = expires)
+                    val body = response.bodyAsBytes()
+                    val lut = RadarLut.forPalette(palette)
+                    // Value tiles are recoloured through their palette; anything else is decoded.
+                    val out = RadarPng.colour(body, lut) ?: run {
+                        val image = PngCodec.decode(body)
+                            ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
+                        RadarLut.paint(image.pixels, lut)
+                        PngCodec.encode(image)
+                    }
+                    synchronized(lock) { cache.put(url, out) }
+                    MapResourceLoad.Bytes(out, expires = expires)
                 }
             }
         } catch (e: CancellationException) {
@@ -106,10 +170,41 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     private fun failed(reason: MapResourceError, message: String) = MapResourceLoad.Failed(reason, message)
 
+    /** The tile id and z/x/y of a radar tile's upstream URL, `.../<tileId>/<z>/<x>/<y>.png`. */
+    private fun place(upstream: String): Pair<String, Triple<Int, Int, Int>>? {
+        val parts = upstream.substringBefore('?').split('/')
+        if (parts.size < 4) return null
+        val z = parts[parts.size - 3].toIntOrNull() ?: return null
+        val x = parts[parts.size - 2].toIntOrNull() ?: return null
+        val y = parts[parts.size - 1].substringBefore('.').toIntOrNull() ?: return null
+        return parts[parts.size - 4] to Triple(z, x, y)
+    }
+
+    private fun rememberPlace(tileId: String, at: Triple<Int, Int, Int>) = synchronized(lock) {
+        val places = requested.remove(tileId) ?: LinkedHashSet()
+        places.remove(at)
+        places.add(at)
+        while (places.size > MAX_PLACES) places.remove(places.first())
+        requested[tileId] = places
+        while (requested.size > MAX_INDEXES) requested.remove(requested.keys.first())
+    }
+
     private val lock = SynchronizedObject()
     private val indexes = LinkedHashMap<String, TileIndex>()
 
+    /** Where the map asked for each tile id's tiles, most recent last. */
+    private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()
+    private val cache = TileCache(CACHE_BYTES)
+    private val inFlight = HashMap<String, Pair<String, Deferred<MapResourceLoad>>>()
+    private val fetches = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     private companion object {
+        /** About two dozen frames of zoomed-out tiles; a coloured tile is as small as it came. */
+        const val CACHE_BYTES = 24 * 1024 * 1024
+        const val MAX_PLACES = 64
+        const val PREFETCH_PARALLEL = 6
+        val SETTLE_POLL = 50.milliseconds
+
         const val GLYPH_PREFIX = "app://glyphs/"
 
         /** Enough for every loaded frame's tile and its networks' several times over. */

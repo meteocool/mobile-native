@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ import com.meteocool.app.resources.map_retry
 import com.meteocool.app.ui.shell.SystemBack
 import com.meteocool.app.ui.theme.LocalDarkTheme
 import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.share.MapLink
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.FlowPreview
@@ -81,6 +83,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -102,6 +105,18 @@ private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels",
 
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
+
+/** How long the map gets to ask for a new frame's tiles before they count as all answered. */
+private val SETTLE_START = 150.milliseconds
+
+/** For MapLibre to draw the answered tiles. */
+private val SETTLE_DRAW = 100.milliseconds
+
+/** The longest the previous frame stays on show for a frame whose tiles don't come. */
+private val SETTLE_LIMIT = 1500.milliseconds
+
+/** The longest playback waits for the following frame's tiles. */
+private val PREFETCH_LIMIT = 3.seconds
 
 /** How long turning location on waits for a fix newer than the one the provider still holds. */
 private val FRESH_FIX_WAIT = 10.seconds
@@ -188,16 +203,44 @@ fun MapScreen(
     val shown by timeline.shown.collectAsState()
     val archive by timeline.archive.collectAsState()
     val loaded = remember { mutableStateListOf<RadarFrame>() }
+    val resources = remember { MapResources(client) }
+    // The frame drawn last, kept visible under the shown one until that one's tiles are in.
+    var held by remember { mutableStateOf<RadarFrame?>(null) }
     LaunchedEffect(shown?.tileId) {
         val frame = shown ?: return@LaunchedEffect
         loaded.removeAll { it.tileId == frame.tileId }
         loaded.add(frame)
-        while (loaded.size > LOADED_FRAMES) loaded.removeAt(0)
+        // The held frame stays loaded: dropping its layers would blank the map it covers.
+        while (loaded.size > LOADED_FRAMES) loaded.remove(loaded.first { it.tileId != held?.tileId })
+        if (held == null) {
+            held = frame
+            return@LaunchedEffect
+        }
+        // Give the map a moment to ask for the new tiles, then wait until they are all answered.
+        delay(SETTLE_START)
+        withTimeoutOrNull(SETTLE_LIMIT) { resources.awaitSettled(frame.networkTileIds + frame.tileId) }
+        delay(SETTLE_DRAW)
+        held = frame
+    }
+    val currentPalette by rememberUpdatedState(palette)
+    DisposableEffect(timeline, resources) {
+        // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT.
+        timeline.setLoader { frame ->
+            val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
+            withTimeoutOrNull(PREFETCH_LIMIT) {
+                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette), likeIds)
+            }
+        }
+        onDispose { timeline.setLoader(null) }
     }
 
-    val resources = remember { MapResources(client) }
     val runtime = remember { createMapRuntime { resourceProvider = resources } }
-    DisposableEffect(runtime) { onDispose { runtime.close() } }
+    DisposableEffect(runtime) {
+        onDispose {
+            runtime.close()
+            resources.close()
+        }
+    }
     val language = Locale.current.language
     val style = remember(dark, language, baseMap) { BaseStyle.Json(MapStyle.json(dark, language, baseMap)) }
 
@@ -215,7 +258,7 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, palette, resources, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(loaded, shown, held, palette, resources, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)

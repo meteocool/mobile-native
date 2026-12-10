@@ -28,7 +28,11 @@ object RadarLayerPlan {
     // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
     fun layerId(palette: String, tileId: String): String = "radar-$palette-$tileId"
 
-    fun layers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String): List<TileLayer> {
+    /**
+     * [held] is the frame drawn before [shown], kept visible under it until [shown]'s tiles
+     * have arrived, so a step never shows a blank map in between.
+     */
+    fun layers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String, held: RadarFrame? = null): List<TileLayer> {
         val byId = LinkedHashMap<String, TileLayer>()
         fun add(layer: TileLayer) {
             val earlier = byId[layer.id]
@@ -36,7 +40,7 @@ object RadarLayerPlan {
         }
         loaded.forEach { frame ->
             val colours = RadarProducts.paletteFor(frame.encoding, palette)
-            val visible = frame.tileId == shown?.tileId
+            val visible = frame.tileId == shown?.tileId || frame.tileId == held?.tileId
             frame.networkTileIds.forEach { add(TileLayer(it, colours, TileUrls.RADAR_BUCKET, visible, frame.indexes[it])) }
             add(TileLayer(frame.tileId, colours, frame.bucket, visible, frame.indexes[frame.tileId]))
         }

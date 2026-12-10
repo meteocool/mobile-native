@@ -5,6 +5,7 @@ import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarFrames
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +53,17 @@ class TimelineState(private val scope: CoroutineScope) {
 
     private var player: Job? = null
 
+    private var loader: (suspend (RadarFrame) -> Unit)? = null
+
+    /**
+     * What playback waits for before it moves on: [load] gets the frame after the one on show
+     * while that one holds, and the step only comes once both the hold and the load are over.
+     * So playback never runs ahead of what is loaded. Null plays on the clock alone.
+     */
+    fun setLoader(load: (suspend (RadarFrame) -> Unit)?) {
+        loader = load
+    }
+
     fun setFrames(frames: RadarFrames) {
         _frames.value = frames
         if (frames.frames.isEmpty()) pause()
@@ -94,7 +106,11 @@ class TimelineState(private val scope: CoroutineScope) {
                 val current = frames.indexOfFirst { it.step == shown.value?.step }
                 val next = (current + 1) % frames.size
                 _selectedStep.value = frames[next].step
-                delay(if (next == frames.lastIndex) LAST_FRAME_MS else FRAME_MS)
+                val following = frames[(next + 1) % frames.size]
+                coroutineScope {
+                    loader?.let { load -> launch { load(following) } }
+                    delay(if (next == frames.lastIndex) LAST_FRAME_MS else FRAME_MS)
+                }
             }
             _playing.value = false
         }
