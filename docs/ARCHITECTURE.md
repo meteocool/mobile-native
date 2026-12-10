@@ -127,10 +127,17 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
 - **One alert per rain spell.** The monitor stores the end of the spell it last
   alerted for (`alerts.alertedUntil`), not a flag. Rain that starts more than
   15 minutes after that end is a new spell and alerts again, so a showery day
-  gets one alert per shower; a dry forecast forgets the stored end.
+  gets one alert per shower; a dry forecast forgets the stored end. Rain still
+  falling counts from when it began (from the radar observations), so a late
+  check during long rain extends the stored end instead of alerting again.
+  When the observations don't reach back to the start (rain at the oldest
+  frame, or a missing frame), the earliest frame known to be raining stands in
+  for it: rain known from before that end is the same spell, rain known only
+  from later alerts.
 - **Held back.** While muted, an alert is recorded in the history as held back
   and its spell counts as alerted. While notifications are blocked it is
-  recorded as held back once (`alerts.heldUntil`) but the spell is not marked
+  recorded as held back once per spell (`alerts.heldUntil`, extended while the
+  rain lasts) but the spell is not marked
   as alerted, so it still alerts once notifications are allowed again; the
   badge counts only delivered alerts. A mute ends on its own when its time is up.
 - **Push from the backend (off).** `PushProvider` is stubbed on both platforms:

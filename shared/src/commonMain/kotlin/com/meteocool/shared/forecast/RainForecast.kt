@@ -35,10 +35,10 @@ data class RainForecast(
 
     fun phase(nowSeconds: Long): Phase {
         if (!fresh(nowSeconds) || !threshold.isFinite() || threshold < 0) return Phase.Unavailable
-        val from = maxOf(observed - 1, ((nowSeconds - start) / interval).toInt()).coerceAtMost(dbz.lastIndex)
+        val from = nowIndex(nowSeconds)
         if (dbz.drop(from).any { it == null || !it.isFinite() }) return Phase.Unavailable
-        val wet = min(threshold, 14.0)
-        val dry = min(threshold, 10.0)
+        val wet = wet()
+        val dry = dry()
         var began = false
         var dryCount = 0
         for (i in from downTo 0) {
@@ -62,6 +62,35 @@ data class RainForecast(
         if (end == null && dbz.lastIndex - lastWet >= 2) end = at(lastWet + 1)
         return if (raining) Phase.Raining(end) else Phase.Approaching(at(arrival), end)
     }
+
+    /**
+     * When the rain falling at [nowSeconds] began, from the observed frames: [at] is the earliest
+     * frame known to be raining continuously up to now. [known] is true when two dry frames
+     * before it mark the real start; false when the start of the series or a missing frame
+     * cuts the walk back off, so the rain may have begun earlier than [at].
+     */
+    data class RainStart(val at: Long, val known: Boolean)
+
+    fun rainStart(nowSeconds: Long): RainStart {
+        val wet = wet()
+        val dry = dry()
+        var first = nowIndex(nowSeconds)
+        var dryCount = 0
+        for (i in first downTo 0) {
+            val value = dbz[i]?.takeIf(Double::isFinite) ?: return RainStart(at(first), known = false)
+            if (value >= wet) first = i
+            dryCount = if (value < dry) dryCount + 1 else 0
+            if (dryCount == 2) return RainStart(at(first), known = true)
+        }
+        return RainStart(at(first), known = false)
+    }
+
+    private fun nowIndex(nowSeconds: Long): Int =
+        maxOf(observed - 1, ((nowSeconds - start) / interval).toInt()).coerceAtMost(dbz.lastIndex)
+
+    /** Rain at or above this keeps a spell going; below [dry] twice in a row ends it. */
+    private fun wet() = min(threshold, 14.0)
+    private fun dry() = min(threshold, 10.0)
 
     companion object {
         /** The reflectivity the app calls rain by default, as the Android app's alert threshold. */

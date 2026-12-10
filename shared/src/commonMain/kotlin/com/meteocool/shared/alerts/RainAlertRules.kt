@@ -23,9 +23,19 @@ sealed interface RainAlertDecision {
     /**
      * Rain at or above the threshold starts in [minutes] (0: it is raining now), peaking at [peakDbz].
      * [episodeEnd] is when this rain spell ends, or the end of the forecast when it lasts beyond it;
-     * store it as the new `alertedUntil` once the alert is out.
+     * store it as the new `alertedUntil` once the alert is out. [spellStart] is when the spell
+     * began: [arrival] for approaching rain, earlier for rain already falling. When the radar
+     * series or a missing frame hides the real start, it is the earliest frame known to be
+     * raining continuously.
      */
-    data class Alert(val minutes: Int, val arrival: Long, val end: Long?, val peakDbz: Double?, val episodeEnd: Long) : RainAlertDecision
+    data class Alert(
+        val minutes: Int,
+        val arrival: Long,
+        val end: Long?,
+        val peakDbz: Double?,
+        val episodeEnd: Long,
+        val spellStart: Long = arrival,
+    ) : RainAlertDecision
 
     /** Nothing to say. [alertedUntil]: the value to store from now on (null: the next rain may alert). */
     data class Quiet(val alertedUntil: Long?) : RainAlertDecision
@@ -38,7 +48,8 @@ sealed interface RainAlertDecision {
  * The monitor remembers when the spell it last alerted for ends (`alertedUntil`).
  * Rain that starts later than that, by more than [SAME_SPELL_GAP], is a new spell and
  * alerts again, so a showery day alerts once per shower. A spell that goes on longer
- * than forecast pushes `alertedUntil` out. A dry forecast forgets it; an unavailable
+ * than forecast pushes `alertedUntil` out, also when the next check comes late: rain
+ * still falling counts from when it began, not from the check. A dry forecast forgets it; an unavailable
  * forecast changes nothing, since missing radar never means dry.
  */
 object RainAlertRules {
@@ -47,21 +58,29 @@ object RainAlertRules {
 
     fun decide(forecast: RainForecast?, nowSeconds: Long, aheadMinutes: Int, alertedUntil: Long?): RainAlertDecision {
         forecast ?: return RainAlertDecision.Quiet(alertedUntil)
-        val (arrival, end) = when (val phase = forecast.phase(nowSeconds)) {
+        val arrival: Long
+        val end: Long?
+        val spellStart: Long
+        when (val phase = forecast.phase(nowSeconds)) {
             RainForecast.Phase.Unavailable -> return RainAlertDecision.Quiet(alertedUntil)
             RainForecast.Phase.Dry -> return RainAlertDecision.Quiet(null)
-            is RainForecast.Phase.Approaching -> phase.arrival to phase.end
-            is RainForecast.Phase.Raining -> nowSeconds to phase.end
+            is RainForecast.Phase.Approaching -> { arrival = phase.arrival; end = phase.end; spellStart = arrival }
+            is RainForecast.Phase.Raining -> { arrival = nowSeconds; end = phase.end; spellStart = forecast.rainStart(nowSeconds).at }
         }
         val episodeEnd = end ?: forecastEnd(forecast)
-        if (sameSpell(arrival, alertedUntil)) return RainAlertDecision.Quiet(maxOf(alertedUntil!!, episodeEnd))
+        if (sameSpell(spellStart, alertedUntil)) return RainAlertDecision.Quiet(maxOf(alertedUntil!!, episodeEnd))
         val seconds = arrival - nowSeconds
         if (seconds > aheadMinutes * 60L) return RainAlertDecision.Quiet(alertedUntil)
         val from = if (seconds <= 0) nowSeconds - forecast.interval else arrival
-        return RainAlertDecision.Alert(minutes(seconds), arrival, end, peak(forecast, from, end), episodeEnd)
+        return RainAlertDecision.Alert(minutes(seconds), arrival, end, peak(forecast, from, end), episodeEnd, spellStart)
     }
 
-    /** Whether rain starting at [start] is still the spell that ended at [alertedUntil]. */
+    /**
+     * Whether a spell that began at [start] is still the spell that ended at [alertedUntil].
+     * When the real start is unknown, [start] is the earliest frame known to be raining: rain
+     * falling continuously from before `alertedUntil` + [SAME_SPELL_GAP] is that spell; rain
+     * only known from later may have followed a dry gap, so it alerts.
+     */
     fun sameSpell(start: Long, alertedUntil: Long?): Boolean =
         alertedUntil != null && start <= alertedUntil + SAME_SPELL_GAP
 
@@ -76,16 +95,19 @@ object RainAlertRules {
          * leave the spell un-alerted, so it still alerts once notifications are allowed again.
          */
         HOLD_BLOCKED,
-        /** Blocked, and this spell is already recorded as not delivered. */
+        /** Blocked, and this spell is already recorded as not delivered: only extend `heldUntil` ([heldUntil]). */
         SKIP,
     }
 
     fun delivery(alert: RainAlertDecision.Alert, muted: Boolean, notificationsAllowed: Boolean, heldUntil: Long?): Delivery = when {
         muted -> Delivery.HOLD_MUTED
         notificationsAllowed -> Delivery.NOTIFY
-        sameSpell(alert.arrival, heldUntil) -> Delivery.SKIP
+        sameSpell(alert.spellStart, heldUntil) -> Delivery.SKIP
         else -> Delivery.HOLD_BLOCKED
     }
+
+    /** The `heldUntil` to store after a blocked alert: the spell's end, pushed out when the rain lasts longer. */
+    fun heldUntil(alert: RainAlertDecision.Alert, heldUntil: Long?): Long = maxOf(heldUntil ?: 0L, alert.episodeEnd)
 
     private fun forecastEnd(forecast: RainForecast): Long = forecast.at(forecast.dbz.size)
 
