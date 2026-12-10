@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
+import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationSwitch
 import com.meteocool.app.core.location.rememberLocationPermissionRequest
@@ -74,9 +75,13 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -97,6 +102,9 @@ private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels",
 
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
+
+/** How long turning location on waits for a fix newer than the one the provider still holds. */
+private val FRESH_FIX_WAIT = 10.seconds
 
 /** How strongly the lightning map shows the radar beneath the strikes, as core's (0.3). */
 private const val LIGHTNING_MAP_RADAR_OPACITY = 0.3
@@ -122,7 +130,8 @@ fun MapScreen(
     val requestPermission = rememberLocationPermissionRequest(viewModel.location)
     val permitted = permission == LocationPermission.GRANTED
     // Entering the map asks for nothing: the locate button and the sheet ask on a tap.
-    var locate by rememberSaveable { mutableStateOf(Locate.enter(permitted).state) }
+    val entry = remember { Locate.enter(permitted, undecided = permission == LocationPermission.UNDECIDED) }
+    var locate by rememberSaveable { mutableStateOf(entry.state) }
     val locationSwitch = koinInject<LocationSwitch>()
     LaunchedEffect(locate) { locationSwitch.set(locate != LocateState.OFF) }
 
@@ -151,6 +160,18 @@ fun MapScreen(
     val mute by viewModel.mute.collectAsState()
     val frames by timeline.frames.collectAsState()
     var pendingLocate by remember { mutableStateOf(false) }
+    // Location was just turned on: the camera goes to the first fix the provider reports after starting.
+    var focusOnNextFix by remember { mutableStateOf(false) }
+    // Entering the map does what Locate.enter says, once, not again after a rotation.
+    var entered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (entered) return@LaunchedEffect
+        entered = true
+        if (entry.requestPermission) {
+            pendingLocate = true
+            requestPermission()
+        }
+    }
     // A press into tracking zooms in once, on the tracking effect's first focus.
     var zoomOnTrack by remember { mutableStateOf(false) }
     // Whether the permission was granted already, so a rotation is not taken for a new grant.
@@ -211,8 +232,8 @@ fun MapScreen(
             .debounce(1_000)
             .collect { (_, at) -> viewModel.saveCamera(at.center.latitude, at.center.longitude, at.zoom) }
     }
-    suspend fun focus(zoomIn: Boolean) {
-        val at = location ?: return
+    suspend fun focus(zoomIn: Boolean, at: LatLon? = location) {
+        at ?: return
         mapState.awaitStyle()
         val zoom = if (zoomIn) maxOf(mapState.cameraPosition.zoom, 10.0) else maxOf(mapState.cameraPosition.zoom, 8.0)
         mapState.animateCamera(CameraPosition(center = Position(at.lon, at.lat), zoom = zoom).toCameraUpdate())
@@ -238,8 +259,24 @@ fun MapScreen(
         val pressed = pendingLocate
         pendingLocate = false
         if (pressed || granted && locate == LocateState.OFF && !flown) locate = LocateState.ACTIVE
-        if (pressed) focus(zoomIn = false)
+        if (pressed) focusOnNextFix = true
     }
+    // The provider starts only once location is on, and keeps its last fix from before: that one may be
+    // old or missing. Wait for a newer one; a fix that did not change is not reported again, so after a
+    // while the one held is taken as current.
+    LaunchedEffect(focusOnNextFix, locating) {
+        if (!focusOnNextFix || !locating) return@LaunchedEffect
+        val fixes = viewModel.location.location
+        val held = fixes.value
+        val fresh = if (held == null) {
+            fixes.filterNotNull().first()
+        } else {
+            withTimeoutOrNull(FRESH_FIX_WAIT) { fixes.drop(1).filterNotNull().first() } ?: held
+        }
+        focusOnNextFix = false
+        focus(zoomIn = false, at = fresh)
+    }
+    LaunchedEffect(locate) { if (locate == LocateState.OFF) focusOnNextFix = false }
     // Tracking follows every fix; moving the map by hand stops following.
     LaunchedEffect(location, locate) {
         if (locate != LocateState.TRACKING) return@LaunchedEffect
@@ -277,8 +314,12 @@ fun MapScreen(
     // Without the permission it does nothing: only the locate button itself asks for it.
     LaunchedEffect(recentre) {
         if (recentre == 0 || !permitted) return@LaunchedEffect
-        if (locate == LocateState.OFF) locate = LocateState.ACTIVE
-        focus(zoomIn = false)
+        if (locate == LocateState.OFF) {
+            locate = LocateState.ACTIVE
+            focusOnNextFix = true
+        } else {
+            focus(zoomIn = false)
+        }
     }
 
     // Back: an expanded sheet collapses, then a past window goes back to live, then the app closes.
@@ -340,8 +381,12 @@ fun MapScreen(
                     requestPermission()
                 }
                 // Into tracking, the tracking effect moves the camera: one animation per press.
-                if (step.state == LocateState.TRACKING) zoomOnTrack = step.zoom
-                else if (step.focus) scope.launch { focus(zoomIn = step.zoom) }
+                // Turned on from off, the provider is only starting: focus on its next fix.
+                when {
+                    step.state == LocateState.TRACKING -> zoomOnTrack = step.zoom
+                    step.focus && locate == LocateState.OFF -> focusOnNextFix = true
+                    step.focus -> scope.launch { focus(zoomIn = step.zoom) }
+                }
                 locate = step.state
             },
             muted = mute?.takeIf { it.isActive(MapViewModel.nowSeconds()) }.let { if (alertsEnabled) it != null else null },
