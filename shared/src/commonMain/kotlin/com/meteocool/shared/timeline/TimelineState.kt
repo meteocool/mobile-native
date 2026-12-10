@@ -135,18 +135,28 @@ class TimelineState(private val scope: CoroutineScope) {
     fun toggle() = if (_playing.value) pause() else play()
 
     companion object {
-        const val FRAME_MS = 700L
+        /** Each frame's time on screen, as core's playback (450 ms); playback also waits for the following frame. */
+        const val FRAME_MS = 450L
         const val LAST_FRAME_MS = 1500L
 
         /**
          * The index playback shows after [current]: the next frame, or after the last one (or from a
-         * frame before [playFrom], or an unknown one) the first frame at or after [playFrom].
+         * frame before [playFrom], or an unknown one) the first frame at or after [playFrom]. With no frame
+         * after [playFrom]'s, playback starts at the first frame.
          */
         fun nextIndex(frames: List<RadarFrame>, current: Long?, playFrom: Long?): Int {
-            val first = playFrom?.let { from -> frames.indexOfFirst { it.step >= from }.takeIf { it >= 0 } } ?: 0
+            // A start on the last frame (or past it) would leave nothing to play: playback runs from the beginning.
+            val first = playFrom?.let { from -> frames.indexOfFirst { it.step >= from }.takeIf { it in 0 until frames.lastIndex } } ?: 0
             val at = frames.indexOfFirst { it.step == current }
             return if (at < first || at >= frames.lastIndex) first else at + 1
         }
+
+        /**
+         * The order to fetch frames in, as core's `preloadOrder`: nearest [from] first, the later of two as
+         * near, since playback and a flick both go forward.
+         */
+        fun preloadOrder(frames: List<RadarFrame>, from: Long): List<RadarFrame> =
+            frames.sortedWith(compareBy<RadarFrame> { kotlin.math.abs(it.step - from) }.thenByDescending { it.step })
 
         fun shownFrame(frames: RadarFrames, step: Long?): RadarFrame? =
             step?.let { frames.at(it) } ?: frames.latest

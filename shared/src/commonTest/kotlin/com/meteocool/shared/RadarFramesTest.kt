@@ -117,5 +117,6 @@ class RadarFramesTest {
         assertEquals(listOf("ch-1000", "fr-1000"), frame.networkTileIds)
         assertEquals(setOf("dwd-1000", "ch-1000"), frame.indexes.keys)
         assertTrue(frame.indexes.getValue("ch-1000").has(5, 10, 20))
+        assertEquals(mapOf("ch-1000" to "ch", "fr-1000" to "fr"), frame.networkCodes)
     }
 }

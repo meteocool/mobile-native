@@ -97,6 +97,21 @@ class TimelineStateTest {
     }
 
     @Test
+    fun `frames preload nearest the needle first, the later one first on a tie`() {
+        val list = listOf(frame(100), frame(200), frame(300), frame(400), frame(500))
+        assertEquals(listOf(300L, 400L, 200L, 500L, 100L), TimelineState.preloadOrder(list, 300).map { it.step })
+        assertEquals(listOf(300L, 200L, 400L, 100L, 500L), TimelineState.preloadOrder(list, 250).map { it.step })
+    }
+
+    @Test
+    fun `a play start on the last frame plays from the beginning instead of standing still`() {
+        val list = listOf(frame(100), frame(200), frame(300), frame(400))
+        assertEquals(0, TimelineState.nextIndex(list, 400, 400))
+        assertEquals(1, TimelineState.nextIndex(list, 100, 400))
+        assertEquals(0, TimelineState.nextIndex(listOf(frame(100)), 100, 100))
+    }
+
+    @Test
     fun `selecting a step stops playback`() = runTest {
         val timeline = TimelineState(backgroundScope)
         timeline.setFrames(frames)

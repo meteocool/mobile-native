@@ -33,6 +33,13 @@ class MapResourcesTest {
     }
 
     @Test
+    fun `a network tile outside its coverage is not asked for`() {
+        resources.register("ch", null, com.meteocool.shared.radar.NetworkCoverage.keep("ch"))
+        assertTrue(resources.exists("$base/ch/7/67/83.png"))
+        assertFalse(resources.exists("$base/ch/7/67/86.png"))
+    }
+
+    @Test
     fun `a tile the index has is asked for`() {
         assertTrue(resources.exists("$base/t/5/10/20.png"))
         assertTrue(resources.exists("$base/t/5/10/20.png?mc_palette=classic"))
