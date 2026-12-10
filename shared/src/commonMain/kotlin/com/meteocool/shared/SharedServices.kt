@@ -24,9 +24,12 @@ object SharedServices {
 
     /**
      * The app's settings store: SharedPreferences on Android, the shared app-group defaults on iOS.
-     * The first call also fixes the [Backend] environment for this process.
+     * One instance per process, so a write through it reaches every observer, the app's
+     * and a widget's alike. The first call also fixes the [Backend] environment for this process.
      */
-    fun appSettings(): AppSettings = StoredAppSettings(platformSettings()).also { Backend.start(it) }
+    fun appSettings(): AppSettings = settings
+
+    private val settings: AppSettings by lazy { StoredAppSettings(platformSettings()).also { Backend.start(it) } }
 
     fun nowcastLoader(api: MeteocoolApi = api(), settings: AppSettings = appSettings()): NowcastLoader =
         NowcastLoader(api, settings)

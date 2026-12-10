@@ -3,7 +3,6 @@ package com.meteocool.shared.widget
 import com.meteocool.shared.SharedServices
 import com.meteocool.shared.alerts.AlertThresholds
 import com.meteocool.shared.settings.GeneralSettings
-import com.meteocool.shared.settings.SettingKey
 import com.meteocool.shared.units.RainRate
 import kotlin.time.Clock
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -68,7 +67,7 @@ class WidgetBridge {
      */
     fun loadForecast(lat: Double, lon: Double, range: WidgetRange, completion: (WidgetForecast?) -> Unit) {
         scope.launch {
-            val threshold = AlertThresholds.clampIntensity(settings[APP_INTENSITY]).toDouble()
+            val threshold = AlertThresholds.clampIntensity(settings[AlertThresholds.INTENSITY]).toDouble()
             completion(WidgetForecast.of(api.forecast(lat, lon, threshold), now(), range, 1))
         }
     }
@@ -94,9 +93,4 @@ class WidgetBridge {
     /** Each chart step's height, 0 to 1. */
     fun stepHeights(steps: List<WidgetForecast.Step>): List<Double> =
         steps.map { (((it.dbz ?: 0.0) - WidgetForecast.DRY_DBZ) / 50.0).coerceIn(0.0, 1.0) }
-
-    private companion object {
-        /** The app's alert intensity (composeApp's AlertKeys.INTENSITY), which the widgets use as their threshold. */
-        val APP_INTENSITY = SettingKey.int("alerts.intensity", AlertThresholds.DEFAULT_INTENSITY)
-    }
 }

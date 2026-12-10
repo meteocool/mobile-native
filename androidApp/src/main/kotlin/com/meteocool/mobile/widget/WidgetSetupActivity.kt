@@ -8,7 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
-import com.meteocool.app.di.initKoin
 import com.meteocool.app.widget.setup.WidgetSetup
 import com.meteocool.shared.SharedServices
 import com.meteocool.shared.widget.WidgetConfigs
@@ -30,7 +29,6 @@ class WidgetSetupActivity : ComponentActivity() {
             finish()
             return
         }
-        initKoin(applicationContext)
         val settings = SharedServices.appSettings()
         setContent {
             WidgetSetup(

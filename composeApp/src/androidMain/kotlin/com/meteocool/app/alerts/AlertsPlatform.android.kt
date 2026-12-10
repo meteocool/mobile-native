@@ -28,7 +28,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.meteocool.app.core.location.LatLon
-import com.meteocool.app.di.initKoin
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_background_option_android
 import com.meteocool.app.resources.alerts_channel_description
@@ -170,10 +169,9 @@ class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
     private fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 }
 
-/** The periodic background check. WorkManager may run it in a fresh process, so it starts Koin itself. */
+/** The periodic background check. In a fresh process the Application has started Koin before WorkManager runs it. */
 class RainAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        initKoin(applicationContext)
         KoinPlatform.getKoin().get<RainAlertMonitor>().check()
         return Result.success()
     }

@@ -1,6 +1,8 @@
 package com.meteocool.shared.settings
 
 import com.russhwolf.settings.Settings
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,22 +67,30 @@ class SettingKey<T>(
     }
 }
 
-/** [AppSettings] on a multiplatform-settings store (SharedPreferences, NSUserDefaults, or a map in tests). */
+/**
+ * [AppSettings] on a multiplatform-settings store (SharedPreferences, NSUserDefaults, or a map in tests).
+ *
+ * Safe to use from several threads: the main thread, WorkManager and widget updates
+ * share one instance. A write and the update of its flow happen under one lock, so
+ * an [observe] that starts at the same time never keeps a stale value.
+ */
 class StoredAppSettings(private val store: Settings) : AppSettings {
+    private val lock = SynchronizedObject()
     private val flows = mutableMapOf<String, MutableStateFlow<Any?>>()
 
     override fun <T> get(key: SettingKey<T>): T = key.readFrom(store)
 
-    override fun <T> set(key: SettingKey<T>, value: T) {
+    override fun <T> set(key: SettingKey<T>, value: T) = synchronized(lock) {
         key.writeTo(store, value)
         flows[key.name]?.value = value
     }
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T> observe(key: SettingKey<T>): StateFlow<T> =
+    override fun <T> observe(key: SettingKey<T>): StateFlow<T> = synchronized(lock) {
         (flows.getOrPut(key.name) { MutableStateFlow(get(key)) } as MutableStateFlow<T>).asStateFlow()
+    }
 
-    override fun reset(key: SettingKey<*>) {
+    override fun reset(key: SettingKey<*>) = synchronized(lock) {
         store.remove(key.name)
         flows[key.name]?.value = key.default
     }

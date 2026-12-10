@@ -1,6 +1,7 @@
 package com.meteocool.shared.alerts
 
 import com.meteocool.shared.forecast.RainForecast
+import com.meteocool.shared.settings.SettingKey
 
 /**
  * The alert settings both apps offer, with the backend's limits: the intensity
@@ -10,6 +11,9 @@ object AlertThresholds {
     /** Drizzle, light rain, rain, intense rain, heavy rain. */
     val INTENSITIES = listOf(14, 20, 26, 36, 41)
     const val DEFAULT_INTENSITY = 20
+
+    /** The chosen intensity (dBZ): the app's alert threshold, which the widgets use too. */
+    val INTENSITY = SettingKey.int("alerts.intensity", DEFAULT_INTENSITY)
     val AHEAD_MINUTES = (5..45 step 5).toList()
     const val DEFAULT_AHEAD = 15
 

@@ -2,13 +2,7 @@ package com.meteocool.app.alerts
 
 import androidx.lifecycle.viewModelScope
 import com.meteocool.app.core.location.LatLon
-import com.meteocool.app.core.location.LocationPermission
-import com.meteocool.app.core.location.LocationProvider
-import com.meteocool.app.resources.Res
-import com.meteocool.app.resources.alerts_intensity_drizzle
 import com.meteocool.shared.alerts.CoverageCheck
-import com.meteocool.shared.alerts.PushSource
-import com.meteocool.shared.alerts.ReceivedAlert
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.settings.StoredAppSettings
 import com.russhwolf.settings.MapSettings
@@ -23,7 +17,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -66,49 +59,6 @@ class CoverageRefreshTest {
             api = "https://api.test",
             data = "https://data.test",
         )
-    }
-
-    private class FakeLocation : LocationProvider {
-        override val permission = MutableStateFlow(LocationPermission.GRANTED)
-        override val location = MutableStateFlow<LatLon?>(null)
-
-        override fun start() = Unit
-
-        override fun stop() = Unit
-
-        override fun refreshPermission() = Unit
-    }
-
-    private class FakePlatform(var lastKnown: LatLon? = null) : AlertsPlatform {
-        override val notificationsAllowed = MutableStateFlow<Boolean?>(true)
-        override val backgroundLocation = MutableStateFlow(true)
-        override val backgroundOptionName = Res.string.alerts_intensity_drizzle
-
-        override fun refreshPermissions() = Unit
-
-        override suspend fun canNotify() = true
-
-        override fun openNotificationSettings() = Unit
-
-        override suspend fun notify(alert: ReceivedAlert) = Unit
-
-        override suspend fun notifyNotice(title: String, body: String) = Unit
-
-        override fun cancelNotice() = Unit
-
-        override fun clearDelivered() = Unit
-
-        override fun openAppSettings() = Unit
-
-        override fun schedule(enabled: Boolean) = Unit
-
-        override fun lastKnownPlace() = lastKnown
-    }
-
-    private class FakePush(override val available: Boolean) : PushProvider {
-        override val source = PushSource.ANDROID
-
-        override suspend fun token(): String? = null
     }
 
     private val backend = Backend()

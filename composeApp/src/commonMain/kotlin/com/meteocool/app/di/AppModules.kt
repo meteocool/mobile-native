@@ -10,6 +10,8 @@ import com.meteocool.shared.timeline.TimelineState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -33,11 +35,14 @@ val appModules: List<Module> = listOf(
     linksModule,
 )
 
+private val koinStart = SynchronizedObject()
+
 /**
  * Starts Koin once per process; [platform] supplies what only the platform can
- * build (the location provider). Safe to call again, e.g. after an Activity is recreated.
+ * build (the location provider). A second call does nothing, from any thread:
+ * iOS calls it from the app and from the background task, which runs on a
+ * background queue. Android calls it once, from `MeteocoolApplication`.
  */
-fun initKoin(platform: Module) {
-    if (KoinPlatform.getKoinOrNull() != null) return
-    startKoin { modules(appModules + platform) }
+fun initKoin(platform: Module) = synchronized(koinStart) {
+    if (KoinPlatform.getKoinOrNull() == null) startKoin { modules(appModules + platform) }
 }

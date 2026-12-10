@@ -1,4 +1,5 @@
 [versions]
+atomicfu = "0.33.0"
 agp = "9.5.2"
 kotlin = "2.4.21"
 composeMultiplatform = "1.13.0"
@@ -16,6 +17,7 @@ androidxGlance = "1.2.0"
 androidxWork = "2.10.1"
 
 [libraries]
+atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
