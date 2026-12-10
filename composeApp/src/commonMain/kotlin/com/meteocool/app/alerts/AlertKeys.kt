@@ -30,4 +30,10 @@ object AlertKeys {
     val ALERTED_UNTIL = SettingKey.long("alerts.alertedUntil", 0L)
     /** Epoch seconds when the spell last recorded as not delivered (notifications blocked) ends; 0 when none. */
     val HELD_UNTIL = SettingKey.long("alerts.heldUntil", 0L)
+    /** Whether the last forecast for the place came back without any radar data: outside coverage. */
+    val OUTSIDE = SettingKey.boolean("alerts.outsideCoverage", false)
+    /** Whether location "all the time" was granted at the last check; see LocationDowngrade. */
+    val ALWAYS_SEEN = SettingKey.boolean("alerts.alwaysSeen", false)
+    /** Whether alerts show the meteorological details (peak reflectivity). */
+    val DETAILS = SettingKey.boolean("alerts.details", false)
 }

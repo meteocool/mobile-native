@@ -23,6 +23,15 @@ class RainForecastTest {
         assertEquals(RainForecast.Phase.Dry, forecast(0.0, 0.0, 0.0).phase(now))
     }
 
+    @Test fun `a series without any reflectivity lies outside radar coverage`() {
+        assertTrue(forecast(null, null, null).outsideCoverage)
+        assertFalse(forecast(null, -32.5, null).outsideCoverage)
+        assertFalse(forecast(0.0, 0.0).outsideCoverage)
+        assertFalse(forecast().outsideCoverage)
+        val outside = """{"frames":{"1800000000":{"dbz":null,"source":"observation"},"1800000300":{"dbz":null,"source":"forecast"}}}"""
+        assertTrue(RainForecast.fromTimeseries(outside, 20.0)!!.outsideCoverage)
+    }
+
     @Test fun `continuing rain has no invented end`() {
         assertEquals(RainForecast.Phase.Raining(null), forecast(25.0, 24.0, 24.0).phase(now))
     }

@@ -48,6 +48,8 @@ import com.meteocool.app.resources.alerts_back
 import com.meteocool.app.resources.alerts_background_allow
 import com.meteocool.app.resources.alerts_background_rationale
 import com.meteocool.app.resources.alerts_background_title
+import com.meteocool.app.resources.alerts_details
+import com.meteocool.app.resources.alerts_details_summary
 import com.meteocool.app.resources.alerts_disclaimer
 import com.meteocool.app.resources.alerts_enable
 import com.meteocool.app.resources.alerts_enable_summary
@@ -60,6 +62,7 @@ import com.meteocool.app.resources.alerts_notifications_allow
 import com.meteocool.app.resources.alerts_notifications_rationale
 import com.meteocool.app.resources.alerts_notifications_title
 import com.meteocool.app.resources.alerts_on_device
+import com.meteocool.app.resources.alerts_outside_coverage
 import com.meteocool.app.resources.alerts_settings
 import com.meteocool.app.resources.alerts_test
 import com.meteocool.app.resources.alerts_test_summary
@@ -85,6 +88,8 @@ fun AlertsSettings(onBack: () -> Unit) {
     val locationPermission by viewModel.location.permission.collectAsStateWithLifecycle()
     val notifications by viewModel.platform.notificationsAllowed.collectAsStateWithLifecycle()
     val background by viewModel.platform.backgroundLocation.collectAsStateWithLifecycle()
+    val details by viewModel.details.collectAsStateWithLifecycle()
+    val outside by viewModel.outsideCoverage.collectAsStateWithLifecycle()
     val requestLocation = rememberLocationPermissionRequest(viewModel.location)
     val requestNotifications = rememberNotificationPermissionRequest(viewModel.platform)
     val requestBackground = rememberBackgroundLocationRequest(viewModel.platform)
@@ -125,6 +130,7 @@ fun AlertsSettings(onBack: () -> Unit) {
                         requestBackground,
                     )
                 }
+                if (outside) OutsideCoverage()
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Section(stringResource(Res.string.alerts_intensity))
                 AlertThresholds.INTENSITIES.forEachIndexed { index, dbz ->
@@ -156,6 +162,16 @@ fun AlertsSettings(onBack: () -> Unit) {
                     steps = AlertThresholds.AHEAD_MINUTES.size - 2,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.alerts_details), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(Res.string.alerts_details_summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = details, onCheckedChange = viewModel::setDetails)
+                }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Section(stringResource(Res.string.alerts_mute))
                 mute?.let { MuteBanner(it, onUnmute = viewModel::unmute) }
@@ -181,6 +197,22 @@ fun AlertsSettings(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Alerts stay on outside the radar's coverage, but cannot fire; says so. Shared with the alerts screen. */
+@Composable
+internal fun OutsideCoverage() {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Text(
+            stringResource(Res.string.alerts_outside_coverage),
+            Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
     }
 }
 

@@ -78,14 +78,14 @@ class RainAlertRulesTest {
         // Alerted for rain until 20 minutes ago; it began 30 minutes ago and is still falling.
         val alertedUntil = now - 20 * 60
         val f = observed(8, 0.0, 0.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
-        assertEquals(RainForecast.RainStart(now - 1800, known = true), f.rainStart(now))
+        assertEquals(now - 1800, f.rainStart(now))
         assertEquals(RainAlertDecision.Quiet(now + 900), RainAlertRules.decide(f, now, 15, alertedUntil))
     }
 
     @Test fun `rain covering the whole series is the alerted spell only if that spell was recent`() {
         // Raining at every observed frame, back to 15 minutes ago: the start is unknown.
         val always = observed(3, 30.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
-        assertEquals(RainForecast.RainStart(now - 900, known = false), always.rainStart(now))
+        assertEquals(now - 900, always.rainStart(now))
         // Alerted for rain until 20 minutes ago: known rain since before then, the same spell.
         assertEquals(RainAlertDecision.Quiet(now + 600), RainAlertRules.decide(always, now, 15, alertedUntil = now - 1200))
         // Alerted for a morning shower nine hours ago, no check since: this may be a new spell, so it alerts.
@@ -96,7 +96,7 @@ class RainAlertRulesTest {
     @Test fun `a missing frame inside a fresh shower long after the alerted spell alerts`() {
         // Dry, then a frame missing, then rain for the last 15 minutes.
         val f = observed(6, 0.0, 0.0, null, 30.0, 30.0, 30.0, 30.0, 30.0, 0.0, 0.0)
-        assertEquals(RainForecast.RainStart(now - 900, known = false), f.rainStart(now))
+        assertEquals(now - 900, f.rainStart(now))
         val decision = RainAlertRules.decide(f, now, 15, alertedUntil = now - 3 * 3600)
         assertEquals(RainAlertDecision.Alert(0, now, now + 600, 30.0, now + 600, spellStart = now - 900), decision)
     }

@@ -64,8 +64,16 @@ object RainAlertRules {
         when (val phase = forecast.phase(nowSeconds)) {
             RainForecast.Phase.Unavailable -> return RainAlertDecision.Quiet(alertedUntil)
             RainForecast.Phase.Dry -> return RainAlertDecision.Quiet(null)
-            is RainForecast.Phase.Approaching -> { arrival = phase.arrival; end = phase.end; spellStart = arrival }
-            is RainForecast.Phase.Raining -> { arrival = nowSeconds; end = phase.end; spellStart = forecast.rainStart(nowSeconds).at }
+            is RainForecast.Phase.Approaching -> {
+                arrival = phase.arrival
+                end = phase.end
+                spellStart = arrival
+            }
+            is RainForecast.Phase.Raining -> {
+                arrival = nowSeconds
+                end = phase.end
+                spellStart = forecast.rainStart(nowSeconds)
+            }
         }
         val episodeEnd = end ?: forecastEnd(forecast)
         if (sameSpell(spellStart, alertedUntil)) return RainAlertDecision.Quiet(maxOf(alertedUntil!!, episodeEnd))

@@ -140,6 +140,23 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
   rain lasts) but the spell is not marked
   as alerted, so it still alerts once notifications are allowed again; the
   badge counts only delivered alerts. A mute ends on its own when its time is up.
+- **Outside radar coverage.** There the backend still sends the frames, but
+  none carries a reflectivity (`RainForecast.outsideCoverage`). The monitor
+  stores that per check (`alerts.outsideCoverage`); the Alerts tab and the
+  alert settings then say that alerts stay on but start only inside coverage.
+- **Location downgraded.** When "Allow all the time" (iOS "Always") is taken
+  back while alerts are on, `LocationDowngrade` warns once, as the Android app
+  does (`alerts.alwaysSeen` remembers the earlier grant). A background check
+  posts a notice notification through `AlertsPlatform.notifyNotice`; in the
+  app, `AlertsTabIcon` shows a dialog on resume with a link to the app's
+  system settings.
+- **On resume** `AlertsTabIcon` also clears the app's delivered notifications
+  (`AlertsPlatform.clearDelivered`), as the Android app does.
+- **Details.** "Show Meteorological Details" (`alerts.details`, off by
+  default) adds the spell's peak reflectivity in dBZ to the alert text.
+- **Tap payload.** An alert notification carries its id, place and time to the
+  app (`AlertPayload`: Android launch-intent extras, iOS `userInfo`), for the
+  shell to open the alert.
 - **Push from the backend (off).** `PushProvider` is stubbed on both platforms:
   `FcmPushProvider` and `ApnsPushProvider` report `available = false`. The
   monitor skips its own check while push is available, so the backend's alerts

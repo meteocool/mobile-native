@@ -62,4 +62,12 @@
     <string name="alerts_body_until">Regen bis %1$s</string>
     <string name="alerts_body_now">An deinem Standort regnet es.</string>
     <string name="alerts_stale_place">Warnungen nutzen deinen Ort von %1$s. Damit sie dir auch bei geschlossener App folgen, erlaube den Standortzugriff immer.</string>
+    <string name="alerts_outside_coverage">meteocool-Benachrichtigungen funktionieren an deinem Standort nicht, weil er außerhalb des Gebiets liegt, das unsere Radardaten abdecken. Die Benachrichtigungen bleiben an und starten, sobald du in einem abgedeckten Gebiet bist.</string>
+    <string name="alerts_downgraded_title">Regenwarnungen folgen dir nicht</string>
+    <string name="alerts_downgraded_body">meteocool darf deinen Standort nur verwenden, solange die App offen ist. Warnungen gelten deshalb für den Ort, an dem du sie zuletzt geöffnet hast. Für Warnungen überall stelle in den Einstellungen den Standortzugriff auf „%1$s“.</string>
+    <string name="alerts_downgraded_settings">In Einstellungen ändern</string>
+    <string name="alerts_downgraded_dismiss">Verstanden</string>
+    <string name="alerts_details">Meteorologische Details anzeigen</string>
+    <string name="alerts_details_summary">Ergänzt jede Warnung um die höchste Radar-Reflektivität.</string>
+    <string name="alerts_body_details">%1$s (Spitze %2$d dBZ)</string>
 </resources>
