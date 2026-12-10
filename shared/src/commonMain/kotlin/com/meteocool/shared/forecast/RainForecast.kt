@@ -95,7 +95,8 @@ data class RainForecast(
 
     /**
      * Whether the place lies outside the radar's coverage: the backend sends every frame,
-     * but none carries a reflectivity. Inside coverage even a dry frame has one.
+     * but none carries a reflectivity. Inside coverage even a dry frame has one. The response
+     * has no coverage field, so a radar outage that empties every frame reads the same.
      */
     val outsideCoverage: Boolean get() = dbz.isNotEmpty() && dbz.all { it == null }
 

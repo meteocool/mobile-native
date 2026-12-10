@@ -148,6 +148,8 @@ class IosAlertsPlatform : AlertsPlatform {
         center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(NOTICE_ID, content, null), null)
     }
 
+    override fun cancelNotice() = center.removeDeliveredNotificationsWithIdentifiers(listOf(NOTICE_ID))
+
     override fun clearDelivered() = center.removeAllDeliveredNotifications()
 
     override fun openAppSettings() {

@@ -2,18 +2,18 @@ package com.meteocool.app.alerts
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,6 +101,8 @@ class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
         val tap = PendingIntent.getActivity(context, 1, appSettingsIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         notifications.notify(CHANNEL, NOTICE_ID, build(title, body, tap))
     }
+
+    override fun cancelNotice() = notifications.cancel(CHANNEL, NOTICE_ID)
 
     override fun clearDelivered() {
         notifications.cancel(CHANNEL, ALERT_ID)

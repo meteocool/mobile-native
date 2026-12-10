@@ -35,5 +35,6 @@ object AlertKeys {
     /** Whether location "all the time" was granted at the last check; see LocationDowngrade. */
     val ALWAYS_SEEN = SettingKey.boolean("alerts.alwaysSeen", false)
     /** Whether alerts show the meteorological details (peak reflectivity). */
+    // TODO: pass this as PushRegistration.withDbz once push is switched on, so backend alerts carry it too.
     val DETAILS = SettingKey.boolean("alerts.details", false)
 }

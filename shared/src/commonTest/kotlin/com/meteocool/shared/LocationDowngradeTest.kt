@@ -19,6 +19,13 @@ class LocationDowngradeTest {
     }
 
     @Test
+    fun warningThatCannotBeShownIsKeptForLater() {
+        val blocked = LocationDowngrade.check(false, true, true, alwaysSeen = true, canWarn = false)
+        assertEquals(Result(alwaysSeen = true, warn = false), blocked)
+        assertEquals(Result(alwaysSeen = false, warn = true), LocationDowngrade.check(false, true, true, blocked.alwaysSeen))
+    }
+
+    @Test
     fun neverHadAlwaysDoesNotWarn() {
         assertEquals(Result(alwaysSeen = false, warn = false), LocationDowngrade.check(false, true, true, false))
     }

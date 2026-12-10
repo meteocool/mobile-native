@@ -144,12 +144,16 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
   none carries a reflectivity (`RainForecast.outsideCoverage`). The monitor
   stores that per check (`alerts.outsideCoverage`); the Alerts tab and the
   alert settings then say that alerts stay on but start only inside coverage.
+  The response has no coverage field, so a radar outage that leaves every
+  frame without a reflectivity looks the same and shows the same note until
+  the radar is back.
 - **Location downgraded.** When "Allow all the time" (iOS "Always") is taken
   back while alerts are on, `LocationDowngrade` warns once, as the Android app
   does (`alerts.alwaysSeen` remembers the earlier grant). A background check
-  posts a notice notification through `AlertsPlatform.notifyNotice`; in the
-  app, `AlertsTabIcon` shows a dialog on resume with a link to the app's
-  system settings.
+  posts a notice notification through `AlertsPlatform.notifyNotice`, but only
+  when notifications are allowed; otherwise the warning stays unseen for the
+  app. In the app, `AlertsTabIcon` shows a dialog on resume with a link to the
+  app's system settings. Once "all the time" is back, the notice is removed.
 - **On resume** `AlertsTabIcon` also clears the app's delivered notifications
   (`AlertsPlatform.clearDelivered`), as the Android app does.
 - **Details.** "Show Meteorological Details" (`alerts.details`, off by

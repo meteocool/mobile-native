@@ -12,10 +12,13 @@ object LocationDowngrade {
     /**
      * [always]: location may be read in the background. [whileInUse]: only while the app is open.
      * [alwaysSeen]: "all the time" was granted at an earlier check. Warns once per downgrade.
+     * [canWarn]: the warning can reach the user now. When it can't (a background check with
+     * notifications off), the downgrade stays unseen, for the in-app dialog to show later,
+     * as the Android app's `LocationPermissionWarning` does.
      */
-    fun check(always: Boolean, whileInUse: Boolean, enabled: Boolean, alwaysSeen: Boolean): Result = when {
+    fun check(always: Boolean, whileInUse: Boolean, enabled: Boolean, alwaysSeen: Boolean, canWarn: Boolean = true): Result = when {
         always -> Result(alwaysSeen = true, warn = false)
-        enabled && whileInUse && alwaysSeen -> Result(alwaysSeen = false, warn = true)
+        enabled && whileInUse && alwaysSeen -> Result(alwaysSeen = !canWarn, warn = canWarn)
         else -> Result(alwaysSeen = alwaysSeen, warn = false)
     }
 }

@@ -28,8 +28,18 @@ class RainForecastTest {
         assertFalse(forecast(null, -32.5, null).outsideCoverage)
         assertFalse(forecast(0.0, 0.0).outsideCoverage)
         assertFalse(forecast().outsideCoverage)
-        val outside = """{"frames":{"1800000000":{"dbz":null,"source":"observation"},"1800000300":{"dbz":null,"source":"forecast"}}}"""
-        assertTrue(RainForecast.fromTimeseries(outside, 20.0)!!.outsideCoverage)
+        // Shaped like a real response outside coverage (New York, Dec 2026): full frames with tiles and
+        // values but no dbz, the observations first, then the nowcast, then empty padding frames.
+        fun frame(time: Long, source: String) = "\"$time\":" + """{"processed_time":${time + 180},"upstream_time":${time + 60},""" +
+            """"tile_id":"t$time","source":"$source","filename":"scratch;live_composite/ch/$time.tif",""" +
+            """"tiles":{"3":{"x":4,"y":5,"w":1,"h":1,"bits":"gA=="},"8":{"x":130,"y":163,"w":7,"h":6,"bits":"COHz/8EA"}},""" +
+            """"values":{"tile_id":"t$time","encoding":"rvp6-u8"},"dbz":null}"""
+        val frames = listOf(frame(now, "observation"), frame(now + 300, "observation"), frame(now + 600, "nowcast_phys"),
+            frame(now + 900, "nowcast_phys"), "\"${now + 1200}\":null", "\"${now + 1500}\":null")
+        val outside = RainForecast.fromTimeseries("""{"frames":{${frames.joinToString(",")}},"products":[],"replay":false}""", 20.0)!!
+        assertEquals(4, outside.dbz.size)
+        assertEquals(2, outside.observed)
+        assertTrue(outside.outsideCoverage)
     }
 
     @Test fun `continuing rain has no invented end`() {

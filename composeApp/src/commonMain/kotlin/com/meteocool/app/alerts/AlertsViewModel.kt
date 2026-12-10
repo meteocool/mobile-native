@@ -94,7 +94,7 @@ class AlertsViewModel(
     /** The app came to the foreground: clear the alerts in the notification centre, and look for a location downgrade. */
     fun onResume() {
         platform.clearDelivered()
-        if (monitor.locationDowngraded()) _downgraded.value = true
+        viewModelScope.launch { if (monitor.locationDowngraded()) _downgraded.value = true }
     }
 
     fun dismissDowngraded() {

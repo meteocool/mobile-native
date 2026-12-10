@@ -41,6 +41,9 @@ interface AlertsPlatform {
     /** Posts a notice about the alerts themselves (not an alert); tapping it opens the app's system settings. */
     suspend fun notifyNotice(title: String, body: String)
 
+    /** Removes the [notifyNotice] notice if it is still shown, once it no longer applies. */
+    fun cancelNotice()
+
     /** Removes the app's notifications still shown in the notification centre, once the user is back in the app. */
     fun clearDelivered()
 

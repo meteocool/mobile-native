@@ -2,8 +2,8 @@ package com.meteocool.app.alerts
 
 import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationProvider
-import com.meteocool.app.resources.Res
 import com.meteocool.app.core.location.LocationPermission
+import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_body_details
 import com.meteocool.app.resources.alerts_body_now
 import com.meteocool.app.resources.alerts_body_starts
@@ -63,7 +63,8 @@ class RainAlertMonitor(
      * when location "all the time" was taken back; in the app the screen shows it instead.
      */
     suspend fun check(background: Boolean = true): Outcome = running.withLock {
-        if (background && locationDowngraded()) {
+        // Without notifications the notice can't show; the warning then waits for the in-app dialog.
+        if (background && downgradeCheck(canWarn = platform.canNotify())) {
             platform.notifyNotice(getString(Res.string.alerts_downgraded_title), getString(Res.string.alerts_downgraded_body, getString(platform.backgroundOptionName)))
         }
         // With push the backend alerts; checking here as well would alert twice.
@@ -119,16 +120,23 @@ class RainAlertMonitor(
 
     /**
      * Whether location "all the time" was taken back since an earlier check while alerts are on.
-     * True once per downgrade; see [LocationDowngrade].
+     * True once per downgrade; see [LocationDowngrade]. For the in-app dialog, which can always show.
      */
-    fun locationDowngraded(): Boolean {
+    suspend fun locationDowngraded(): Boolean = running.withLock { downgradeCheck(canWarn = true) }
+
+    /** [locationDowngraded] without the lock, for [check], which holds it already. */
+    private fun downgradeCheck(canWarn: Boolean): Boolean {
         platform.refreshPermissions()
         location.refreshPermission()
+        val always = platform.backgroundLocation.value
+        // "All the time" is back: an earlier notice about losing it no longer applies.
+        if (always) platform.cancelNotice()
         val result = LocationDowngrade.check(
-            always = platform.backgroundLocation.value,
+            always = always,
             whileInUse = location.permission.value == LocationPermission.GRANTED,
             enabled = settings[AlertKeys.ENABLED],
             alwaysSeen = settings[AlertKeys.ALWAYS_SEEN],
+            canWarn = canWarn,
         )
         settings[AlertKeys.ALWAYS_SEEN] = result.alwaysSeen
         return result.warn
