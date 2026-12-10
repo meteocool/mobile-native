@@ -8,7 +8,7 @@ bundled with the app or linked into it, and stays under its authors' licences.
 | What | Where | Licence |
 |---|---|---|
 | Noto Sans Regular and Medium, as MapLibre SDF glyph ranges rendered by [Protomaps basemaps-assets](https://github.com/protomaps/basemaps-assets) | `composeApp/src/commonMain/composeResources/files/glyphs/` | [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/), Copyright 2022 The Noto Project Authors. See `NOTICE.txt` there. |
-| The app icon (the meteocool cloud), artwork designed by [Freepik](https://www.freepik.com) as used in [meteocool/android](https://github.com/meteocool/android) | `androidApp/src/main/res/drawable*/ic_launcher_*.xml`, `androidApp/src/main/res/values*/ic_launcher_background.xml`, `androidApp/src/main/res/mipmap-anydpi/`, `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/` | Freepik licence, attribution required. Credited in the app under Settings → Licences. |
+| The app icon (the meteocool cloud), artwork designed by [Freepik](https://www.freepik.com) as used in [meteocool/android](https://github.com/meteocool/android) | `androidApp/src/main/res/drawable*/ic_launcher_*.xml`, `androidApp/src/main/res/values*/ic_launcher_background.xml`, `androidApp/src/main/res/mipmap-anydpi/`, `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/`, `iosApp/MeteocoolWidget/Assets.xcassets/AppIcon.appiconset/` | Freepik licence, attribution required. Credited in the app under Settings → Licences. |
 | Navigation and alert icons (map, alerts, settings, back, mute), from [Material Symbols](https://github.com/google/material-design-icons) as used in the redesigned meteocool Android app | `composeApp/src/commonMain/composeResources/drawable/` | Apache 2.0 |
 
 ## Libraries linked into the app
