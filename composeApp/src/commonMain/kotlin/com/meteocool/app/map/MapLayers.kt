@@ -72,7 +72,9 @@ fun RadarLayers(
                 paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
                 // A tile fades in over its coarser parent, which MapLibre draws until it has come.
                 paint("raster-fade-duration", js(TILE_FADE_MS))
-                paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+                // As long as a tile's fade-in: in a crossfade the frame going out fades as slowly as the
+                // one coming in, so the map does not show through between them.
+                paintTransition("raster-opacity", TransitionOptions(duration = TILE_FADE_MS.milliseconds))
             }
         }
     }
