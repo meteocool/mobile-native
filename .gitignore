@@ -1,0 +1,38 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+local.properties
+*.log
+
+# Android
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild
+.cxx/
+google-services.json
+
+# IDE
+.idea/
+*.iml
+.fleet/
+.vscode/
+
+# Xcode / iOS
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xccheckout
+*.moved-aside
+iosApp/Pods/
+GoogleService-Info.plist
+
+# macOS
+.DS_Store
+
+# Local tool settings
+.claude/settings.json
+.claude/settings.local.json
