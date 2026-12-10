@@ -1,6 +1,7 @@
 package com.meteocool.shared.api
 
 import com.meteocool.shared.forecast.RainForecast
+import com.meteocool.shared.overlays.LightningStrikes
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.RadarArchive
 import com.meteocool.shared.radar.RadarFrames
@@ -51,6 +52,10 @@ class MeteocoolApi(
     }
 
     suspend fun lightning(): LightningLayer? = get("$api/v3/lightning/layer")?.let(LightningLayer::parse)
+
+    /** The strikes since [baseline] (unix seconds) as GeoJSON, see [LightningStrikes]. */
+    suspend fun strikesSince(baseline: Long): String? =
+        get("$api/v3/lightning/baseline?baseline=$baseline")?.let(LightningStrikes::geoJson)
 
     suspend fun motion(): MotionLayer? = get("$api/v3/motion/layer")?.let(MotionLayer::parse)
 

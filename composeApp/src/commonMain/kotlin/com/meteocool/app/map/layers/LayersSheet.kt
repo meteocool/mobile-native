@@ -1,5 +1,9 @@
 package com.meteocool.app.map.layers
 
+import com.meteocool.app.map.MapKind
+import com.meteocool.app.resources.map_kind
+import com.meteocool.app.resources.map_kind_radar
+import com.meteocool.app.resources.map_kind_lightning
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -86,9 +90,15 @@ fun LayersSheet(settings: AppSettings, onSelectProduct: (String) -> Unit, onDism
     val parameter by settings.observe(MapSettings.STATION_PARAMETER).collectAsState()
     val palette by settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
     val current = RadarProducts.of(product)
+    val kind by settings.observe(MapSettings.MAP_KIND).collectAsState()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Heading(Res.string.map_kind)
+            Choice(stringResource(Res.string.map_kind_radar), selected = kind == MapKind.RADAR) { settings[MapSettings.MAP_KIND] = MapKind.RADAR }
+            Choice(stringResource(Res.string.map_kind_lightning), selected = kind == MapKind.LIGHTNING) { settings[MapSettings.MAP_KIND] = MapKind.LIGHTNING }
+            if (kind == MapKind.LIGHTNING) LightningScale(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
             Heading(Res.string.map_product_title)
             RadarProducts.ALL.forEachIndexed { i, info ->
                 if (i > 0 && RadarProducts.ALL[i - 1].group != info.group) HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

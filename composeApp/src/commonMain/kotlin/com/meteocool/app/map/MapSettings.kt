@@ -31,6 +31,9 @@ object MapSettings {
 
     val BASE_MAP = SettingKey.enum("map.basemap", BaseMap.METEOCOOL)
 
+    /** Which map shows: the rain, or the lightning over a faint rain, as core's layer switcher offers. */
+    val MAP_KIND = SettingKey.enum("map.kind", MapKind.RADAR)
+
     /** Fly to the reader's location when the map starts, as Android's `map_zoom`. */
     val ZOOM_ON_START = SettingKey.boolean("map.zoom_on_start", true)
 

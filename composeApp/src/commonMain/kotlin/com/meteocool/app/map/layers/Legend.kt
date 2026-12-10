@@ -20,6 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import com.meteocool.app.resources.map_age_hours
+import com.meteocool.app.resources.map_age_now
+import com.meteocool.app.resources.map_lightning_scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -142,6 +146,34 @@ private fun StormDot(colour: Color, hail: Boolean) {
 private fun Ring() {
     Canvas(Modifier.size(22.dp)) { drawCircle(Color(0xFFE03131), style = Stroke(width = 2.5.dp.toPx())) }
 }
+
+/**
+ * How old a strike is by its colour, as core's lightning scale line: white
+ * now, through yellow, orange and red to purple at two hours.
+ */
+@Composable
+fun LightningScale(modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(stringResource(Res.string.map_lightning_scale), style = MaterialTheme.typography.labelLarge)
+        Canvas(Modifier.fillMaxWidth().height(14.dp).padding(top = 4.dp)) {
+            drawRect(Brush.horizontalGradient(*STRIKE_STOPS.map { (at, argb) -> at to Color(argb) }.toTypedArray()))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(Res.string.map_age_now), style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(Res.string.map_age_hours, 1), style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(Res.string.map_age_hours, 2), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** The strike colours of the map's lightning layers, by age as a share of two hours. */
+private val STRIKE_STOPS = listOf(
+    0f to 0xFFFFFFFF,
+    300f / 7200 to 0xFFFFE066,
+    1200f / 7200 to 0xFFFF922B,
+    3600f / 7200 to 0xFFE03131,
+    1f to 0xFF862E9C,
+)
 
 /** The reflectivity ticks shown in place of the words, in dBZ. */
 private val DBZ_TICKS = listOf(5, 20, 35, 50, 70)

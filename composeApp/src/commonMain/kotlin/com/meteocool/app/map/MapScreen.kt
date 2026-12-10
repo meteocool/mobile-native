@@ -87,10 +87,13 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 /** The layers a tap asks about, in this order. */
-private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels", "lightning")
+private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels", "lightning-recent", "lightning")
 
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
+
+/** How strongly the lightning map shows the radar beneath the strikes, as core's (0.3). */
+private const val LIGHTNING_MAP_RADAR_OPACITY = 0.3
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -122,6 +125,7 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
     val rotateEnabled by viewModel.settings.observe(MapSettings.ROTATE).collectAsState()
     val baseMap by viewModel.settings.observe(MapSettings.BASE_MAP).collectAsState()
     val zoomOnStart by viewModel.settings.observe(MapSettings.ZOOM_ON_START).collectAsState()
+    val mapKind by viewModel.settings.observe(MapSettings.MAP_KIND).collectAsState()
     val alertsEnabled by viewModel.alertsEnabled.collectAsState()
     val mute by viewModel.mute.collectAsState()
     val frames by timeline.frames.collectAsState()
@@ -162,13 +166,16 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
             )
         },
     ) {
+        // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
+        val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, palette)
+            RadarLayers(loaded, shown, palette, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
-        if (motion) viewModel.motion?.let { MotionLayers(it) }
+        if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
         if (mesocyclones) MesocycloneLayer(viewModel.mesocyclones)
-        if (lightning) viewModel.lightning?.let { LightningLayer(it, viewModel.now) }
+        if (lightning || lightningMap) viewModel.lightning?.let { LightningLayer(it, viewModel.now) }
+        if (lightningMap) viewModel.recentStrikes?.let { RecentStrikesLayer(it, viewModel.now) }
         viewModel.stations?.let { StationLayer(it) }
         if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }

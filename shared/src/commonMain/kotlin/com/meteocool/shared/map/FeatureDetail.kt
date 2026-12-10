@@ -42,7 +42,7 @@ sealed interface FeatureDetail {
             )
             "station-labels", "station-arrows" -> properties.string("label")?.let { Station(properties.string("name"), it) }
             // Lightning tiles stamp each strike in unix seconds, as a number or a string.
-            "lightning" -> (properties["time_wall"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { Lightning(it.toLong()) }
+            "lightning", "lightning-recent" -> (properties["time_wall"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { Lightning(it.toLong()) }
             else -> null
         }
     }

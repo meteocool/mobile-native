@@ -12,6 +12,7 @@ import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.api.MotionLayer
+import com.meteocool.shared.overlays.LightningStrikes
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.RadarArchive
 import com.meteocool.shared.radar.RadarProducts
@@ -61,6 +62,10 @@ class MapViewModel(
     var status by mutableStateOf<MapStatus>(MapStatus.Loading)
         private set
     var lightning by mutableStateOf<LightningLayer?>(null)
+        private set
+
+    /** The strikes since the lightning tile set, as GeoJSON, while the lightning map shows; null otherwise. */
+    var recentStrikes by mutableStateOf<String?>(null)
         private set
     var motion by mutableStateOf<MotionLayer?>(null)
         private set
@@ -120,6 +125,19 @@ class MapViewModel(
                     while (parameter != null) {
                         api.stations(parameter, decimalComma())?.let { stations = it }
                         delay(10.minutes)
+                    }
+                }
+            }
+            launch {
+                // The tiles lag a few minutes behind; fill the gap, as core's lightning map does from its socket.
+                combine(settings.observe(MapSettings.MAP_KIND), timeline.archive, active) { kind, window, on ->
+                    kind == MapKind.LIGHTNING && window == null && on
+                }.collectLatest { on ->
+                    if (!on) recentStrikes = null
+                    while (on) {
+                        val baseline = LightningStrikes.baseline(lightning?.mostRecentStrike, nowSeconds())
+                        api.strikesSince(baseline)?.let { recentStrikes = it }
+                        delay(STRIKES_PERIOD)
                     }
                 }
             }
@@ -239,6 +257,9 @@ class MapViewModel(
 
         /** How often the live radar is asked for, as on Android. */
         val RADAR_PERIOD = 30.seconds
+
+        /** How often the strikes since the lightning tiles are asked for. */
+        val STRIKES_PERIOD = 30.seconds
 
         /** How soon a failed radar request is tried again. */
         val RETRY_PERIOD = 15.seconds

@@ -81,4 +81,8 @@
     <string name="map_detail_seen">Last seen %1$s</string>
     <string name="map_detail_station">Weather station</string>
     <string name="map_detail_lightning">Lightning strike</string>
+    <string name="map_kind">Map</string>
+    <string name="map_kind_radar">Rain radar</string>
+    <string name="map_kind_lightning">⚡ Lightning</string>
+    <string name="map_lightning_scale">Strike age</string>
 </resources>
