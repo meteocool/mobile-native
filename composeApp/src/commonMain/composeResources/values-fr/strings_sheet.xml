@@ -43,7 +43,7 @@
     <string name="sheet_reflectivity_note">Le graphique montre la réflectivité de la pluie (dBZ), pas le produit de la carte</string>
     <string name="sheet_archive_title">Archives radar</string>
     <string name="sheet_archive_span">%1$s – %2$s</string>
-    <string name="sheet_alert_me">Alert me here</string>
-    <string name="sheet_share">Share</string>
-    <string name="sheet_archive">Earlier days</string>
+    <string name="sheet_alert_me">M’alerter ici</string>
+    <string name="sheet_share">Partager</string>
+    <string name="sheet_archive">Jours précédents</string>
 </resources>

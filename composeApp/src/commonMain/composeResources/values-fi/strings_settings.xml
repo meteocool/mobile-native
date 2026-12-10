@@ -56,10 +56,10 @@
     <string name="settings_source_blitzortung">Salamat · CC BY-SA 4.0, muokattu</string>
     <string name="settings_source_osm">Taustakartan tiedot · ODbL</string>
     <string name="settings_source_protomaps">Taustakartan tiiliskeema ja merkit</string>
-    <string name="settings_experimental">Experimental</string>
-    <string name="settings_backend">Backend</string>
-    <string name="settings_backend_production">meteocool (default)</string>
-    <string name="settings_backend_experimental">meteocool next (experimental)</string>
-    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool\'s next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
-    <string name="settings_backend_restart">Restart the app to switch the backend.</string>
+    <string name="settings_experimental">Kokeellinen</string>
+    <string name="settings_backend">Taustapalvelin</string>
+    <string name="settings_backend_production">meteocool (oletus)</string>
+    <string name="settings_backend_experimental">meteocool next (kokeellinen)</string>
+    <string name="settings_backend_summary">Kokeellinen: tutka, ennusteet, salamat ja asemat meteocoolin uudelta taustapalvelimelta, joka voi olla hitaampi tai poissa käytöstä. Sadehälytykset, jaetut linkit ja taustakartta pysyvät oletuspalvelimella. Tulee voimaan, kun käynnistät sovelluksen uudelleen.</string>
+    <string name="settings_backend_restart">Käynnistä sovellus uudelleen vaihtaaksesi taustapalvelinta.</string>
 </resources>

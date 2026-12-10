@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_title">Welcome to meteocool</string>
-    <string name="onboarding_feature_radar_title">Live Radar</string>
-    <string name="onboarding_feature_radar_text">Rain and thunderstorms as they happen, updated every few minutes.</string>
+    <string name="onboarding_welcome_title">Vitaj v meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar naživo</string>
+    <string name="onboarding_feature_radar_text">Dážď a búrky v reálnom čase, aktualizované každých pár minút.</string>
     <string name="onboarding_feature_nowcast_title">Nowcasting</string>
-    <string name="onboarding_feature_nowcast_text">Follow where the rain is heading. In our experience, the first 45 minutes are pretty spot-on.</string>
-    <string name="onboarding_feature_alerts_title">Rain Alerts</string>
-    <string name="onboarding_feature_alerts_text">A heads-up before rain reaches you that disappears as soon as it stops.</string>
-    <string name="onboarding_feature_free_title">Free and Open Source</string>
-    <string name="onboarding_feature_free_text">Built and run by volunteers in their spare time.</string>
-    <string name="onboarding_location_title">Location Access</string>
-    <string name="onboarding_location_text">To show your current location on the map, we need your permission.\n\nWe won't ever share your location data.</string>
-    <string name="onboarding_location_allow">Allow Location Access</string>
-    <string name="onboarding_alerts_text">Get notified shortly before it starts raining where you are, even while meteocool is closed.\n\nFor that, your device will also ask for background location access. Don't worry, this won't drain your battery.\n\nmeteocool is not an official warning service.</string>
-    <string name="onboarding_alerts_allow">Tell Me Before It Rains!</string>
-    <string name="onboarding_settings_footnote">You can change this anytime in Settings.</string>
-    <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_not_now">Not Now</string>
+    <string name="onboarding_feature_nowcast_text">Sleduj, kam dážď smeruje. Podľa našich skúseností je prvých 45 minút celkom presných.</string>
+    <string name="onboarding_feature_alerts_title">Upozornenia na dážď</string>
+    <string name="onboarding_feature_alerts_text">Dáme ti vedieť, kým k tebe dážď dorazí. Hneď ako prestane, upozornenie zmizne.</string>
+    <string name="onboarding_feature_free_title">Zadarmo a open source</string>
+    <string name="onboarding_feature_free_text">Vytvárajú a prevádzkujú ho dobrovoľníci vo voľnom čase.</string>
+    <string name="onboarding_location_title">Prístup k polohe</string>
+    <string name="onboarding_location_text">Aby sme mohli na mape zobraziť tvoju aktuálnu polohu, potrebujeme tvoje povolenie.\n\nÚdaje o tvojej polohe nikdy nebudeme zdieľať.</string>
+    <string name="onboarding_location_allow">Povoliť prístup k polohe</string>
+    <string name="onboarding_alerts_text">Dostaneš upozornenie krátko predtým, než u teba začne pršať, aj keď je meteocool zatvorený.\n\nZariadenie si na to vyžiada aj prístup k polohe na pozadí. Neboj sa, batériu to nevybije.\n\nmeteocool nie je oficiálna výstražná služba.</string>
+    <string name="onboarding_alerts_allow">Daj vedieť, než začne pršať!</string>
+    <string name="onboarding_settings_footnote">Kedykoľvek to môžeš zmeniť v Nastaveniach.</string>
+    <string name="onboarding_continue">Pokračovať</string>
+    <string name="onboarding_not_now">Teraz nie</string>
 </resources>

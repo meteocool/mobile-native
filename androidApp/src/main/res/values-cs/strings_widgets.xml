@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
+    <string name="widget_radar_description">Radarová mapa kolem místa s informací, kdy déšť začne nebo skončí.</string>
+    <string name="widget_forecast_name">Předpověď srážek</string>
+    <string name="widget_forecast_description">Předpověď deště pro místo jako graf, volitelně s mapou.</string>
+    <string name="widget_clock_name">Dešťové hodiny</string>
+    <string name="widget_clock_description">Déšť na příští jednu nebo dvě hodiny pro jedno místo, na ciferníku.</string>
+    <string name="widget_places_name">Místa</string>
+    <string name="widget_places_description">Kdy déšť začne nebo skončí, až pro šest míst.</string>
+    <string name="widget_set_up">Klepnutím nastavíš tento widget</string>
+    <string name="widget_edit">Upravit widget</string>
+    <string name="widget_current_place">Aktuální poloha</string>
+    <string name="widget_rain_until">Déšť do %1$s</string>
+    <string name="widget_rain_continues">Déšť pokračuje</string>
+    <string name="widget_rain_from">Déšť od %1$s</string>
+    <string name="widget_dry_through">Sucho do %1$s</string>
+    <string name="widget_as_of">Předpověď z %1$s</string>
+    <string name="widget_tap_refresh">Klepnutím na ↻ obnovíš</string>
     <string name="widget_hours">%1$d h</string>
 </resources>

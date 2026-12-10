@@ -56,10 +56,10 @@
     <string name="settings_source_blitzortung">Lyn · CC BY-SA 4.0, bearbeidet</string>
     <string name="settings_source_osm">Kartdata for bakgrunnskart · ODbL</string>
     <string name="settings_source_protomaps">Flisskjema og glyfer for bakgrunnskartet</string>
-    <string name="settings_experimental">Experimental</string>
-    <string name="settings_backend">Backend</string>
-    <string name="settings_backend_production">meteocool (default)</string>
-    <string name="settings_backend_experimental">meteocool next (experimental)</string>
-    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool\'s next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
-    <string name="settings_backend_restart">Restart the app to switch the backend.</string>
+    <string name="settings_experimental">Eksperimentelt</string>
+    <string name="settings_backend">Tjener</string>
+    <string name="settings_backend_production">meteocool (standard)</string>
+    <string name="settings_backend_experimental">meteocool next (eksperimentell)</string>
+    <string name="settings_backend_summary">Eksperimentelt: radar, prognoser, lyn og stasjoner fra meteocools neste tjener, som kan være tregere eller utilgjengelig. Regnvarsler, delte lenker og bakgrunnskartet blir på standardtjeneren. Trer i kraft når du starter appen på nytt.</string>
+    <string name="settings_backend_restart">Start appen på nytt for å bytte tjener.</string>
 </resources>

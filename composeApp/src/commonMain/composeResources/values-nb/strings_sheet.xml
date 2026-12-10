@@ -43,7 +43,7 @@
     <string name="sheet_reflectivity_note">Grafen viser regnets reflektivitet (dBZ), ikke kartets produkt</string>
     <string name="sheet_archive_title">Radararkiv</string>
     <string name="sheet_archive_span">%1$s – %2$s</string>
-    <string name="sheet_alert_me">Alert me here</string>
-    <string name="sheet_share">Share</string>
-    <string name="sheet_archive">Earlier days</string>
+    <string name="sheet_alert_me">Varsle meg her</string>
+    <string name="sheet_share">Del</string>
+    <string name="sheet_archive">Tidligere dager</string>
 </resources>

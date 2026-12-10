@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
-    <string name="widget_hours">%1$d h</string>
+    <string name="widget_radar_description">Radarkortet omkring et sted, med hvornår regnen starter eller stopper.</string>
+    <string name="widget_forecast_name">Regnprognose</string>
+    <string name="widget_forecast_description">Regnudsigten for et sted som graf, eventuelt med kort.</string>
+    <string name="widget_clock_name">Regnur</string>
+    <string name="widget_clock_description">Regnen den næste time eller to for et sted, på en urskive.</string>
+    <string name="widget_places_name">Steder</string>
+    <string name="widget_places_description">Hvornår regnen starter eller stopper, for op til seks steder.</string>
+    <string name="widget_set_up">Tryk for at opsætte denne widget</string>
+    <string name="widget_edit">Rediger widget</string>
+    <string name="widget_current_place">Aktuel placering</string>
+    <string name="widget_rain_until">Regn til %1$s</string>
+    <string name="widget_rain_continues">Regnen fortsætter</string>
+    <string name="widget_rain_from">Regn fra %1$s</string>
+    <string name="widget_dry_through">Tørt til %1$s</string>
+    <string name="widget_as_of">Udsigt fra %1$s</string>
+    <string name="widget_tap_refresh">Tryk på ↻ for at opdatere</string>
+    <string name="widget_hours">%1$d t</string>
 </resources>

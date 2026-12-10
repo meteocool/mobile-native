@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
+    <string name="widget_radar_description">La carte radar autour d’un lieu, avec le début ou la fin de la pluie.</string>
+    <string name="widget_forecast_name">Prévision de pluie</string>
+    <string name="widget_forecast_description">La prévision de pluie pour un lieu sous forme de graphique, avec une carte en option.</string>
+    <string name="widget_clock_name">Horloge de pluie</string>
+    <string name="widget_clock_description">La pluie des une ou deux prochaines heures pour un lieu, sur un cadran.</string>
+    <string name="widget_places_name">Lieux</string>
+    <string name="widget_places_description">Quand la pluie commence ou s’arrête, pour jusqu’à six lieux.</string>
+    <string name="widget_set_up">Touchez pour configurer ce widget</string>
+    <string name="widget_edit">Modifier le widget</string>
+    <string name="widget_current_place">Position actuelle</string>
+    <string name="widget_rain_until">Pluie jusqu’à %1$s</string>
+    <string name="widget_rain_continues">La pluie continue</string>
+    <string name="widget_rain_from">Pluie à partir de %1$s</string>
+    <string name="widget_dry_through">Sec jusqu’à %1$s</string>
+    <string name="widget_as_of">Prévision de %1$s</string>
+    <string name="widget_tap_refresh">Touchez ↻ pour actualiser</string>
     <string name="widget_hours">%1$d h</string>
 </resources>

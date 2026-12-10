@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_title">Welcome to meteocool</string>
-    <string name="onboarding_feature_radar_title">Live Radar</string>
-    <string name="onboarding_feature_radar_text">Rain and thunderstorms as they happen, updated every few minutes.</string>
-    <string name="onboarding_feature_nowcast_title">Nowcasting</string>
-    <string name="onboarding_feature_nowcast_text">Follow where the rain is heading. In our experience, the first 45 minutes are pretty spot-on.</string>
-    <string name="onboarding_feature_alerts_title">Rain Alerts</string>
-    <string name="onboarding_feature_alerts_text">A heads-up before rain reaches you that disappears as soon as it stops.</string>
-    <string name="onboarding_feature_free_title">Free and Open Source</string>
-    <string name="onboarding_feature_free_text">Built and run by volunteers in their spare time.</string>
-    <string name="onboarding_location_title">Location Access</string>
-    <string name="onboarding_location_text">To show your current location on the map, we need your permission.\n\nWe won't ever share your location data.</string>
-    <string name="onboarding_location_allow">Allow Location Access</string>
-    <string name="onboarding_alerts_text">Get notified shortly before it starts raining where you are, even while meteocool is closed.\n\nFor that, your device will also ask for background location access. Don't worry, this won't drain your battery.\n\nmeteocool is not an official warning service.</string>
-    <string name="onboarding_alerts_allow">Tell Me Before It Rains!</string>
-    <string name="onboarding_settings_footnote">You can change this anytime in Settings.</string>
-    <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_not_now">Not Now</string>
+    <string name="onboarding_welcome_title">Benvenuto in meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar in diretta</string>
+    <string name="onboarding_feature_radar_text">Pioggia e temporali in tempo reale, aggiornati ogni pochi minuti.</string>
+    <string name="onboarding_feature_nowcast_title">Previsione a brevissimo termine</string>
+    <string name="onboarding_feature_nowcast_text">Segui dove si sposta la pioggia. Per esperienza, i primi 45 minuti sono molto precisi.</string>
+    <string name="onboarding_feature_alerts_title">Avvisi pioggia</string>
+    <string name="onboarding_feature_alerts_text">Un avviso prima che la pioggia ti raggiunga, che sparisce appena smette.</string>
+    <string name="onboarding_feature_free_title">Gratuito e open source</string>
+    <string name="onboarding_feature_free_text">Sviluppato e gestito da volontari nel loro tempo libero.</string>
+    <string name="onboarding_location_title">Accesso alla posizione</string>
+    <string name="onboarding_location_text">Per mostrare la tua posizione attuale sulla mappa, ci serve il tuo permesso.\n\nNon condivideremo mai i tuoi dati di posizione.</string>
+    <string name="onboarding_location_allow">Consenti l\'accesso alla posizione</string>
+    <string name="onboarding_alerts_text">Ricevi un avviso poco prima che inizi a piovere dove ti trovi, anche quando meteocool è chiuso.\n\nPer questo il dispositivo chiederà anche l\'accesso alla posizione in background. Non preoccuparti, la batteria non ne risentirà.\n\nmeteocool non è un servizio di allerta ufficiale.</string>
+    <string name="onboarding_alerts_allow">Avvisami prima che piova!</string>
+    <string name="onboarding_settings_footnote">Puoi cambiarlo in qualsiasi momento nelle impostazioni.</string>
+    <string name="onboarding_continue">Continua</string>
+    <string name="onboarding_not_now">Non ora</string>
 </resources>

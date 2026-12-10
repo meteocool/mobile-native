@@ -62,12 +62,12 @@
     <string name="alerts_body_until">Regn til %1$s</string>
     <string name="alerts_body_now">Det regner på din placering.</string>
     <string name="alerts_stale_place">Varsler bruger, hvor du var %1$s. Tillad altid adgang til placering, så de følger dig, mens meteocool er lukket.</string>
-    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
-    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
-    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
-    <string name="alerts_downgraded_settings">Change in Settings</string>
-    <string name="alerts_downgraded_dismiss">Dismiss</string>
-    <string name="alerts_details">Show Meteorological Details</string>
-    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
-    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
+    <string name="alerts_outside_coverage">meteocool-notifikationer virker ikke på din placering, fordi den ligger uden for det område, vores radardata dækker. Notifikationerne forbliver slået til og starter, så snart du er i et dækket område.</string>
+    <string name="alerts_downgraded_title">Regnvarsler kan ikke følge dig</string>
+    <string name="alerts_downgraded_body">meteocool må kun bruge din placering, mens appen er åben, så regnvarsler gælder for det sted, hvor du sidst åbnede den. Hvis du vil have varsler, uanset hvor du er, skal du sætte adgangen til placering til »%1$s« i Indstillinger.</string>
+    <string name="alerts_downgraded_settings">Skift i Indstillinger</string>
+    <string name="alerts_downgraded_dismiss">Forstået</string>
+    <string name="alerts_details">Vis meteorologiske detaljer</string>
+    <string name="alerts_details_summary">Tilføjer den højeste radarreflektivitet til hvert varsel.</string>
+    <string name="alerts_body_details">%1$s (top %2$d dBZ)</string>
 </resources>

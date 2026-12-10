@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
+    <string name="widget_radar_description">Radarska karta oko mjesta, s time kada kiša počinje ili prestaje.</string>
+    <string name="widget_forecast_name">Prognoza kiše</string>
+    <string name="widget_forecast_description">Prognoza kiše za mjesto kao grafikon, po želji s kartom.</string>
+    <string name="widget_clock_name">Kišni sat</string>
+    <string name="widget_clock_description">Kiša u sljedećih sat ili dva za jedno mjesto, na brojčaniku.</string>
+    <string name="widget_places_name">Mjesta</string>
+    <string name="widget_places_description">Kada kiša počinje ili prestaje, za najviše šest mjesta.</string>
+    <string name="widget_set_up">Dodirni za postavljanje ovog widgeta</string>
+    <string name="widget_edit">Uredi widget</string>
+    <string name="widget_current_place">Trenutačna lokacija</string>
+    <string name="widget_rain_until">Kiša do %1$s</string>
+    <string name="widget_rain_continues">Kiša se nastavlja</string>
+    <string name="widget_rain_from">Kiša od %1$s</string>
+    <string name="widget_dry_through">Suho do %1$s</string>
+    <string name="widget_as_of">Prognoza od %1$s</string>
+    <string name="widget_tap_refresh">Dodirni ↻ za osvježavanje</string>
     <string name="widget_hours">%1$d h</string>
 </resources>

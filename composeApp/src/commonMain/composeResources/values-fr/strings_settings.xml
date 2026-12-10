@@ -56,10 +56,10 @@
     <string name="settings_source_blitzortung">Foudre · CC BY-SA 4.0, modifié</string>
     <string name="settings_source_osm">Données cartographiques · ODbL</string>
     <string name="settings_source_protomaps">Schéma des tuiles et glyphes du fond de carte</string>
-    <string name="settings_experimental">Experimental</string>
-    <string name="settings_backend">Backend</string>
-    <string name="settings_backend_production">meteocool (default)</string>
-    <string name="settings_backend_experimental">meteocool next (experimental)</string>
-    <string name="settings_backend_summary">Experimental: radar, forecasts, lightning and stations from meteocool\'s next backend, which may be slower or unavailable. Rain alerts, shared links and the base map stay on the default backend. Takes effect after you restart the app.</string>
-    <string name="settings_backend_restart">Restart the app to switch the backend.</string>
+    <string name="settings_experimental">Expérimental</string>
+    <string name="settings_backend">Serveur</string>
+    <string name="settings_backend_production">meteocool (par défaut)</string>
+    <string name="settings_backend_experimental">meteocool next (expérimental)</string>
+    <string name="settings_backend_summary">Expérimental : radar, prévisions, foudre et stations issus du prochain serveur de meteocool, qui peut être plus lent ou indisponible. Les alertes pluie, les liens partagés et le fond de carte restent sur le serveur par défaut. Prend effet après le redémarrage de l’application.</string>
+    <string name="settings_backend_restart">Redémarrez l’application pour changer de serveur.</string>
 </resources>

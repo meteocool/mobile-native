@@ -62,12 +62,12 @@
     <string name="alerts_body_until">Vihm kuni %1$s</string>
     <string name="alerts_body_now">Sinu asukohas sajab vihma.</string>
     <string name="alerts_stale_place">Hoiatused kasutavad sinu asukohta ajast %1$s. Et need järgiksid sind ka suletud meteocooliga, luba asukoht kogu aeg.</string>
-    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
-    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
-    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
-    <string name="alerts_downgraded_settings">Change in Settings</string>
-    <string name="alerts_downgraded_dismiss">Dismiss</string>
-    <string name="alerts_details">Show Meteorological Details</string>
-    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
-    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
+    <string name="alerts_outside_coverage">meteocooli teavitused sinu asukohas ei tööta, sest see jääb väljapoole meie radariandmete kattealat. Teavitused jäävad sisse ja hakkavad tööle, kui jõuad kaetud alale.</string>
+    <string name="alerts_downgraded_title">Vihmahoiatused ei saa sind järgida</string>
+    <string name="alerts_downgraded_body">meteocool tohib sinu asukohta kasutada ainult siis, kui rakendus on avatud, seega kehtivad vihmahoiatused kohas, kus sa selle viimati avasid. Et saada hoiatusi kõikjal, kus oled, määra seadetes asukoha loaks „%1$s”.</string>
+    <string name="alerts_downgraded_settings">Muuda seadetes</string>
+    <string name="alerts_downgraded_dismiss">Selge</string>
+    <string name="alerts_details">Näita meteoroloogilisi üksikasju</string>
+    <string name="alerts_details_summary">Lisab igale hoiatusele suurima radari peegelduvuse.</string>
+    <string name="alerts_body_details">%1$s (tipp %2$d dBZ)</string>
 </resources>

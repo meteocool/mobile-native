@@ -1540,79 +1540,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Místo"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Sted"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Koht"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Paikka"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Lieu"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Mjesto"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Luogo"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Vieta"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Sted"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Plek"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Miejsce"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Miesto"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place"
+            "value": "Plats"
           }
         }
       }
@@ -1635,79 +1635,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Aktuální poloha"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Aktuel placering"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Praegune asukoht"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Nykyinen sijainti"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Position actuelle"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Trenutačna lokacija"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Posizione attuale"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Dabartinė vieta"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Nåværende posisjon"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Huidige locatie"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Obecna lokalizacja"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Aktuálna poloha"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current location"
+            "value": "Nuvarande plats"
           }
         }
       }
@@ -1730,79 +1730,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Oblast mapy"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kortudsnit"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kaardiala"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kartta-alue"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Zone de la carte"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Područje karte"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Area della mappa"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Žemėlapio sritis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kartutsnitt"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kaartuitsnede"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Obszar mapy"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Oblasť mapy"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Map area"
+            "value": "Kartutsnitt"
           }
         }
       }
@@ -1825,25 +1825,25 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Místní"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokalt"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Kohalik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Paikallinen"
           }
         },
         "fr": {
@@ -1855,49 +1855,49 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokalno"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Locale"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Vietinis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokalt"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokaal"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokalnie"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Miestne"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local"
+            "value": "Lokalt"
           }
         }
       }
@@ -1920,79 +1920,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionální"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionalt"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Piirkondlik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Alueellinen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Régional"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionalno"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionale"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regioninis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionalt"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionaal"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionalnie"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionálne"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regional"
+            "value": "Regionalt"
           }
         }
       }
@@ -2015,79 +2015,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Široké"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Bredt"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Lai"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Laaja"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Large"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Široko"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Ampia"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Platus"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Vidt"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Breed"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Szeroko"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Široké"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wide"
+            "value": "Brett"
           }
         }
       }
@@ -2110,79 +2110,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Země"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Land"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Riik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Maa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Pays"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Država"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Paese"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Šalis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Land"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Land"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Kraj"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Krajina"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Country"
+            "value": "Land"
           }
         }
       }
@@ -2205,79 +2205,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Časový rozsah"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Tidsrum"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Ajavahemik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Aikaväli"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Période"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Vremenski raspon"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Intervallo"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Laikotarpis"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Tidsrom"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Tijdsbereik"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Zakres czasu"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Časové rozpätie"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time range"
+            "value": "Tidsintervall"
           }
         }
       }
@@ -2300,79 +2300,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Příští hodina"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Næste time"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Järgmine tund"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Seuraava tunti"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Prochaine heure"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Sljedeći sat"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Prossima ora"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Kita valanda"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Neste time"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Komend uur"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Następna godzina"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Nasledujúca hodina"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next hour"
+            "value": "Nästa timme"
           }
         }
       }
@@ -2395,79 +2395,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Příští dvě hodiny"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Næste to timer"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Järgmised kaks tundi"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Seuraavat kaksi tuntia"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Deux prochaines heures"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Sljedeća dva sata"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Prossime due ore"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Kitos dvi valandos"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Neste to timer"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Komende twee uur"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Następne dwie godziny"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Nasledujúce dve hodiny"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next two hours"
+            "value": "Nästa två timmar"
           }
         }
       }
@@ -2490,79 +2490,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Kolem současnosti"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Omkring nu"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Praeguse hetke ümber"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Nykyhetken ympärillä"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Autour de maintenant"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Oko sadašnjeg trenutka"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Intorno a ora"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Apie dabartį"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Rundt nå"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Rond nu"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Wokół bieżącej chwili"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Okolo súčasnosti"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Around now"
+            "value": "Kring nu"
           }
         }
       }
@@ -2585,79 +2585,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Vše dostupné"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Alt tilgængeligt"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Kõik saadaolev"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Kaikki saatavilla oleva"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Tout ce qui est disponible"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Sve dostupno"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Tutto il disponibile"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Viskas, kas prieinama"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Alt tilgjengelig"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Alles wat beschikbaar is"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Wszystko dostępne"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Všetko dostupné"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything available"
+            "value": "Allt tillgängligt"
           }
         }
       }
@@ -2680,79 +2680,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Zobrazit mapu"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Vis kort"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Näita kaarti"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Näytä kartta"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Afficher la carte"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Prikaži kartu"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Mostra mappa"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Rodyti žemėlapį"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Vis kart"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Kaart tonen"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Pokaż mapę"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Zobraziť mapu"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show map"
+            "value": "Visa karta"
           }
         }
       }
@@ -2793,7 +2793,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radar"
+            "value": "Tutka"
           }
         },
         "fr": {
@@ -2817,7 +2817,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radar"
+            "value": "Radaras"
           }
         },
         "nb": {
@@ -2870,79 +2870,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarová mapa na místě podle tvé volby."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarkortet et sted efter eget valg."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarikaart sinu valitud kohas."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Tutkakartta valitsemassasi paikassa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "La carte radar à un lieu de votre choix."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarska karta na mjestu po tvom izboru."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "La mappa radar in un luogo a tua scelta."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radaro žemėlapis tavo pasirinktoje vietoje."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarkartet på et sted du velger."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "De radarkaart op een plek naar keuze."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Mapa radarowa w wybranym przez ciebie miejscu."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarová mapa na mieste podľa tvojho výberu."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "The radar map at a place of your choice."
+            "value": "Radarkartan på en plats du väljer."
           }
         }
       }
@@ -2965,79 +2965,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Předpověď srážek"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Regnprognose"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Vihmaprognoos"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Sade-ennuste"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Prévision de pluie"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Prognoza kiše"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Previsione pioggia"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Lietaus prognozė"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Nedbørvarsel"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Regenverwachting"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Prognoza opadów"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Predpoveď dažďa"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain forecast"
+            "value": "Regnprognos"
           }
         }
       }
@@ -3060,79 +3060,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Předpověď deště pro místo podle tvé volby."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Regnudsigten for et sted efter eget valg."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Vihmaprognoos sinu valitud kohale."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Sade-ennuste valitsemallesi paikalle."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "La prévision de pluie pour un lieu de votre choix."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Prognoza kiše za mjesto po tvom izboru."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "La previsione della pioggia per un luogo a tua scelta."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Lietaus prognozė tavo pasirinktai vietai."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Regnvarselet for et sted du velger."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "De regenverwachting voor een plek naar keuze."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Prognoza deszczu dla wybranego przez ciebie miejsca."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Predpoveď dažďa pre miesto podľa tvojho výberu."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rain forecast for a place of your choice."
+            "value": "Regnprognosen för en plats du väljer."
           }
         }
       }
@@ -3155,79 +3155,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Déšť do %@"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Regn til %@"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Vihm kuni %@"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Sadetta klo %@ asti"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Pluie jusqu’à %@"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Kiša do %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Pioggia fino alle %@"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Lietus iki %@"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Regn til %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Regen tot %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Deszcz do %@"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Dážď do %@"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain until %@"
+            "value": "Regn till %@"
           }
         }
       }
@@ -3250,79 +3250,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Déšť pokračuje"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Regnen fortsætter"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Vihm jätkub"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Sade jatkuu"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "La pluie continue"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Kiša se nastavlja"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "La pioggia continua"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Lietus tęsiasi"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Regnet fortsetter"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Regen houdt aan"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Deszcz nie ustaje"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Dážď pokračuje"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain continues"
+            "value": "Regnet fortsätter"
           }
         }
       }
@@ -3345,79 +3345,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Déšť od %@"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Regn fra %@"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Vihm alates %@"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Sadetta alkaen klo %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Pluie à partir de %@"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Kiša od %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Pioggia dalle %@"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Lietus nuo %@"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Regn fra %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Regen vanaf %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Deszcz od %@"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Dážď od %@"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rain from %@"
+            "value": "Regn från %@"
           }
         }
       }
@@ -3440,79 +3440,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Sucho minimálně do %@"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Tørt mindst til %@"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Kuiv vähemalt kuni %@"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Poutaa ainakin %@ asti"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Sec au moins jusqu’à %@"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Suho barem do %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Asciutto almeno fino alle %@"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Sausa bent iki %@"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Tørt minst til %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Droog tot minstens %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Sucho co najmniej do %@"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Sucho minimálne do %@"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dry until at least %@"
+            "value": "Torrt åtminstone till %@"
           }
         }
       }
@@ -3535,79 +3535,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Předpověď z %@"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Udsigt fra %@"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prognoos seisuga %@"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Ennuste klo %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prévision de %@"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prognoza od %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Previsione delle %@"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prognozė %@"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Varsel fra %@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Verwachting van %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prognoza z %@"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Predpoveď z %@"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forecast as of %@"
+            "value": "Prognos från %@"
           }
         }
       }

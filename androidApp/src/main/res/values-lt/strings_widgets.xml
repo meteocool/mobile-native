@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
-    <string name="widget_hours">%1$d h</string>
+    <string name="widget_radar_name">Radaras</string>
+    <string name="widget_radar_description">Radaro žemėlapis aplink vietą su lietaus pradžia ar pabaiga.</string>
+    <string name="widget_forecast_name">Lietaus prognozė</string>
+    <string name="widget_forecast_description">Lietaus prognozė vietai kaip diagrama, pasirinktinai su žemėlapiu.</string>
+    <string name="widget_clock_name">Lietaus laikrodis</string>
+    <string name="widget_clock_description">Kitos vienos ar dviejų valandų lietus vienai vietai ant laikrodžio ciferblato.</string>
+    <string name="widget_places_name">Vietos</string>
+    <string name="widget_places_description">Kada lietus prasideda ar baigiasi, iki šešių vietų.</string>
+    <string name="widget_set_up">Bakstelėk, kad nustatytum šį valdiklį</string>
+    <string name="widget_edit">Keisti valdiklį</string>
+    <string name="widget_current_place">Dabartinė vieta</string>
+    <string name="widget_rain_until">Lietus iki %1$s</string>
+    <string name="widget_rain_continues">Lietus tęsiasi</string>
+    <string name="widget_rain_from">Lietus nuo %1$s</string>
+    <string name="widget_dry_through">Sausa iki %1$s</string>
+    <string name="widget_as_of">Prognozė %1$s</string>
+    <string name="widget_tap_refresh">Bakstelėk ↻, kad atnaujintum</string>
+    <string name="widget_hours">%1$d val.</string>
 </resources>
