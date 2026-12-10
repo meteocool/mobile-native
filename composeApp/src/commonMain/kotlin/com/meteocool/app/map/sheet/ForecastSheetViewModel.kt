@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationProvider
+import com.meteocool.app.core.location.LocationSwitch
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.ForecastState
 import com.meteocool.shared.forecast.PlaceName
@@ -15,7 +16,6 @@ import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.timeline.TimelineState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -31,6 +31,10 @@ import kotlin.time.Duration.Companion.seconds
  * The rain forecast for the reader's place, kept fresh while the sheet is on
  * screen: once a minute, every half minute after a failure, or at once on
  * [retry]. The timeline itself is the shared [TimelineState].
+ *
+ * Only with the permission and the app's location [switch] on: with the switch off the
+ * provider may still hold an old fix, or get fresh ones for Rain Status, and neither is
+ * sent for a forecast or a place name.
  */
 class ForecastSheetViewModel(
     private val api: MeteocoolApi,
@@ -38,6 +42,7 @@ class ForecastSheetViewModel(
     val location: LocationProvider,
     val settings: AppSettings,
     private val placeName: PlaceName,
+    private val switch: LocationSwitch,
 ) : ViewModel() {
     /** The place's name from the device's geocoder; null shows "Your location". */
     val place: StateFlow<String?> = placeName.name
@@ -51,12 +56,6 @@ class ForecastSheetViewModel(
 
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
-    /**
-     * Location is on in the app (the map's locate button is not off). Off until the map
-     * says otherwise: the provider keeps its last fix after stop, so a fix alone is no consent.
-     */
-    private val locationOn = MutableStateFlow(false)
-
     /** The rounded place [state] is about, to tell a move from a permission change. */
     private var forecastPlace: LatLon? = null
 
@@ -69,7 +68,7 @@ class ForecastSheetViewModel(
         }
         viewModelScope.launch {
             // Only for a fix the reader allowed, with location on in the app; withdrawing either cancels a lookup on its way.
-            combine(location.permission, locationOn, location.location) { permission, on, at ->
+            combine(location.permission, switch.on, location.location) { permission, on, at ->
                 (permission == LocationPermission.GRANTED && on) to at
             }
                 .distinctUntilChanged()
@@ -77,13 +76,17 @@ class ForecastSheetViewModel(
         }
         viewModelScope.launch {
             // About 100 m: a walk across the street needs no new forecast.
-            combine(location.permission, location.location) { permission, at -> permission to at?.rounded() }
+            // With the switch off there is no place at all: the state is NoLocation and nothing is asked.
+            combine(location.permission, switch.on, location.location) { permission, on, at ->
+                val allowed = permission == LocationPermission.GRANTED && on
+                allowed to at?.takeIf { allowed }?.rounded()
+            }
                 .distinctUntilChanged()
-                .collectLatest { (permission, at) ->
+                .collectLatest { (allowed, at) ->
                     val samePlace = at != null && at == forecastPlace
-                    state = ForecastState.forLocation(permission == LocationPermission.GRANTED, at != null, samePlace, state)
+                    state = ForecastState.forLocation(allowed, at != null, samePlace, state)
                     forecastPlace = at
-                    if (at == null || permission != LocationPermission.GRANTED) return@collectLatest
+                    if (at == null) return@collectLatest
                     while (true) {
                         val forecast = api.forecast(at.lat, at.lon)
                         now = nowSeconds()
@@ -92,12 +95,6 @@ class ForecastSheetViewModel(
                     }
                 }
         }
-    }
-
-    /** Whether location is on in the app; off forgets the place's name and drops one on its way. */
-    fun setLocationOn(on: Boolean) {
-        if (!on) placeName.clear()
-        locationOn.value = on
     }
 
     /** Asks for the forecast again now, from the offline line. */

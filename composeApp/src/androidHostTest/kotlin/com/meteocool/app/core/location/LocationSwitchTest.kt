@@ -43,4 +43,20 @@ class LocationSwitchTest {
         assertEquals(listOf(berlin), kept)
         job.cancel()
     }
+
+    @Test
+    fun `the fix held when the switch turns on is not passed on as new`() = runTest {
+        val switch = LocationSwitch()
+        val location = MutableStateFlow<LatLon?>(berlin)
+        val kept = mutableListOf<LatLon>()
+        val job = launch { switch.fixes(location).collect { kept += it } }
+        runCurrent()
+        switch.set(true)
+        runCurrent()
+        assertEquals(emptyList(), kept)
+        location.value = hamburg
+        runCurrent()
+        assertEquals(listOf(hamburg), kept)
+        job.cancel()
+    }
 }
