@@ -233,7 +233,9 @@ fun MapScreen(
     }
     val currentPalette by rememberUpdatedState(palette)
     DisposableEffect(timeline, resources) {
-        // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT.
+        // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT. Tiles still on
+        // their way then (or when playback pauses) keep downloading into the cache: MapResources never cancels a
+        // fetch a prefetch started, so the map doesn't start that tile over a moment later.
         timeline.setLoader { frame ->
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {

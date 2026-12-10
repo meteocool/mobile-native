@@ -45,11 +45,15 @@ import kotlin.time.Duration.Companion.minutes
  *   which rewrites only the palette) and hands MapLibre the coloured PNG. Coloured tiles
  *   are kept in a [TileCache], so playback and [prefetch] fetch each tile once. The
  *   colouring lives here, in common code, so both platforms draw the same colours from
- *   the same tested table. A tile is fetched only while someone waits for it: when the map
- *   (or a prefetch) stops waiting and nobody else does, the fetch is cancelled. Zooming makes
+ *   the same tested table. A tile the map asked for is fetched only while someone waits for
+ *   it: when the map stops waiting and nobody else does, the fetch is cancelled. Zooming makes
  *   MapLibre ask for, then drop, hundreds of tiles; if those kept running they would fill the
  *   HTTP engine's few connections per host, and the tiles the map still needs would queue
- *   behind them until they time out. MapLibre keeps a failed tile and does not ask again;
+ *   behind them until they time out. A fetch a [prefetch] started runs to the end even when
+ *   the prefetch gives up (its time limit, or a pause): it is for a tile the map is about to
+ *   show, and at most [PREFETCH_PARALLEL] are open per prefetch. MapLibre keeps a failed tile
+ *   and does not ask again, so a fetch that fails to connect is tried [CONNECTION_RETRIES]
+ *   more times before it reports the failure;
  * - glyphs, from the Noto Sans ranges bundled as Compose resources.
  */
 class MapResources(private val client: HttpClient) : MapResourceProvider {
@@ -125,12 +129,17 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
         if (!exists(upstream)) return MapResourceLoad.NoContent(expires = expires)
         synchronized(lock) { cache.hit(url) }?.let { return MapResourceLoad.Bytes(it, expires = expires) }
-        // One fetch per tile, shared by the map and a prefetch. It runs only while one of them waits for it:
-        // fetches the map dropped (a zoom or a pan away) would otherwise hold the engine's few connections
+        // One fetch per tile, shared by the map and a prefetch. One the map started runs only while someone waits
+        // for it: fetches the map dropped (a zoom or a pan away) would otherwise hold the engine's few connections
         // and starve the tiles it needs now, which then time out, and MapLibre does not retry a failed tile.
+        // One a prefetch started or joined is kept to the end, so a prefetch cut off by its time limit or a pause
+        // doesn't throw away a half-downloaded tile the map asks for a moment later.
         val fetch = synchronized(lock) {
-            val running = inFlight[url]?.also { it.awaiters++ }
-            running ?: Fetch(place(upstream)?.first ?: "", fetches.async { fetch(url, upstream, palette) }).also { created ->
+            val running = inFlight[url]?.also {
+                it.awaiters++
+                if (!remember) it.prefetched = true
+            }
+            running ?: Fetch(place(upstream)?.first ?: "", fetches.async { fetch(url, upstream, palette) }, prefetched = !remember).also { created ->
                 inFlight[url] = created
                 created.job.invokeOnCompletion { synchronized(lock) { if (inFlight[url] === created) inFlight.remove(url) } }
             }
@@ -143,45 +152,65 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
-     * Ends one wait for [fetch]. The last one to leave cancels a fetch that has not finished and takes it out of
-     * [inFlight] in the same step, so nobody can attach to a job that is being cancelled.
+     * Ends one wait for [fetch]. The last one to leave cancels a fetch the map started that has not finished, and
+     * takes it out of [inFlight] in the same step, so nobody can attach to a job that is being cancelled. A
+     * prefetched one runs on; its completion takes it out.
      */
     private fun release(url: String, fetch: Fetch) = synchronized(lock) {
         fetch.awaiters--
-        if (fetch.awaiters == 0 && !fetch.job.isCompleted) {
+        if (fetch.awaiters == 0 && !fetch.prefetched && !fetch.job.isCompleted) {
             if (inFlight[url] === fetch) inFlight.remove(url)
             fetch.job.cancel()
         }
     }
 
+    /**
+     * Fetches and colours one tile. A request that fails to connect or times out (for instance after waiting
+     * behind others for the engine's connections) is tried again after [RETRY_BACKOFF], then twice that, up to
+     * [CONNECTION_RETRIES] times; only then is the tile [MapResourceError.Connection], which MapLibre keeps.
+     */
     private suspend fun fetch(url: String, upstream: String, palette: String): MapResourceLoad {
-        val expires = Clock.System.now() + TILE_LIFETIME
-        return try {
-            val response = client.get(upstream)
-            when {
-                // The radar covers only part of the world; tiles outside it don't exist. Kept only briefly:
-                // a frame can be published before all its tiles are uploaded.
-                response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.Forbidden ->
-                    MapResourceLoad.NoContent(expires = Clock.System.now() + MISSING_LIFETIME)
-                !response.status.isSuccess() -> failed(MapResourceError.Server, "${response.status} for $upstream")
-                else -> {
-                    val body = response.bodyAsBytes()
-                    val lut = RadarLut.forPalette(palette)
-                    // Value tiles are recoloured through their palette; anything else is decoded.
-                    val out = RadarPng.colour(body, lut) ?: run {
-                        val image = PngCodec.decode(body)
-                            ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
-                        RadarLut.paint(image.pixels, lut)
-                        PngCodec.encode(image)
-                    }
-                    synchronized(lock) { cache.put(url, out) }
-                    MapResourceLoad.Bytes(out, expires = expires)
-                }
+        repeat(CONNECTION_RETRIES) { attempt ->
+            try {
+                return fetchOnce(url, upstream, palette)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                delay(RETRY_BACKOFF * (attempt + 1))
             }
+        }
+        return try {
+            fetchOnce(url, upstream, palette)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             failed(MapResourceError.Connection, e.message ?: upstream)
+        }
+    }
+
+    /** One attempt at [fetch]; throws when the request itself fails. */
+    private suspend fun fetchOnce(url: String, upstream: String, palette: String): MapResourceLoad {
+        val expires = Clock.System.now() + TILE_LIFETIME
+        val response = client.get(upstream)
+        return when {
+            // The radar covers only part of the world; tiles outside it don't exist. Kept only briefly:
+            // a frame can be published before all its tiles are uploaded.
+            response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.Forbidden ->
+                MapResourceLoad.NoContent(expires = Clock.System.now() + MISSING_LIFETIME)
+            !response.status.isSuccess() -> failed(MapResourceError.Server, "${response.status} for $upstream")
+            else -> {
+                val body = response.bodyAsBytes()
+                val lut = RadarLut.forPalette(palette)
+                // Value tiles are recoloured through their palette; anything else is decoded.
+                val out = RadarPng.colour(body, lut) ?: run {
+                    val image = PngCodec.decode(body)
+                        ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
+                    RadarLut.paint(image.pixels, lut)
+                    PngCodec.encode(image)
+                }
+                synchronized(lock) { cache.put(url, out) }
+                MapResourceLoad.Bytes(out, expires = expires)
+            }
         }
     }
 
@@ -222,8 +251,16 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         while (requested.size > MAX_INDEXES) requested.remove(requested.keys.first())
     }
 
-    /** A tile being fetched, with the number of loads and prefetches waiting for it. Guarded by [lock]. */
-    private class Fetch(val tileId: String, val job: Deferred<MapResourceLoad>, var awaiters: Int = 1)
+    /**
+     * A tile being fetched, with the number of loads and prefetches waiting for it, and whether a prefetch
+     * started or joined it (then it is never cancelled). Guarded by [lock].
+     */
+    private class Fetch(
+        val tileId: String,
+        val job: Deferred<MapResourceLoad>,
+        var prefetched: Boolean,
+        var awaiters: Int = 1,
+    )
 
     private val lock = SynchronizedObject()
     private val indexes = LinkedHashMap<String, TileIndex>()
@@ -239,6 +276,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val CACHE_BYTES = 24 * 1024 * 1024
         const val MAX_PLACES = 64
         const val PREFETCH_PARALLEL = 6
+        const val CONNECTION_RETRIES = 2
+        val RETRY_BACKOFF = 300.milliseconds
         val SETTLE_POLL = 50.milliseconds
 
         const val GLYPH_PREFIX = "app://glyphs/"
