@@ -1,5 +1,9 @@
 package com.meteocool.shared.forecast
 
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sqrt
+
 /**
  * Where the forecast sheet's forecast for the reader's place stands. The
  * transitions are functions here, so the sheet's view model only feeds in
@@ -51,17 +55,34 @@ sealed interface ForecastState {
 
     companion object {
         /**
-         * The state for the location as it stands: [allowed] and [located].
-         * [samePlace] says the place is the one [current] is about: then it
-         * keeps [current] when that has a forecast or is fetching one. A new
-         * place starts [Loading], as the old place's forecast says nothing
-         * about it.
+         * How far the reader can move with the old forecast still on screen while
+         * the new place's forecast loads. Rain a few kilometres away is close enough
+         * to bridge a refetch, and a walk or a drive never blanks the chart.
          */
-        fun forLocation(allowed: Boolean, located: Boolean, samePlace: Boolean, current: ForecastState): ForecastState = when {
+        const val NEARBY_METRES = 5_000.0
+
+        /**
+         * The state for the location as it stands: [allowed] and [located].
+         * [nearby] says the place is the one [current] is about, or close to it
+         * (see [isNearby]): then it keeps [current] when that has a forecast or is
+         * fetching one, and the next forecast replaces it. A place further away
+         * starts [Loading], as the old place's forecast says nothing about it.
+         */
+        fun forLocation(allowed: Boolean, located: Boolean, nearby: Boolean, current: ForecastState): ForecastState = when {
             !allowed -> NoLocation
             !located -> Locating
-            samePlace && (current is Loaded || current is Offline || current is Loading) -> current
+            nearby && (current is Loaded || current is Offline || current is Loading) -> current
             else -> Loading
         }
+
+        /** Whether two places are within [NEARBY_METRES] of each other. */
+        fun isNearby(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Boolean {
+            val toRadians = PI / 180
+            val x = (lon2 - lon1) * toRadians * cos((lat1 + lat2) / 2 * toRadians)
+            val y = (lat2 - lat1) * toRadians
+            return sqrt(x * x + y * y) * EARTH_RADIUS_METRES <= NEARBY_METRES
+        }
+
+        private const val EARTH_RADIUS_METRES = 6_371_000.0
     }
 }

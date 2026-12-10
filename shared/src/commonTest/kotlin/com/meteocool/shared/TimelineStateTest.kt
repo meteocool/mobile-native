@@ -46,6 +46,57 @@ class TimelineStateTest {
     }
 
     @Test
+    fun `playing from the last frame wraps to the first and keeps going`() = runTest {
+        val timeline = TimelineState(backgroundScope)
+        timeline.setFrames(frames)
+        timeline.select(300)
+        runCurrent()
+        timeline.play()
+        runCurrent()
+        assertEquals(100L, timeline.selectedStep.value)
+        advanceTimeBy(TimelineState.FRAME_MS + 1)
+        assertEquals(200L, timeline.selectedStep.value)
+        advanceTimeBy(TimelineState.FRAME_MS + 1)
+        assertEquals(300L, timeline.selectedStep.value)
+        advanceTimeBy(TimelineState.LAST_FRAME_MS + 1)
+        assertEquals(100L, timeline.selectedStep.value)
+        assertTrue(timeline.playing.value)
+    }
+
+    @Test
+    fun `a wrap lands on the first frame playback runs from, not on older ones`() = runTest {
+        val timeline = TimelineState(backgroundScope)
+        timeline.setFrames(RadarFrames(listOf(frame(100), frame(200), frame(300), frame(400, forecast = true))))
+        timeline.setPlayFrom(300)
+        timeline.select(400)
+        runCurrent()
+        val loads = mutableListOf<Long>()
+        timeline.setLoader { loads += it.step }
+        timeline.play()
+        runCurrent()
+        assertEquals(300L, timeline.selectedStep.value)
+        advanceTimeBy(TimelineState.FRAME_MS + 1)
+        assertEquals(400L, timeline.selectedStep.value)
+        advanceTimeBy(TimelineState.LAST_FRAME_MS + 1)
+        assertEquals(300L, timeline.selectedStep.value)
+        // The frame prefetched while the last one holds is the one the wrap goes to.
+        assertEquals(listOf(400L, 300L, 400L), loads)
+    }
+
+    @Test
+    fun `the next index wraps to the play start and skips frames before it`() {
+        val list = listOf(frame(100), frame(200), frame(300), frame(400))
+        assertEquals(0, TimelineState.nextIndex(list, 400, null))
+        assertEquals(2, TimelineState.nextIndex(list, 400, 300))
+        assertEquals(2, TimelineState.nextIndex(list, 100, 300))
+        assertEquals(3, TimelineState.nextIndex(list, 300, 300))
+        assertEquals(1, TimelineState.nextIndex(list, 100, null))
+        // An unknown current frame, or a start past every frame, plays from the beginning.
+        assertEquals(2, TimelineState.nextIndex(list, null, 250))
+        assertEquals(0, TimelineState.nextIndex(list, 400, 500))
+    }
+
+    @Test
     fun `selecting a step stops playback`() = runTest {
         val timeline = TimelineState(backgroundScope)
         timeline.setFrames(frames)
