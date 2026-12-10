@@ -30,7 +30,8 @@ object RadarLayerPlan {
 
     /**
      * [held] is the frame drawn before [shown], kept visible under it until [shown]'s tiles
-     * have arrived, so a step never shows a blank map in between.
+     * have arrived, so a step never shows a blank map in between. It counts only while a
+     * frame is shown: without one (an archive loading, or none to show) the map is empty.
      */
     fun layers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String, held: RadarFrame? = null): List<TileLayer> {
         val byId = LinkedHashMap<String, TileLayer>()
@@ -40,7 +41,7 @@ object RadarLayerPlan {
         }
         loaded.forEach { frame ->
             val colours = RadarProducts.paletteFor(frame.encoding, palette)
-            val visible = frame.tileId == shown?.tileId || frame.tileId == held?.tileId
+            val visible = shown != null && (frame.tileId == shown.tileId || frame.tileId == held?.tileId)
             frame.networkTileIds.forEach { add(TileLayer(it, colours, TileUrls.RADAR_BUCKET, visible, frame.indexes[it])) }
             add(TileLayer(frame.tileId, colours, frame.bucket, visible, frame.indexes[frame.tileId]))
         }

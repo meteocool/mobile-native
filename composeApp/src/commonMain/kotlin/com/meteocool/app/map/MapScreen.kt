@@ -207,7 +207,11 @@ fun MapScreen(
     // The frame drawn last, kept visible under the shown one until that one's tiles are in.
     var held by remember { mutableStateOf<RadarFrame?>(null) }
     LaunchedEffect(shown?.tileId) {
-        val frame = shown ?: return@LaunchedEffect
+        val frame = shown ?: run {
+            // Nothing to show (an archive loading, or empty): the last frame must not linger.
+            held = null
+            return@LaunchedEffect
+        }
         loaded.removeAll { it.tileId == frame.tileId }
         loaded.add(frame)
         // The held frame stays loaded: dropping its layers would blank the map it covers.
