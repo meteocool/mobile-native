@@ -15,6 +15,7 @@ import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarProducts
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.Layer
@@ -26,29 +27,73 @@ import org.maplibre.compose.sources.rememberVectorTileSource
 import org.maplibre.compose.style.TransitionOptions
 import kotlin.time.Duration.Companion.milliseconds
 
-/** The colour table radar tiles are painted with; the app has no setting for it yet. */
-const val RADAR_PALETTE = "classic"
-
 /**
  * One raster layer per frame in [loaded], only [shown] visible. Frames that were
  * shown recently stay loaded (hidden), so stepping back and forth through the
  * timeline does not fetch their tiles again.
+ *
+ * A frame's other national networks (hx) are drawn under it. Reflectivity is
+ * coloured with the reader's [palette]; column products keep their fixed scale
+ * ([RadarProducts.paletteFor]).
  */
 @Composable
-fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String = RADAR_PALETTE) {
+fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String) {
     loaded.forEach { frame ->
-        key(frame.tileId, palette) {
-            val source = rememberRasterTileSource(listOf(TileUrls.radar(frame.tileId, palette, frame.bucket)), tileSize = 512) {
-                scheme = TileScheme.Tms
-                minZoom = 3
-                maxZoom = 9
-            }
-            Layer(id = "radar-$palette-${frame.tileId}", type = "raster", source = source) {
-                paint("raster-opacity", js(if (frame.tileId == shown?.tileId) 0.9 else 0.0))
-                paint("raster-fade-duration", js(0))
-                paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
-            }
+        val colours = RadarProducts.paletteFor(frame.encoding, palette)
+        val visible = frame.tileId == shown?.tileId
+        frame.networkTileIds.forEach { network -> RadarTiles(network, colours, TileUrls.RADAR_BUCKET, visible) }
+        RadarTiles(frame.tileId, colours, frame.bucket, visible)
+    }
+}
+
+@Composable
+private fun RadarTiles(tileId: String, palette: String, bucket: String, visible: Boolean) {
+    key(tileId, palette) {
+        val source = rememberRasterTileSource(listOf(TileUrls.radar(tileId, palette, bucket)), tileSize = 512) {
+            scheme = TileScheme.Tms
+            minZoom = 3
+            maxZoom = 9
         }
+        // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
+        Layer(id = "radar-$palette-$tileId", type = "raster", source = source) {
+            paint("raster-opacity", js(if (visible) 0.9 else 0.0))
+            paint("raster-fade-duration", js(0))
+            paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
+        }
+    }
+}
+
+/**
+ * Weather stations with the chosen value as a label (see
+ * [com.meteocool.shared.stations.StationObservations]); for wind an arrow
+ * turned with the wind above the label.
+ */
+@Composable
+fun StationLayer(geoJson: String) {
+    // No key on the data: the source keeps its id and MapLibre swaps the data in, instead of the layers being rebuilt.
+    val source = rememberGeoJsonSource(GeoJsonData.JsonString(geoJson))
+    Layer(id = "station-arrows", type = "symbol", source = source) {
+        root("filter", js(listOf("has", "rotation")))
+        layout("text-field", js("\u2193"))
+        layout("text-font", js(listOf(MapStyle.FONT_BOLD)))
+        layout("text-size", js(18))
+        layout("text-rotate", js(listOf("to-number", listOf("get", "rotation"))))
+        layout("text-rotation-alignment", js("map"))
+        layout("text-offset", js(listOf(0, -0.7)))
+        layout("text-allow-overlap", js(true))
+        paint("text-color", js("#1b1e23"))
+        paint("text-halo-color", js("#ffffff"))
+        paint("text-halo-width", js(1.5))
+    }
+    Layer(id = "station-labels", type = "symbol", source = source) {
+        layout("text-field", js(listOf("get", "label")))
+        layout("text-font", js(listOf(MapStyle.FONT_BOLD)))
+        layout("text-size", js(12))
+        layout("text-offset", js(listOf("case", listOf("has", "rotation"), listOf("literal", listOf(0, 0.8)), listOf("literal", listOf(0, 0)))))
+        layout("text-padding", js(4))
+        paint("text-color", js("#1b1e23"))
+        paint("text-halo-color", js(listOf("get", "colour")))
+        paint("text-halo-width", js(2.5))
     }
 }
 

@@ -7,10 +7,15 @@ import com.meteocool.shared.api.TileUrls
  * tiles (map.meteocool.com, Protomaps schema), drawn like core's light and dark
  * base maps (core's `src/map/basemap`), muted so the radar reads on top.
  *
+ * [BaseMap.OSM] and [BaseMap.CYCLOSM] draw the same tiles in core's OpenStreetMap
+ * and CyclOSM colours (core's `layers/base.ts`), with land use, every road
+ * class and buildings; they are light only, as on the web.
+ *
  * Glyphs are bundled as Compose resources (Noto Sans, OFL) and served by [MapResources], so the map asks no
  * third party for fonts and labels draw offline from the first frame on. Only
- * the ranges for Latin, Greek and Cyrillic and general punctuation are
- * bundled; other scripts draw no labels.
+ * the ranges for Latin, Greek and Cyrillic, general punctuation and the arrows
+ * the station layer draws wind with (512-767 for the degree sign's neighbours,
+ * 8448-8703) are bundled; other scripts draw no labels.
  *
  * The radar goes in under [FIRST_LABEL], so place names stay readable over it.
  */
@@ -54,12 +59,73 @@ object MapStyle {
         ink = "#eef1f5", halo = "rgba(0,0,0,0.75)",
     )
 
-    /** The style as JSON, light or [dark], with place names in [language] where the tiles have them. */
-    fun json(dark: Boolean, language: String): String {
-        val p = if (dark) DARK else LIGHT
+    /** A detailed theme: colours by Protomaps `kind`, after core's `osmTheme` and `cyclosmTheme`. */
+    private data class Detailed(
+        val earth: String,
+        val water: String,
+        val waterway: String,
+        val landcover: Map<String, String>,
+        val landuse: Map<String, String>,
+        val building: String,
+        /** Road kind to colour and base width, drawn in this order. */
+        val roads: List<Triple<String, String, Double>>,
+        val country: String,
+        val region: String,
+    )
+
+    private val OSM = Detailed(
+        earth = "#f2efe9", water = "#aad3df", waterway = "#aad3df",
+        landcover = mapOf(
+            "forest" to "#c8e0b4", "grassland" to "#ddedc4", "farmland" to "#eef0d5", "scrub" to "#d6e6bf",
+            "barren" to "#eae6dd", "glacier" to "#f1f6f8", "urban_area" to "#eae6e1",
+        ),
+        landuse = mapOf(
+            "residential" to "#e4e0da", "commercial" to "#efe3e0", "industrial" to "#e6e0e6",
+            "recreation_ground" to "#dffce2", "nature_reserve" to "#d5eac3", "national_park" to "#d5eac3",
+            "military" to "#f0e4e0", "wetland" to "#d6e6e0", "sand" to "#f3ecd3", "forest" to "#c8e0b4",
+            "wood" to "#c8e0b4", "farmland" to "#eef0d5", "meadow" to "#ddedc4",
+        ),
+        building = "#d9d0c9",
+        roads = listOf(
+            Triple("ferry", "#79a3d0", 0.6), Triple("rail", "#b0b0b0", 0.6), Triple("path", "#d4b39a", 0.5),
+            Triple("minor_road", "#ffffff", 0.9), Triple("major_road", "#f7fabf", 1.3), Triple("highway", "#e892a2", 1.8),
+        ),
+        country = "#9a70a8", region = "#b89ec2",
+    )
+
+    private val CYCLOSM = Detailed(
+        earth = "#f5f4ee", water = "#b9dced", waterway = "#9fcbe0",
+        landcover = mapOf(
+            "forest" to "#a9cf9a", "grassland" to "#d9e8bd", "farmland" to "#f0eedb", "scrub" to "#cadfae",
+            "barren" to "#ece7da", "glacier" to "#eef5f8",
+        ),
+        landuse = mapOf(
+            "forest" to "#a9cf9a", "wood" to "#a9cf9a", "nature_reserve" to "#bcdda8", "national_park" to "#bcdda8",
+            "recreation_ground" to "#cdecc6", "meadow" to "#d9e8bd", "farmland" to "#f0eedb", "wetland" to "#c8ded6",
+            "residential" to "#eae7e0",
+        ),
+        building = "#e0dbd2",
+        roads = listOf(
+            Triple("ferry", "#6f9fc4", 0.6), Triple("rail", "#a8a8a8", 0.6), Triple("minor_road", "#ffffff", 0.9),
+            Triple("major_road", "#e8e2d8", 1.0), Triple("highway", "#ded6cc", 1.2), Triple("path", "#8a6b4f", 0.9),
+        ),
+        country = "#8f8a80", region = "#b0aaa0",
+    )
+
+    /**
+     * The style as JSON: [baseMap] in light or [dark] (meteocool's own only),
+     * with place names in [language] where the tiles have them.
+     */
+    fun json(dark: Boolean, language: String, baseMap: BaseMap = BaseMap.METEOCOOL): String {
+        val detailed = when (baseMap) {
+            BaseMap.METEOCOOL -> null
+            BaseMap.OSM -> OSM
+            BaseMap.CYCLOSM -> CYCLOSM
+        }
+        val p = if (dark && detailed == null) DARK else LIGHT
         val style = mapOf(
             "version" to 8,
-            "name" to if (dark) "meteocool dark" else "meteocool light",
+            "name" to "meteocool ${baseMap.name.lowercase()}${if (p === DARK) " dark" else ""}",
             "glyphs" to GLYPHS,
             "sources" to mapOf(
                 BASEMAP_SOURCE to mapOf(
@@ -70,7 +136,7 @@ object MapStyle {
                     "attribution" to ATTRIBUTION,
                 ),
             ),
-            "layers" to baseLayers(p) + labelLayers(p, language),
+            "layers" to (detailed?.let(::detailedLayers) ?: baseLayers(p)) + labelLayers(p, language),
         )
         return js(style).toString()
     }
@@ -96,6 +162,39 @@ object MapStyle {
             "paint" to mapOf("line-color" to p.boundary, "line-width" to 1.2, "line-dasharray" to listOf(6, 4)),
         ),
     )
+
+    private fun detailedLayers(t: Detailed): List<Map<String, Any>> {
+        fun byKind(kinds: Map<String, String>): List<Any> =
+            listOf("match", listOf("get", "kind")) + kinds.flatMap { listOf(it.key, it.value) } + "rgba(0,0,0,0)"
+        fun boundary(id: String, kinds: List<String>, colour: String, width: Double) = mapOf(
+            "id" to id, "type" to "line", "source" to BASEMAP_SOURCE, "source-layer" to "boundaries",
+            "filter" to listOf("in", listOf("get", "kind"), listOf("literal", kinds)),
+            "paint" to mapOf("line-color" to colour, "line-width" to width, "line-dasharray" to listOf(6, 4)),
+        )
+        return listOf(
+            mapOf("id" to "background", "type" to "background", "paint" to mapOf("background-color" to t.earth)),
+            fill("earth", "earth", t.earth),
+            mapOf(
+                "id" to "landcover", "type" to "fill", "source" to BASEMAP_SOURCE, "source-layer" to "landcover",
+                "paint" to mapOf("fill-color" to byKind(t.landcover)),
+            ),
+            mapOf(
+                "id" to "landuse", "type" to "fill", "source" to BASEMAP_SOURCE, "source-layer" to "landuse",
+                "filter" to listOf("in", listOf("get", "kind"), listOf("literal", t.landuse.keys.toList())),
+                "paint" to mapOf("fill-color" to byKind(t.landuse)),
+            ),
+            fill("water", "water", t.water, listOf("==", listOf("geometry-type"), "Polygon")),
+            mapOf(
+                "id" to "waterway", "type" to "line", "source" to BASEMAP_SOURCE, "source-layer" to "water",
+                "filter" to listOf("==", listOf("geometry-type"), "LineString"),
+                "paint" to mapOf("line-color" to t.waterway, "line-width" to widthByZoom(0.8)),
+            ),
+            fill("buildings", "buildings", t.building).plus("minzoom" to 13),
+        ) + t.roads.map { (kind, colour, width) -> road("road-$kind", kind, colour, width) } + listOf(
+            boundary("boundary-region", listOf("region"), t.region, 0.8),
+            boundary("boundary", listOf("country", "unrecognized_country"), t.country, 1.2),
+        )
+    }
 
     /**
      * Place names, from big to small. A small place shows only from its zoom on,

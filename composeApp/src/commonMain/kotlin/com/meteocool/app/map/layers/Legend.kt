@@ -1,0 +1,122 @@
+package com.meteocool.app.map.layers
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.map_legend_drizzle
+import com.meteocool.app.resources.map_legend_hail
+import com.meteocool.app.resources.map_legend_heavy_rain
+import com.meteocool.app.resources.map_legend_lightning
+import com.meteocool.app.resources.map_legend_mesocyclone
+import com.meteocool.app.resources.map_legend_rain
+import com.meteocool.app.resources.map_legend_storm
+import com.meteocool.app.resources.map_legend_storm_hail
+import com.meteocool.shared.radar.ColumnScale
+import com.meteocool.shared.radar.ColumnScales
+import com.meteocool.shared.radar.RadarLut
+import com.meteocool.shared.radar.RadarProductInfo
+import com.meteocool.shared.radar.RadarProducts
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The colour scale of [product] and the pictograms of the map's overlays. */
+@Composable
+fun Legend(product: RadarProductInfo, palette: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val scale = ColumnScales.of(product.kind)
+        if (scale == null) ReflectivityScale(palette) else ColumnScaleBar(scale)
+        Pictogram(Res.string.map_legend_storm) { StormDot(Color(0xFF2F9E44), hail = false) }
+        Pictogram(Res.string.map_legend_storm_hail) { StormDot(Color(0xFFF0B429), hail = true) }
+        Pictogram(Res.string.map_legend_mesocyclone) { Ring() }
+        Pictogram(Res.string.map_legend_lightning) {
+            Row {
+                listOf(0xFFFFFFFF, 0xFFFF922B, 0xFF862E9C).forEach {
+                    Text("+", color = Color(it), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.width(8.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Reflectivity from 5 to 70 dBZ in the radar palette, named as on Android. */
+@Composable
+private fun ReflectivityScale(palette: String) {
+    val table = RadarLut.forPalette(RadarProducts.palette(RadarProducts.DEFAULT, palette))
+    val from = RadarLut.byteOf(5.0)
+    val to = RadarLut.byteOf(70.0)
+    Column {
+        Bar((from..to).map { table[it] })
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(Res.string.map_legend_drizzle, Res.string.map_legend_rain, Res.string.map_legend_heavy_rain, Res.string.map_legend_hail)
+                .forEach { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
+        }
+    }
+}
+
+/** A column product's fixed scale with its ticks, "0 km" ... "16 km". */
+@Composable
+private fun ColumnScaleBar(scale: ColumnScale) {
+    val first = scale.stops.first().value
+    val last = scale.stops.last().value
+    Column {
+        Bar((0..100).map { scale.colourOf(first + (last - first) * it / 100.0) })
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            scale.ticks.forEach { tick ->
+                val n = if (tick % 1.0 == 0.0) tick.toLong().toString() else tick.toString()
+                Text("$n ${scale.unit}", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bar(colours: List<Int>) {
+    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        val w = size.width / colours.size
+        colours.forEachIndexed { i, argb ->
+            drawRect(Color(argb), topLeft = Offset(i * w, 0f), size = Size(w + 1f, size.height))
+        }
+    }
+}
+
+@Composable
+private fun Pictogram(label: StringResource, symbol: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { symbol() }
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+@Composable
+private fun StormDot(colour: Color, hail: Boolean) {
+    Canvas(Modifier.size(20.dp)) {
+        drawCircle(colour)
+        drawCircle(if (hail) Color(0xFFE03131) else Color.White, style = Stroke(width = if (hail) 3.dp.toPx() else 1.5.dp.toPx()))
+    }
+}
+
+@Composable
+private fun Ring() {
+    Canvas(Modifier.size(22.dp)) { drawCircle(Color(0xFFE03131), style = Stroke(width = 2.5.dp.toPx())) }
+}
+

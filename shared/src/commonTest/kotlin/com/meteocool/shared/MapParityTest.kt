@@ -96,7 +96,7 @@ class RadarFramesByProductTest {
     """.trimIndent()
 
     @Test
-    fun `hx is DWD's observations with every network's composite at the same step, then the nowcast`() {
+    fun `hx is DWD's observations with every network's composite at the same step and then the nowcast`() {
         val frames = RadarFrames.parse(json, "hx").frames
         assertEquals(listOf("dwd-1000", "dwd-1300", "wn-1600"), frames.map { it.tileId })
         assertEquals(listOf("ch-1000"), frames[0].networkTileIds)
@@ -206,7 +206,7 @@ class MapLinkTest {
     }
 
     @Test
-    fun `a link carries the view, product, overlays and when it was shared`() {
+    fun `a link carries the view and product and overlays and when it was shared`() {
         val url = MapLink.url(
             view = MapLink.View(51.0, 10.4, 5.0),
             product = "hx",
