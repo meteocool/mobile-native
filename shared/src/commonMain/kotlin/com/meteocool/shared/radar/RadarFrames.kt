@@ -1,5 +1,6 @@
 package com.meteocool.shared.radar
 
+import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.asObjectOrNull
 import com.meteocool.shared.long
 import com.meteocool.shared.obj
@@ -15,7 +16,10 @@ data class RadarFrame(
     /** When the radars measured it, unix seconds; a nowcast's is the observation it started from. */
     val upstreamTime: Long,
     val forecast: Boolean,
-)
+) {
+    /** Where the frame's tiles are: the nowcast has its own bucket, as in core's `ss.urlOf`. */
+    val bucket: String get() = if (forecast) TileUrls.NOWCAST_BUCKET else TileUrls.RADAR_BUCKET
+}
 
 /**
  * The frames of `/v3/radar/timeseries?products=merged`, oldest first.
@@ -37,6 +41,19 @@ data class RadarFrames(val frames: List<RadarFrame>) {
      * before it, else the first. Null only with no frames at all.
      */
     fun at(step: Long): RadarFrame? = frames.lastOrNull { it.step <= step } ?: frames.firstOrNull()
+
+    /**
+     * The step of the frame nearest [time], clamped to the frames' range, so a
+     * touch on the forecast chart always lands on a frame the map can draw.
+     * The earlier one wins a tie. Null with no frames.
+     */
+    fun snap(time: Long): Long? = frames.minByOrNull { kotlin.math.abs(it.step - time) }?.step
+
+    /** Whether [time] lies within the frames, so the map can draw it. */
+    fun covers(time: Long): Boolean {
+        val first = frames.firstOrNull()?.step ?: return false
+        return time in first..frames.last().step
+    }
 
     companion object {
         val EMPTY = RadarFrames(emptyList())

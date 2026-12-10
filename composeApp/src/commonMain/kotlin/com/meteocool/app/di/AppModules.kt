@@ -1,6 +1,7 @@
 package com.meteocool.app.di
 
 import com.meteocool.app.map.mapModule
+import com.meteocool.app.map.sheet.sheetModule
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.StoredAppSettings
@@ -27,6 +28,7 @@ val coreModule = module {
 val appModules: List<Module> = listOf(
     coreModule,
     mapModule,
+    sheetModule,
 )
 
 /**

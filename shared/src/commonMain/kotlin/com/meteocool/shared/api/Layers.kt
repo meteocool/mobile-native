@@ -44,6 +44,12 @@ data class MotionLayer(val tileId: String, val validAt: Long) {
 object TileUrls {
     const val ASSETS = "https://assets.meteocool.com/meteoradar"
 
+    /** The asset bucket of observed radar frames. */
+    const val RADAR_BUCKET = "meteoradar"
+
+    /** The asset bucket of nowcast frames, which are not in [RADAR_BUCKET]. */
+    const val NOWCAST_BUCKET = "meteonowcast"
+
     /** Base map vector tiles, Protomaps schema, up to zoom 15. */
     const val BASEMAP = "https://map.meteocool.com/20260104/{z}/{x}/{y}.mvt"
 
@@ -54,8 +60,12 @@ object TileUrls {
      */
     const val PALETTE_PARAM = "mc_palette"
 
-    /** A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3 to 9. */
-    fun radar(tileId: String, palette: String): String = "$ASSETS/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
+    /**
+     * A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3
+     * to 9. [bucket] is the frame's [com.meteocool.shared.radar.RadarFrame.bucket].
+     */
+    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET): String =
+        "https://assets.meteocool.com/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
 
     fun lightning(tileId: String): String = "$ASSETS/$tileId/{z}/{x}/{y}.pbf"
 

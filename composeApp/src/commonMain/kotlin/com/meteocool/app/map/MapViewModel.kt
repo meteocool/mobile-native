@@ -5,20 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.api.MotionLayer
-import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.timeline.TimelineState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -59,10 +55,8 @@ class MapViewModel(
         private set
     var mesocyclones by mutableStateOf(OverlayGeoJson.EMPTY)
         private set
-    var forecast by mutableStateOf<RainForecast?>(null)
-        private set
 
-    /** Wall clock in seconds, ticking every 30 s, for ages and the nowcast. */
+    /** Wall clock in seconds, ticking every 30 s, for ages. */
     var now by mutableStateOf(nowSeconds())
         private set
 
@@ -77,14 +71,6 @@ class MapViewModel(
             every(3.minutes) { api.mesocyclones()?.let { mesocyclones = it } }
             every(5.minutes) { api.motion()?.let { motion = it } }
             every(30.seconds) { now = nowSeconds() }
-            launch {
-                location.location.filterNotNull().collectLatest { at ->
-                    while (true) {
-                        refreshForecast(at)
-                        delay(1.minutes)
-                    }
-                }
-            }
         }
     }
 
@@ -104,10 +90,6 @@ class MapViewModel(
         } else {
             status = lastRadarAt?.let { MapStatus.Offline(it) } ?: MapStatus.Error
         }
-    }
-
-    private suspend fun refreshForecast(at: LatLon) {
-        api.forecast(at.lat, at.lon)?.let { forecast = it }
     }
 
     private fun CoroutineScope.every(period: Duration, block: suspend () -> Unit) = launch {

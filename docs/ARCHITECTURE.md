@@ -29,7 +29,7 @@ shared ones:
 | `ui.shell` | `AppShell`: the `Tab` enum, bottom navigation, which screen each tab shows. |
 | `core.location` | `LocationProvider` (permission and position as `StateFlow`s) and `rememberLocationPermissionRequest`; actuals per platform. |
 | `map` | `MapScreen`, `MapViewModel` (polling, loading/error/offline status), `MapLayers`, `MapStyle`, `MapResources`, `MapSettings`, `MapModule`. |
-| `map.sheet` | `ForecastSheet`: forecast headline, timeline player, overlay chips. |
+| `map.sheet` | `ForecastSheet`, collapsible: nowcast headline, rain chart that scrubs the timeline, play and live pill, legend, overlay chips. `ForecastSheetViewModel` fetches the forecast for the device's place. |
 | `alerts` | `AlertsScreen`, `AlertsTabIcon` (the tab's icon, so alerts can badge it). |
 | `settings` | `SettingsScreen`. |
 

@@ -38,7 +38,7 @@ const val RADAR_PALETTE = "classic"
 fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?) {
     loaded.forEach { frame ->
         key(frame.tileId) {
-            val source = rememberRasterTileSource(listOf(TileUrls.radar(frame.tileId, RADAR_PALETTE)), tileSize = 512) {
+            val source = rememberRasterTileSource(listOf(TileUrls.radar(frame.tileId, RADAR_PALETTE, frame.bucket)), tileSize = 512) {
                 scheme = TileScheme.Tms
                 minZoom = 3
                 maxZoom = 9
