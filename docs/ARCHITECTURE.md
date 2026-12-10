@@ -31,10 +31,29 @@ shared ones:
 | `map` | `MapScreen`, `MapViewModel` (polling, loading/error/offline status), `MapLayers`, `MapStyle`, `MapResources`, `MapSettings`, `MapModule`. |
 | `map.sheet` | `ForecastSheet`, collapsible: nowcast headline, rain chart that scrubs the timeline, play and live pill, legend, overlay chips. `ForecastSheetViewModel` fetches the forecast for the device's place. |
 | `alerts` | `AlertsScreen`, `AlertsTabIcon` (the tab's icon, so alerts can badge it). |
-| `settings` | `SettingsScreen`. |
+| `settings` | `SettingsScreen` (theme, units, map options, alerts link, data sources, licences, about), `Credits`, `AppVersion`. |
+| `widget` | `WidgetLocationSync`: hands the app's position to the home-screen widgets. |
 
 `shared` (`com.meteocool.shared`): `api`, `radar`, `forecast`, `overlays`,
-`settings`, `timeline`.
+`settings`, `timeline`, `units` (`RainRate`), `widget` (`NowcastLoader`,
+`WidgetNowcast`, `WidgetSettings`; `WidgetBridge` for Swift in `iosMain`).
+`SharedServices` builds the HTTP client, API and settings without Koin, for
+the widgets, which run without the app.
+
+## Home-screen widgets
+
+Both widgets show the same nowcast, computed in `shared/widget`:
+
+- Android: `androidApp/.../widget`, a Glance `NowcastWidget` with its receiver in
+  the manifest. It refreshes every 30 minutes, on its refresh button and when
+  the app goes to the background.
+- iOS: the `MeteocoolWidget` WidgetKit extension in `iosApp/MeteocoolWidget`,
+  linking the `MeteocoolShared` framework from `:shared`. The app reloads its
+  timelines when it goes to the background.
+
+The position comes from the system when the widget may ask for it, else from
+the last fix the app saved (`WidgetSettings`). On iOS the app and the extension
+share it through the App Group `group.com.meteocool.mobile`.
 
 ## Dependency injection
 

@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /** The redesigned Android app's tab theme (`styles_tabs.xml` in meteocool/android): blue accent. */
@@ -58,7 +60,17 @@ private val Dark = darkColorScheme(
     onErrorContainer = Color(0xFFFFDAD6),
 )
 
+/** Whether [MeteocoolTheme] is dark: the user's choice, else the system's. The map style follows it. */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
-fun MeteocoolTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+fun MeteocoolTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    followSystem: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    SystemBarsAppearance(dark, followSystem)
+    CompositionLocalProvider(LocalDarkTheme provides dark) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    }
 }

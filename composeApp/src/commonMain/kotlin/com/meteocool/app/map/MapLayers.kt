@@ -35,15 +35,15 @@ const val RADAR_PALETTE = "classic"
  * timeline does not fetch their tiles again.
  */
 @Composable
-fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?) {
+fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String = RADAR_PALETTE) {
     loaded.forEach { frame ->
-        key(frame.tileId) {
-            val source = rememberRasterTileSource(listOf(TileUrls.radar(frame.tileId, RADAR_PALETTE, frame.bucket)), tileSize = 512) {
+        key(frame.tileId, palette) {
+            val source = rememberRasterTileSource(listOf(TileUrls.radar(frame.tileId, palette, frame.bucket)), tileSize = 512) {
                 scheme = TileScheme.Tms
                 minZoom = 3
                 maxZoom = 9
             }
-            Layer(id = "radar-${frame.tileId}", type = "raster", source = source) {
+            Layer(id = "radar-$palette-${frame.tileId}", type = "raster", source = source) {
                 paint("raster-opacity", js(if (frame.tileId == shown?.tileId) 0.9 else 0.0))
                 paint("raster-fade-duration", js(0))
                 paintTransition("raster-opacity", TransitionOptions(duration = 200.milliseconds))
