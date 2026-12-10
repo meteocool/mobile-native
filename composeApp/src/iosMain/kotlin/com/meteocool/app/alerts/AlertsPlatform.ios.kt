@@ -2,6 +2,7 @@ package com.meteocool.app.alerts
 
 import androidx.compose.runtime.Composable
 import com.meteocool.app.core.location.LatLon
+import com.meteocool.app.links.AppLinks
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_background_option_ios
 import com.meteocool.shared.alerts.PushSource
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.StringResource
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.CoreLocation.CLLocationManager
@@ -44,11 +46,13 @@ import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationDefaultActionIdentifier
 import platform.UserNotifications.UNNotificationPresentationOptionBanner
 import platform.UserNotifications.UNNotificationPresentationOptionList
 import platform.UserNotifications.UNNotificationPresentationOptionSound
 import platform.UserNotifications.UNNotificationPresentationOptions
 import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationResponse
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
@@ -176,7 +180,7 @@ class IosAlertsPlatform : AlertsPlatform {
 
     private fun readBackground() = location.authorizationStatus == kCLAuthorizationStatusAuthorizedAlways
 
-    /** Shows alerts as banners while the app is open, too. */
+    /** Shows alerts as banners while the app is open, too, and opens the map when one is tapped. */
     private class ForegroundBanners : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(
             center: UNUserNotificationCenter,
@@ -184,6 +188,23 @@ class IosAlertsPlatform : AlertsPlatform {
             withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
         ) {
             withCompletionHandler(UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound)
+        }
+
+        override fun userNotificationCenter(
+            center: UNUserNotificationCenter,
+            didReceiveNotificationResponse: UNNotificationResponse,
+            withCompletionHandler: () -> Unit,
+        ) {
+            if (didReceiveNotificationResponse.actionIdentifier == UNNotificationDefaultActionIdentifier) {
+                val info = didReceiveNotificationResponse.notification.request.content.userInfo
+                val tap = AppLinks.AlertTap(
+                    received = (info[AlertPayload.RECEIVED] as? Number)?.toLong(),
+                    latitude = (info[AlertPayload.LATITUDE] as? Number)?.toDouble(),
+                    longitude = (info[AlertPayload.LONGITUDE] as? Number)?.toDouble(),
+                )
+                dispatch_async(dispatch_get_main_queue()) { KoinPlatform.getKoin().get<AppLinks>().openFromNotification(tap) }
+            }
+            withCompletionHandler()
         }
     }
 

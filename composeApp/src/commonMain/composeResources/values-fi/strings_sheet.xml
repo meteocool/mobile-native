@@ -43,4 +43,7 @@
     <string name="sheet_reflectivity_note">Kaavio näyttää sateen heijastavuuden (dBZ), ei kartan tuotetta</string>
     <string name="sheet_archive_title">Tutka-arkisto</string>
     <string name="sheet_archive_span">%1$s – %2$s</string>
+    <string name="sheet_alert_me">Alert me here</string>
+    <string name="sheet_share">Share</string>
+    <string name="sheet_archive">Earlier days</string>
 </resources>

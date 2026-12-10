@@ -55,13 +55,17 @@ import androidx.lifecycle.compose.currentStateAsState
 import org.jetbrains.compose.resources.getString
 import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.interaction.ClickResult
+import com.meteocool.app.links.AppLinks
 import com.meteocool.app.map.sheet.ForecastSheet
+import com.meteocool.app.map.sheet.SheetSettings
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.map_archive_unavailable
 import com.meteocool.app.resources.map_error
+import com.meteocool.app.resources.map_link_unavailable
 import com.meteocool.app.resources.map_loading
 import com.meteocool.app.resources.map_offline
 import com.meteocool.app.resources.map_retry
+import com.meteocool.app.ui.shell.SystemBack
 import com.meteocool.app.ui.theme.LocalDarkTheme
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.share.MapLink
@@ -79,6 +83,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.map.CameraConstraints
+import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createMapRuntime
@@ -97,7 +102,16 @@ private const val LIGHTNING_MAP_RADAR_OPACITY = 0.3
 
 @OptIn(FlowPreview::class)
 @Composable
-fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel: MapViewModel = koinViewModel()) {
+fun MapScreen(
+    modifier: Modifier = Modifier,
+    /** Whether the map is the tab on show: polling and location run, and Back is the map's. */
+    visible: Boolean = true,
+    /** Grows each time the map tab is reselected: the map goes back to the reader's place. */
+    recentre: Int = 0,
+    /** The sheet's "Alert me here": alerts are turned on, and their settings shown. */
+    onAlertMe: () -> Unit = {},
+    viewModel: MapViewModel = koinViewModel(),
+) {
     val dark = LocalDarkTheme.current
     val client = koinInject<HttpClient>()
     val timeline = viewModel.timeline
@@ -185,7 +199,7 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
         if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }
 
-    // Remember where the map rests; go to the reader once, on the first fix.
+    // Remember where the map rests.
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.isCameraMoving to mapState.cameraPosition }
             .filter { (moving, _) -> !moving }
@@ -194,18 +208,21 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
     }
     suspend fun focus(zoomIn: Boolean) {
         val at = location ?: return
-        // The map drops camera moves made before its style is ready.
-        var tries = 0
-        while (mapState.style.loadState !is StyleLoadState.Ready && tries++ < 40) delay(250)
+        mapState.awaitStyle()
         val zoom = if (zoomIn) maxOf(mapState.cameraPosition.zoom, 10.0) else maxOf(mapState.cameraPosition.zoom, 8.0)
         mapState.animateCamera(CameraPosition(center = Position(at.lon, at.lat), zoom = zoom).toCameraUpdate())
     }
     // Go to the reader once, on the first fix, unless the setting says not to.
     var flown by rememberSaveable { mutableStateOf(false) }
+    // A link placed the map: the first fix must not take it away again.
+    var linked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(location != null) {
         if (location == null || flown) return@LaunchedEffect
         flown = true
-        if (zoomOnStart && locate != LocateState.OFF) focus(zoomIn = false)
+        if (!zoomOnStart || locate == LocateState.OFF) return@LaunchedEffect
+        // Both wait for the style; a link that arrived meanwhile wins.
+        mapState.awaitStyle()
+        if (!linked) focus(zoomIn = false)
     }
     // The permission came after a press of the locate button: finish what it asked for.
     LaunchedEffect(permitted) {
@@ -229,6 +246,40 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
         snapshotFlow { mapState.cameraMoveReason }
             .filter { it == CameraMoveReason.Gesture }
             .collect { locate = Locate.gesture(locate) }
+    }
+
+    // A link or a tapped notification: its place first, then its product, overlays and moment.
+    val links = koinInject<AppLinks>()
+    val pending by links.pending.collectAsState()
+    val linkUnavailable = stringResource(Res.string.map_link_unavailable)
+    LaunchedEffect(pending) {
+        val target = pending ?: return@LaunchedEffect
+        val lat = target.lat
+        val lon = target.lon
+        if (lat != null && lon != null) {
+            flown = true
+            linked = true
+            mapState.awaitStyle()
+            val zoom = target.zoom ?: maxOf(mapState.cameraPosition.zoom, 8.0)
+            mapState.animateCamera(CameraPosition(center = Position(lon, lat), zoom = zoom).toCameraUpdate())
+        }
+        // Consumed only once applied: a map torn down meanwhile (the activity recreated) leaves it for the next one.
+        val opened = viewModel.openLink(target)
+        links.consumed(target)
+        if (!opened) snackbar.showSnackbar(linkUnavailable)
+    }
+    // Reselecting the map tab goes back to the reader, as a press of the locate button that only shows and focuses.
+    // Without the permission it does nothing: only the locate button itself asks for it.
+    LaunchedEffect(recentre) {
+        if (recentre == 0 || !permitted) return@LaunchedEffect
+        if (locate == LocateState.OFF) locate = LocateState.ACTIVE
+        focus(zoomIn = false)
+    }
+
+    // Back: an expanded sheet collapses, then a past window goes back to live, then the app closes.
+    val sheetCollapsed by viewModel.settings.observe(SheetSettings.COLLAPSED).collectAsState()
+    SystemBack(enabled = visible && (!sheetCollapsed || archive != null)) {
+        if (!sheetCollapsed) viewModel.settings[SheetSettings.COLLAPSED] = true else viewModel.goLive()
     }
 
     Box(modifier.fillMaxSize()) {
@@ -266,14 +317,16 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
             ProductChip(product.id, onClick = { layersOpen = true })
             Attribution(Modifier.padding(top = 6.dp))
         }
+        // While a past window shows, the sheet's pill leads back to live; the archive button returns there.
+        val openArchive = viewModel.archiveCoverage?.takeIf { archive == null }?.let { { archiveOpen = true } }
+        val shareMap = {
+            val at = mapState.cameraPosition
+            share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
+        }
         MapButtons(
             onLayers = { layersOpen = true },
-            // While a past window shows, the sheet's pill leads back to live; the button returns there.
-            onArchive = viewModel.archiveCoverage?.takeIf { archive == null }?.let { { archiveOpen = true } },
-            onShare = {
-                val at = mapState.cameraPosition
-                share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
-            },
+            onArchive = openArchive,
+            onShare = shareMap,
             locate = locate,
             onLocate = {
                 val step = Locate.press(locate, permitted)
@@ -305,8 +358,12 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
         )
         StatusBanner(viewModel.status, viewModel.now, viewModel::retry, Modifier.align(Alignment.TopCenter))
         ForecastSheet(
+            locationOn = locate != LocateState.OFF,
             onRequestPermission = requestPermission,
             onGoLive = viewModel::goLive,
+            onShare = shareMap,
+            onArchive = openArchive,
+            onAlertMe = onAlertMe,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.Center))
@@ -324,6 +381,12 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
             )
         }
     }
+}
+
+/** The map drops camera moves made before its style is ready; waits up to ten seconds for it. */
+private suspend fun MapState.awaitStyle() {
+    var tries = 0
+    while (style.loadState !is StyleLoadState.Ready && tries++ < 40) delay(250)
 }
 
 @Composable

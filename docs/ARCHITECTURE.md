@@ -26,10 +26,13 @@ shared ones:
 | `App.kt` | Theme around the shell. |
 | `di` | `AppModules.kt`: the core Koin module and the list of feature modules; `initKoin`. Platform modules in `androidMain`/`iosMain` (`PlatformModule.*.kt`). |
 | `ui.theme` | `MeteocoolTheme`: the redesigned Android app's colours (blue accent `#2A6FC4`, dark `#A9C7FF`). |
-| `ui.shell` | `AppShell`: the `Tab` enum, bottom navigation, which screen each tab shows. |
+| `ui.shell` | `AppShell`: the `Tab` enum, bottom navigation, which screen each tab shows; first-start onboarding before the tabs. `SystemBack`: Android's Back key (no-op on iOS). |
+| `links` | `AppLinks`: the one way in from outside. A `meteocool://map?…` or shared `https://app.meteocool.com/?…` link, or a tapped alert notification (`AlertPayload` extras / userInfo), becomes a pending `MapTarget`; the shell shows the map, which applies it and only then marks it consumed, so a map torn down meanwhile leaves it for the next. Android hands intents over in `LinkIntents.kt`, iOS in `MainViewController`. |
+| `onboarding` | `OnboardingScreen`: welcome, location and alert permission pages, shown once (`OnboardingSettings.DONE`). |
+| `weather` | `RainStatus`: the Rain Status page under Settings › Weather Tools, `RainForecast.phase` at the reader's place, refreshed every minute and on demand. |
 | `core.location` | `LocationProvider` (permission and position as `StateFlow`s) and `rememberLocationPermissionRequest`; actuals per platform. |
 | `map` | `MapScreen`, `MapViewModel` (polling, loading/error/offline status), `MapLayers`, `MapStyle`, `MapResources`, `MapSettings`, `MapModule`. |
-| `map.sheet` | `ForecastSheet`, collapsible: nowcast headline, rain chart that scrubs the timeline, play and live pill, legend, overlay chips. `ForecastSheetViewModel` fetches the forecast for the device's place. |
+| `map.sheet` | `ForecastSheet`, collapsible: nowcast headline with the place name, rain chart that scrubs the timeline, play and live pill, legend, overlay chips, and the actions Share, Earlier days and, while alerts are off, Alert me here. `ForecastSheetViewModel` fetches the forecast for the device's place and names it through the device geocoder (`DeviceGeocoder`, `PlaceName` in shared: only for a real fix with the permission granted, never asking for it; a name that arrives after location was turned off is dropped). |
 | `alerts` | Rain alerts: `AlertsScreen` (history), `AlertsSettings` (switch, threshold, lead time, mute), `AlertsViewModel`, `AlertRepository` (history, seen mark, mute), `RainAlertMonitor` (the on-device check), `AlertKeys` (its settings keys), `AlertsTabIcon` (the badged tab icon). `AlertsPlatform` / `PushProvider` are the platform seams. |
 | `settings` | `SettingsScreen` (theme, units, map options, alerts link, data sources, licences, about), `Credits`, `AppVersion`. |
 | `widget` | `WidgetLocationSync`: hands the app's position to the home-screen widgets. |
@@ -137,9 +140,8 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
 - **Held back.** While muted, an alert is recorded in the history as held back
   and its spell counts as alerted. While notifications are blocked it is
   recorded as held back once per spell (`alerts.heldUntil`, extended while the
-  rain lasts) but the spell is not marked
-  as alerted, so it still alerts once notifications are allowed again; the
-  badge counts only delivered alerts. A mute ends on its own when its time is up.
+  rain lasts) but the spell is not marked as alerted, so it still alerts once
+  notifications are allowed again; the badge counts only delivered alerts. A mute ends on its own when its time is up.
 - **Outside radar coverage.** There the backend still sends the frames, but
   none carries a reflectivity (`RainForecast.outsideCoverage`). The monitor
   stores that per check (`alerts.outsideCoverage`); the Alerts tab and the

@@ -48,6 +48,7 @@
     <string name="map_archive_open_description">Show the radar of an earlier day</string>
     <string name="map_archive_pick_date">Radar archive: day</string>
     <string name="map_archive_pick_time">Radar archive: time</string>
+    <string name="map_link_unavailable">The radar no longer has the moment this link shows</string>
     <string name="map_archive_unavailable">The radar archive can\'t be reached right now</string>
     <string name="map_next">Next</string>
     <string name="map_show">Show</string>

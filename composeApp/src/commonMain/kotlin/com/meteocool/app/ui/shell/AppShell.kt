@@ -10,6 +10,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.meteocool.app.alerts.AlertsScreen
 import com.meteocool.app.alerts.AlertsTabIcon
+import com.meteocool.app.links.AppLinks
 import com.meteocool.app.map.MapScreen
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.ic_nav_map
@@ -30,6 +34,7 @@ import com.meteocool.app.settings.SettingsScreen
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 enum class Tab(val label: StringResource) {
     MAP(Res.string.tab_map),
@@ -44,6 +49,15 @@ enum class Tab(val label: StringResource) {
 @Composable
 fun AppShell() {
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
+    // Counts reselections of the map tab; the map recentres on each.
+    var recentre by remember { mutableStateOf(0) }
+    // Set by the sheet's "Alert me here": the Alerts tab opens on its settings, once.
+    var alertSettings by rememberSaveable { mutableStateOf(false) }
+    // A link or a tapped notification shows the map; the map applies it.
+    val pending by koinInject<AppLinks>().pending.collectAsState()
+    LaunchedEffect(pending) { if (pending != null) tab = Tab.MAP }
+    // Back from another tab goes to the map; sub-pages, composed later, handle it first.
+    SystemBack(enabled = tab != Tab.MAP) { tab = Tab.MAP }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -51,7 +65,10 @@ fun AppShell() {
                     val selected = entry == tab
                     NavigationBarItem(
                         selected = selected,
-                        onClick = { tab = entry },
+                        onClick = {
+                            if (selected && entry == Tab.MAP) recentre++
+                            tab = entry
+                        },
                         icon = { TabIcon(entry, selected) },
                         label = { Text(stringResource(entry.label)) },
                     )
@@ -60,12 +77,20 @@ fun AppShell() {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            MapScreen(Modifier.padding(bottom = padding.calculateBottomPadding()), visible = tab == Tab.MAP)
+            MapScreen(
+                Modifier.padding(bottom = padding.calculateBottomPadding()),
+                recentre = recentre,
+                visible = tab == Tab.MAP,
+                onAlertMe = {
+                    alertSettings = true
+                    tab = Tab.ALERTS
+                },
+            )
             if (tab != Tab.MAP) {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.padding(padding)) {
                         when (tab) {
-                            Tab.ALERTS -> AlertsScreen()
+                            Tab.ALERTS -> AlertsScreen(openSettings = alertSettings, onSettingsOpened = { alertSettings = false })
                             Tab.SETTINGS -> SettingsScreen()
                             Tab.MAP -> Unit
                         }

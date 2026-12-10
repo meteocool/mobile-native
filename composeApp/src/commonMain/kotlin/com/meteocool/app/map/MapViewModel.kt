@@ -14,10 +14,14 @@ import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.overlays.LightningStrikes
 import com.meteocool.shared.overlays.OverlayGeoJson
+import androidx.compose.runtime.snapshotFlow
 import com.meteocool.shared.radar.RadarArchive
+import com.meteocool.shared.radar.RadarFrames
 import com.meteocool.shared.radar.RadarProducts
 import com.meteocool.shared.settings.AppSettings
+import com.meteocool.shared.share.LinkTime
 import com.meteocool.shared.share.MapLink
+import com.meteocool.shared.share.MapTarget
 import com.meteocool.shared.stations.StationParameter
 import com.meteocool.shared.timeline.RadarProduct
 import com.meteocool.shared.timeline.TimelineState
@@ -28,6 +32,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -195,6 +201,39 @@ class MapViewModel(
         timeline.closeArchive()
     }
 
+    /**
+     * Shows what a link asks for: its product, overlays and moment (the camera is the
+     * screen's). Waits briefly for the live frames and the archive's coverage to place
+     * the moment; false when neither has it any more.
+     */
+    suspend fun openLink(target: MapTarget): Boolean {
+        target.product?.let { id -> RadarProducts.of(id).takeIf { it.id == id || it != RadarProducts.DEFAULT }?.let { selectProduct(it.id) } }
+        target.overlays.forEach { (overlay, on) ->
+            when (overlay) {
+                MapLink.Overlay.CELLS -> settings[MapSettings.STORMS] = on
+                MapLink.Overlay.LIGHTNING -> settings[MapSettings.LIGHTNING] = on
+                MapLink.Overlay.MESOCYCLONES -> settings[MapSettings.MESOCYCLONES] = on
+                MapLink.Overlay.STATIONS -> settings[MapSettings.STATIONS] = on
+            }
+        }
+        target.stationParameter?.let { settings[MapSettings.STATION_PARAMETER] = StationParameter.of(it).id }
+        if (target.time == null && target.to == null) return true
+        // The moment is placed against the live timeline, so leave a past window first.
+        goLive()
+        val live = withTimeoutOrNull(LINK_WAIT) { timeline.frames.first { it.frames.isNotEmpty() } } ?: RadarFrames.EMPTY
+        val coverage = archiveCoverage ?: withTimeoutOrNull(LINK_WAIT) { snapshotFlow { archiveCoverage }.filterNotNull().first() }
+        return when (val at = LinkTime.resolve(target, live, coverage)) {
+            null -> true
+            is LinkTime.Live -> { timeline.select(at.step); true }
+            is LinkTime.Archive -> {
+                status = MapStatus.Loading
+                timeline.openArchive(at.window)
+                true
+            }
+            LinkTime.Unavailable -> false
+        }
+    }
+
     /** Remembers where the map looks, for the next start without a location. */
     fun saveCamera(lat: Double, lon: Double, zoom: Double) {
         settings[MapSettings.CAMERA_LAT] = lat
@@ -267,6 +306,9 @@ class MapViewModel(
         fun nowSeconds() = Clock.System.now().epochSeconds
 
         private fun nowMillis() = Clock.System.now().toEpochMilliseconds()
+
+        /** How long a link waits for the radar to place its moment. */
+        private val LINK_WAIT = 10.seconds
 
         private val COMMA_LANGUAGES = setOf(
             "de", "fr", "it", "es", "pt", "nl", "pl", "cs", "sk", "da", "sv", "nb", "no", "fi", "ru", "uk", "tr", "hu", "ro",

@@ -59,6 +59,7 @@ internal fun DragHandle(modifier: Modifier = Modifier) {
 internal fun HeadlineBlock(
     state: ForecastState,
     summary: ForecastSummary?,
+    place: String?,
     permission: LocationPermission,
     onRequestPermission: () -> Unit,
     onRetry: () -> Unit,
@@ -83,7 +84,7 @@ internal fun HeadlineBlock(
             }
             summary != null -> {
                 Title(SheetTexts.headline(summary.headline), titleStyle)
-                SubLine(subLine(summary, (state as? ForecastState.Offline)?.since), retry = onRetry.takeIf { state is ForecastState.Offline })
+                SubLine(subLine(summary, place, (state as? ForecastState.Offline)?.since), retry = onRetry.takeIf { state is ForecastState.Offline })
             }
             else -> {
                 Title(stringResource(Res.string.sheet_unavailable), titleStyle)
@@ -129,10 +130,10 @@ private fun SubLine(text: String, retry: (() -> Unit)?) {
     }
 }
 
-/** "Your location · lasts 15 min · peak 3.2 mm/h", and when the requests fail, since when. */
+/** "Berlin · lasts 15 min · peak 3.2 mm/h" ("Your location" without a name), and when the requests fail, since when. */
 @Composable
-private fun subLine(summary: ForecastSummary, offlineSince: Long?): String = listOfNotNull(
-    stringResource(Res.string.sheet_your_location),
+private fun subLine(summary: ForecastSummary, place: String?, offlineSince: Long?): String = listOfNotNull(
+    place ?: stringResource(Res.string.sheet_your_location),
     summary.duration?.let { SheetTexts.duration(it) },
     summary.peakMmPerHour?.let { SheetTexts.peak(it) },
     offlineSince?.let { stringResource(Res.string.sheet_offline, clockTime(it)) },

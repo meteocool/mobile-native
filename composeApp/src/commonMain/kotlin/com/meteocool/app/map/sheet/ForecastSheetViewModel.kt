@@ -10,10 +10,13 @@ import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.ForecastState
+import com.meteocool.shared.forecast.PlaceName
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.timeline.TimelineState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,7 +37,11 @@ class ForecastSheetViewModel(
     val timeline: TimelineState,
     val location: LocationProvider,
     val settings: AppSettings,
+    private val placeName: PlaceName,
 ) : ViewModel() {
+    /** The place's name from the device's geocoder; null shows "Your location". */
+    val place: StateFlow<String?> = placeName.name
+
     var state by mutableStateOf<ForecastState>(ForecastState.NoLocation)
         private set
 
@@ -43,6 +50,12 @@ class ForecastSheetViewModel(
         private set
 
     private val retries = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * Location is on in the app (the map's locate button is not off). Off until the map
+     * says otherwise: the provider keeps its last fix after stop, so a fix alone is no consent.
+     */
+    private val locationOn = MutableStateFlow(false)
 
     /** The rounded place [state] is about, to tell a move from a permission change. */
     private var forecastPlace: LatLon? = null
@@ -53,6 +66,14 @@ class ForecastSheetViewModel(
                 now = nowSeconds()
                 delay(30.seconds)
             }
+        }
+        viewModelScope.launch {
+            // Only for a fix the reader allowed, with location on in the app; withdrawing either cancels a lookup on its way.
+            combine(location.permission, locationOn, location.location) { permission, on, at ->
+                (permission == LocationPermission.GRANTED && on) to at
+            }
+                .distinctUntilChanged()
+                .collectLatest { (allowed, at) -> placeName.update(allowed, at?.lat, at?.lon) }
         }
         viewModelScope.launch {
             // About 100 m: a walk across the street needs no new forecast.
@@ -71,6 +92,12 @@ class ForecastSheetViewModel(
                     }
                 }
         }
+    }
+
+    /** Whether location is on in the app; off forgets the place's name and drops one on its way. */
+    fun setLocationOn(on: Boolean) {
+        if (!on) placeName.clear()
+        locationOn.value = on
     }
 
     /** Asks for the forecast again now, from the offline line. */

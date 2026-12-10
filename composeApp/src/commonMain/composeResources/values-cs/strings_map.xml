@@ -84,4 +84,5 @@
     <string name="map_kind_radar">Rain radar</string>
     <string name="map_kind_lightning">⚡ Lightning</string>
     <string name="map_lightning_scale">Strike age</string>
+    <string name="map_link_unavailable">The radar no longer has the moment this link shows</string>
 </resources>
