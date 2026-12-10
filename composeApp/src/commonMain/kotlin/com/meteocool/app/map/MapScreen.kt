@@ -106,6 +106,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
     val unavailable = stringResource(Res.string.map_archive_unavailable)
 
     val shown by timeline.shown.collectAsState()
+    val archive by timeline.archive.collectAsState()
     val loaded = remember { mutableStateListOf<RadarFrame>() }
     LaunchedEffect(shown?.tileId) {
         val frame = shown ?: return@LaunchedEffect
@@ -175,7 +176,8 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
         }
         MapButtons(
             onLayers = { layersOpen = true },
-            onArchive = viewModel.archiveCoverage?.let { { archiveOpen = true } },
+            // While a past window shows, the sheet's pill leads back to live; the button returns there.
+            onArchive = viewModel.archiveCoverage?.takeIf { archive == null }?.let { { archiveOpen = true } },
             onShare = {
                 val at = mapState.cameraPosition
                 share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
