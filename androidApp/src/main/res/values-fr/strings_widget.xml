@@ -17,5 +17,5 @@
     <string name="widget_level_light">Pluie faible</string>
     <string name="widget_level_rain">Pluie</string>
     <string name="widget_level_heavy">Pluie forte</string>
-    <string name="widget_level_intense">Pluie assez forte</string>
+    <string name="widget_level_very_heavy">Pluie très forte</string>
 </resources>

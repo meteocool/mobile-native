@@ -17,5 +17,5 @@
     <string name="widget_level_light">Slabý dážď</string>
     <string name="widget_level_rain">Dážď</string>
     <string name="widget_level_heavy">Silný dážď</string>
-    <string name="widget_level_intense">Silnejší dážď</string>
+    <string name="widget_level_very_heavy">Veľmi silný dážď</string>
 </resources>

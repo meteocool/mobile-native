@@ -17,5 +17,5 @@
     <string name="widget_level_light">Pioggia debole</string>
     <string name="widget_level_rain">Pioggia</string>
     <string name="widget_level_heavy">Pioggia forte</string>
-    <string name="widget_level_intense">Pioggia sostenuta</string>
+    <string name="widget_level_very_heavy">Pioggia molto forte</string>
 </resources>

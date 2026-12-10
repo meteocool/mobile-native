@@ -17,5 +17,5 @@
     <string name="widget_level_light">Slaba kiša</string>
     <string name="widget_level_rain">Kiša</string>
     <string name="widget_level_heavy">Jaka kiša</string>
-    <string name="widget_level_intense">Jača kiša</string>
+    <string name="widget_level_very_heavy">Vrlo jaka kiša</string>
 </resources>

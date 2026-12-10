@@ -17,5 +17,5 @@
     <string name="widget_level_light">Nedidelis lietus</string>
     <string name="widget_level_rain">Lietus</string>
     <string name="widget_level_heavy">Smarkus lietus</string>
-    <string name="widget_level_intense">Stiprus lietus</string>
+    <string name="widget_level_very_heavy">Labai smarkus lietus</string>
 </resources>
