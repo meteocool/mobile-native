@@ -42,10 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.meteocool.app.alerts.INTENSITY_LABELS
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationProvider
-import com.meteocool.app.core.location.rememberLocationPermissionRequest
 import com.meteocool.app.resources.Res
-import com.meteocool.app.resources.widget_allow
-import com.meteocool.app.resources.widget_allow_location
 import com.meteocool.app.resources.widget_area
 import com.meteocool.app.resources.widget_area_country
 import com.meteocool.app.resources.widget_area_local
@@ -147,7 +144,6 @@ fun WidgetSetupScreen(
     var picking by remember { mutableStateOf(false) }
     val permission by location.permission.collectAsState()
     val granted = permission == LocationPermission.GRANTED
-    val requestPermission = rememberLocationPermissionRequest(location)
     val multiple = kind == WidgetKind.PLACES
     // The current location without the permission would only ever show "no location".
     val places = config.places.filter { granted || !it.current }
@@ -183,13 +179,9 @@ fun WidgetSetupScreen(
             }
         }
         if (multiple) Text(stringResource(Res.string.widget_places_help), style = MaterialTheme.typography.bodySmall)
-        if (granted) {
-            if (WidgetPlace.CURRENT !in places) {
-                OutlinedButton(onClick = { add(WidgetPlace.CURRENT) }) { Text(stringResource(Res.string.widget_use_current)) }
-            }
-        } else {
-            Text(stringResource(Res.string.widget_allow_location), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = requestPermission) { Text(stringResource(Res.string.widget_allow)) }
+        // A widget never asks for a permission: the current location is offered only when the app already has it.
+        if (granted && WidgetPlace.CURRENT !in places) {
+            OutlinedButton(onClick = { add(WidgetPlace.CURRENT) }) { Text(stringResource(Res.string.widget_use_current)) }
         }
         OutlinedButton(onClick = { picking = true }) { Text(stringResource(Res.string.widget_pick_on_map)) }
         PlaceSearchField(search, onPicked = ::add)

@@ -199,8 +199,8 @@ class PlaceSearchTest {
 
     @Test
     fun `coordinates name the hemisphere`() {
-        assertEquals("52.52°N, 13.41°E", com.meteocool.shared.widget.PlaceSearch.coordinates(52.52, 13.406))
-        assertEquals("33.87°S, 151.21°E", com.meteocool.shared.widget.PlaceSearch.coordinates(-33.8688, 151.2093))
-        assertEquals("40.71°N, 74.01°W", com.meteocool.shared.widget.PlaceSearch.coordinates(40.7128, -74.006))
+        assertEquals("52.52, 13.41", com.meteocool.shared.widget.PlaceSearch.coordinates(52.52, 13.406))
+        assertEquals("-33.87, 151.21", com.meteocool.shared.widget.PlaceSearch.coordinates(-33.8688, 151.2093))
+        assertEquals("40.71, -74.01", com.meteocool.shared.widget.PlaceSearch.coordinates(40.7128, -74.006))
     }
 }

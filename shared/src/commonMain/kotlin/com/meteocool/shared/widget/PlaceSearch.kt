@@ -20,13 +20,17 @@ interface PlaceSearch {
             parts.filterNotNull().map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
                 .ifBlank { fallback }.take(WidgetPlace.MAX_NAME)
 
-        /** A picked position's name when the geocoder has none: its coordinates, to two decimals. */
+        /**
+         * A picked position's name when the geocoder has none: signed latitude and longitude to two
+         * decimals, which need no translation.
+         */
         fun coordinates(lat: Double, lon: Double): String {
             fun two(v: Double): String {
                 val scaled = kotlin.math.round(kotlin.math.abs(v) * 100).toLong()
-                return "${scaled / 100}.${(scaled % 100).toString().padStart(2, '0')}"
+                val sign = if (scaled != 0L && v < 0) "-" else ""
+                return "$sign${scaled / 100}.${(scaled % 100).toString().padStart(2, '0')}"
             }
-            return "${two(lat)}°${if (lat < 0) "S" else "N"}, ${two(lon)}°${if (lon < 0) "W" else "E"}"
+            return "${two(lat)}, ${two(lon)}"
         }
     }
 }

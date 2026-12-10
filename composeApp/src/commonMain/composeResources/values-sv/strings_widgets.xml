@@ -9,8 +9,6 @@
     <string name="widget_places">Places</string>
     <string name="widget_current_location">Current location</string>
     <string name="widget_use_current">Use current location</string>
-    <string name="widget_allow_location">Allow location access to use your current location. Searching and picking on the map work without it.</string>
-    <string name="widget_allow">Allow location</string>
     <string name="widget_pick_on_map">Pick on map</string>
     <string name="widget_pick_help">Move the map until the marker is on the place.</string>
     <string name="widget_pick_confirm">Use this place</string>

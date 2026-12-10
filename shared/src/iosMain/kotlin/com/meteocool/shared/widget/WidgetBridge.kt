@@ -1,21 +1,20 @@
 package com.meteocool.shared.widget
 
+import com.meteocool.shared.SharedServices
 import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.settings.SettingKey
+import com.meteocool.shared.units.RainRate
+import kotlin.time.Clock
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
-import platform.Foundation.NSData
-import platform.Foundation.dataWithBytes
-
-import com.meteocool.shared.SharedServices
-import com.meteocool.shared.settings.GeneralSettings
-import com.meteocool.shared.units.RainRate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
+import platform.Foundation.NSData
+import platform.Foundation.dataWithBytes
 
 /**
  * What the WidgetKit extension calls, in Swift-friendly shapes: callbacks

@@ -55,7 +55,14 @@ struct PlaceQuery: EntityStringQuery {
     func entities(matching string: String) async throws -> [PlaceEntity] {
         let text = string.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return [PlaceEntity.current] }
-        let marks = (try? await CLGeocoder().geocodeAddressString(text)) ?? []
+        // No match is an empty list; any other geocoder failure (offline, throttled)
+        // surfaces as an error, so the sheet doesn't claim the place doesn't exist.
+        let marks: [CLPlacemark]
+        do {
+            marks = try await CLGeocoder().geocodeAddressString(text)
+        } catch let error as CLError where error.code == .geocodeFoundNoResult {
+            marks = []
+        }
         return marks.prefix(5).compactMap { mark in
             guard let location = mark.location else { return nil }
             let parts = [mark.locality ?? mark.name, mark.administrativeArea, mark.country].compactMap { $0 }
