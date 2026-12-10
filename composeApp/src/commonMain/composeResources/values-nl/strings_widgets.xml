@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Zoeken is nu niet beschikbaar. Kies de plek in plaats daarvan op de kaart.</string>
     <string name="widget_search_empty">Geen plekken gevonden.</string>
     <string name="widget_remove">%1$s verwijderen</string>
-    <string name="widget_places_help">Er passen tot zes plekken in een hoge Places-widget; kleinere formaten tonen er minder.</string>
+    <string name="widget_places_help">Er passen tot zes plekken in een hoge Plekken-widget; kleinere formaten tonen er minder.</string>
     <string name="widget_range">Tijdsbereik</string>
     <string name="widget_range_hour">Komend uur</string>
     <string name="widget_range_two_hours">Komende 2 uur</string>

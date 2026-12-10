@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Haku ei ole juuri nyt käytettävissä. Valitse paikka sen sijaan kartalta.</string>
     <string name="widget_search_empty">Paikkoja ei löytynyt.</string>
     <string name="widget_remove">Poista %1$s</string>
-    <string name="widget_places_help">Korkeaan Places-widgetiin mahtuu jopa kuusi paikkaa; pienemmät koot näyttävät vähemmän.</string>
+    <string name="widget_places_help">Korkeaan Paikat-widgetiin mahtuu jopa kuusi paikkaa; pienemmät koot näyttävät vähemmän.</string>
     <string name="widget_range">Aikaväli</string>
     <string name="widget_range_hour">Seuraava tunti</string>
     <string name="widget_range_two_hours">Seuraavat 2 tuntia</string>

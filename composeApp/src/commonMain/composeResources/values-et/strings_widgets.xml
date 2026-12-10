@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Otsing pole praegu saadaval. Vali koht hoopis kaardil.</string>
     <string name="widget_search_empty">Kohti ei leitud.</string>
     <string name="widget_remove">Eemalda %1$s</string>
-    <string name="widget_places_help">Kõrgesse vidinasse Places mahub kuni kuus kohta; väiksemad suurused näitavad vähem.</string>
+    <string name="widget_places_help">Kõrgesse vidinasse Kohad mahub kuni kuus kohta; väiksemad suurused näitavad vähem.</string>
     <string name="widget_range">Ajavahemik</string>
     <string name="widget_range_hour">Järgmine tund</string>
     <string name="widget_range_two_hours">Järgmised 2 tundi</string>

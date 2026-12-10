@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Søk er ikke tilgjengelig akkurat nå. Velg stedet på kartet i stedet.</string>
     <string name="widget_search_empty">Fant ingen steder.</string>
     <string name="widget_remove">Fjern %1$s</string>
-    <string name="widget_places_help">Opptil seks steder får plass i en høy Places-widget; mindre størrelser viser færre.</string>
+    <string name="widget_places_help">Opptil seks steder får plass i en høy Steder-widget; mindre størrelser viser færre.</string>
     <string name="widget_range">Tidsrom</string>
     <string name="widget_range_hour">Neste time</string>
     <string name="widget_range_two_hours">Neste 2 timer</string>

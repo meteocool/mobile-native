@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Vyhľadávanie teraz nie je dostupné. Vyber miesto radšej na mape.</string>
     <string name="widget_search_empty">Nenašli sa žiadne miesta.</string>
     <string name="widget_remove">Odstrániť %1$s</string>
-    <string name="widget_places_help">Do vysokého widgetu Places sa zmestí až šesť miest; menšie veľkosti ich ukážu menej.</string>
+    <string name="widget_places_help">Do vysokého widgetu Miesta sa zmestí až šesť miest; menšie veľkosti ich ukážu menej.</string>
     <string name="widget_range">Časové rozpätie</string>
     <string name="widget_range_hour">Nasledujúca hodina</string>
     <string name="widget_range_two_hours">Nasledujúce 2 hodiny</string>

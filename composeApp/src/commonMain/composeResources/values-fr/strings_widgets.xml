@@ -17,7 +17,7 @@
     <string name="widget_search_failed">La recherche est indisponible pour le moment. Choisissez plutôt le lieu sur la carte.</string>
     <string name="widget_search_empty">Aucun lieu trouvé.</string>
     <string name="widget_remove">Supprimer %1$s</string>
-    <string name="widget_places_help">Jusqu’à six lieux tiennent dans un grand widget Places ; les tailles plus petites en affichent moins.</string>
+    <string name="widget_places_help">Jusqu’à six lieux tiennent dans un grand widget Lieux ; les tailles plus petites en affichent moins.</string>
     <string name="widget_range">Période</string>
     <string name="widget_range_hour">Prochaine heure</string>
     <string name="widget_range_two_hours">2 prochaines heures</string>

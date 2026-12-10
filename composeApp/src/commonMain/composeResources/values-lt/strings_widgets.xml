@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Paieška šiuo metu nepasiekiama. Vietoj to pasirink vietą žemėlapyje.</string>
     <string name="widget_search_empty">Vietų nerasta.</string>
     <string name="widget_remove">Pašalinti %1$s</string>
-    <string name="widget_places_help">Į aukštą valdiklį Places telpa iki šešių vietų; mažesni dydžiai rodo mažiau.</string>
+    <string name="widget_places_help">Į aukštą valdiklį Vietos telpa iki šešių vietų; mažesni dydžiai rodo mažiau.</string>
     <string name="widget_range">Laikotarpis</string>
     <string name="widget_range_hour">Kita valanda</string>
     <string name="widget_range_two_hours">Kitos 2 valandos</string>

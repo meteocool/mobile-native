@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Pretraživanje trenutačno nije dostupno. Umjesto toga odaberi mjesto na karti.</string>
     <string name="widget_search_empty">Nema pronađenih mjesta.</string>
     <string name="widget_remove">Ukloni %1$s</string>
-    <string name="widget_places_help">U visoki widget Places stane do šest mjesta; manje veličine prikazuju manje.</string>
+    <string name="widget_places_help">U visoki widget Mjesta stane do šest mjesta; manje veličine prikazuju manje.</string>
     <string name="widget_range">Vremenski raspon</string>
     <string name="widget_range_hour">Sljedeći sat</string>
     <string name="widget_range_two_hours">Sljedeća 2 sata</string>

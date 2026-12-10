@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Sökning är inte tillgänglig just nu. Välj platsen på kartan i stället.</string>
     <string name="widget_search_empty">Inga platser hittades.</string>
     <string name="widget_remove">Ta bort %1$s</string>
-    <string name="widget_places_help">Upp till sex platser får plats i en hög Places-widget; mindre storlekar visar färre.</string>
+    <string name="widget_places_help">Upp till sex platser får plats i en hög Platser-widget; mindre storlekar visar färre.</string>
     <string name="widget_range">Tidsintervall</string>
     <string name="widget_range_hour">Nästa timme</string>
     <string name="widget_range_two_hours">Nästa 2 timmar</string>

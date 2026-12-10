@@ -17,7 +17,7 @@
     <string name="widget_search_failed">Wyszukiwanie jest teraz niedostępne. Zamiast tego wybierz miejsce na mapie.</string>
     <string name="widget_search_empty">Nie znaleziono miejsc.</string>
     <string name="widget_remove">Usuń %1$s</string>
-    <string name="widget_places_help">W wysokim widżecie Places mieści się do sześciu miejsc; mniejsze rozmiary pokazują mniej.</string>
+    <string name="widget_places_help">W wysokim widżecie Miejsca mieści się do sześciu miejsc; mniejsze rozmiary pokazują mniej.</string>
     <string name="widget_range">Zakres czasu</string>
     <string name="widget_range_hour">Następna godzina</string>
     <string name="widget_range_two_hours">Następne 2 godziny</string>
