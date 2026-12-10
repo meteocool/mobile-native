@@ -51,6 +51,8 @@ fun AppShell() {
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
     // Counts reselections of the map tab; the map recentres on each.
     var recentre by remember { mutableStateOf(0) }
+    // Set by the sheet's "Alert me here": the Alerts tab opens on its settings, once.
+    var alertSettings by rememberSaveable { mutableStateOf(false) }
     // A link or a tapped notification shows the map; the map applies it.
     val pending by koinInject<AppLinks>().pending.collectAsState()
     LaunchedEffect(pending) { if (pending != null) tab = Tab.MAP }
@@ -75,12 +77,20 @@ fun AppShell() {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            MapScreen(Modifier.padding(bottom = padding.calculateBottomPadding()), recentre = recentre, visible = tab == Tab.MAP)
+            MapScreen(
+                Modifier.padding(bottom = padding.calculateBottomPadding()),
+                recentre = recentre,
+                visible = tab == Tab.MAP,
+                onAlertMe = {
+                    alertSettings = true
+                    tab = Tab.ALERTS
+                },
+            )
             if (tab != Tab.MAP) {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.padding(padding)) {
                         when (tab) {
-                            Tab.ALERTS -> AlertsScreen()
+                            Tab.ALERTS -> AlertsScreen(openSettings = alertSettings, onSettingsOpened = { alertSettings = false })
                             Tab.SETTINGS -> SettingsScreen()
                             Tab.MAP -> Unit
                         }

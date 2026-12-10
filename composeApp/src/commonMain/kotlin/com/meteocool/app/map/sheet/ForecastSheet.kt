@@ -8,12 +8,14 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +26,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.meteocool.app.alerts.AlertKeys
 import com.meteocool.app.map.MapSettings
 import com.meteocool.app.map.layers.archiveLabel
 import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.sheet_alert_me
+import com.meteocool.app.resources.sheet_archive
 import com.meteocool.app.resources.sheet_collapse
 import com.meteocool.app.resources.sheet_expand
 import com.meteocool.app.resources.sheet_overlay_lightning
 import com.meteocool.app.resources.sheet_overlay_mesocyclones
 import com.meteocool.app.resources.sheet_overlay_motion
 import com.meteocool.app.resources.sheet_overlay_storms
+import com.meteocool.app.resources.sheet_share
 import com.meteocool.shared.forecast.ForecastChart
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.SettingKey
@@ -51,6 +57,12 @@ fun ForecastSheet(
     onRequestPermission: () -> Unit,
     /** Closes a past window for the live radar. */
     onGoLive: () -> Unit,
+    /** Shares the map as it shows. */
+    onShare: () -> Unit,
+    /** Opens the archive picker; null while the archive is unknown or a past window shows. */
+    onArchive: (() -> Unit)?,
+    /** Turns rain alerts on and opens their settings, which ask for what they need. */
+    onAlertMe: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ForecastSheetViewModel = koinViewModel(),
 ) {
@@ -66,6 +78,7 @@ fun ForecastSheet(
     val place by viewModel.place.collectAsState()
     val collapsed by settings.observe(SheetSettings.COLLAPSED).collectAsState()
     val palette by settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
+    val alertsOn by settings.observe(AlertKeys.ENABLED).collectAsState()
 
     val state = viewModel.state
     val now = viewModel.now
@@ -131,10 +144,22 @@ fun ForecastSheet(
                         OverlayChip(Res.string.sheet_overlay_lightning, MapSettings.LIGHTNING, settings)
                         OverlayChip(Res.string.sheet_overlay_motion, MapSettings.MOTION, settings)
                     }
+                    // As the Android app's sheet: share, the archive, and "Alert me here" for someone without alerts yet.
+                    // Each as wide as its label, wrapping onto a second line where a translation is long.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SheetAction(Res.string.sheet_share, onShare)
+                        if (onArchive != null) SheetAction(Res.string.sheet_archive, onArchive)
+                        if (!alertsOn) SheetAction(Res.string.sheet_alert_me, onAlertMe)
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SheetAction(label: StringResource, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick) { Text(stringResource(label)) }
 }
 
 @Composable

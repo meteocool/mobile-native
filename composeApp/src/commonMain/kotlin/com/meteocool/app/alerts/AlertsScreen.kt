@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteocool.app.links.AppLinks
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_cancel
 import com.meteocool.app.resources.alerts_clear_confirm
@@ -77,17 +78,27 @@ import com.meteocool.app.resources.ic_nav_settings
 import com.meteocool.shared.alerts.AlertIntensity
 import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.alerts.ReceivedAlert
+import com.meteocool.shared.share.AlertLink
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import com.meteocool.app.links.AppLinks
-import com.meteocool.shared.share.AlertLink
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The Alerts tab: the alert history, the mute, and the way to the alert settings. */
+/**
+ * The Alerts tab: the alert history, the mute, and the way to the alert settings.
+ * [openSettings] comes from the forecast sheet's "Alert me here": alerts are turned
+ * on as the tab's own "Turn on" does, and the settings shown, once.
+ */
 @Composable
-fun AlertsScreen(modifier: Modifier = Modifier) {
+fun AlertsScreen(modifier: Modifier = Modifier, openSettings: Boolean = false, onSettingsOpened: () -> Unit = {}) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val viewModel = koinViewModel<AlertsViewModel>()
+    LaunchedEffect(openSettings) {
+        if (!openSettings) return@LaunchedEffect
+        viewModel.setEnabled(true)
+        showSettings = true
+        onSettingsOpened()
+    }
     AlertsBackHandler(enabled = showSettings) { showSettings = false }
     Box(modifier.fillMaxSize()) {
         if (showSettings) AlertsSettings(onBack = { showSettings = false }) else AlertHistoryList(onSettings = { showSettings = true })

@@ -108,6 +108,8 @@ fun MapScreen(
     visible: Boolean = true,
     /** Grows each time the map tab is reselected: the map goes back to the reader's place. */
     recentre: Int = 0,
+    /** The sheet's "Alert me here": alerts are turned on, and their settings shown. */
+    onAlertMe: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
 ) {
     val dark = LocalDarkTheme.current
@@ -311,14 +313,16 @@ fun MapScreen(
             ProductChip(product.id, onClick = { layersOpen = true })
             Attribution(Modifier.padding(top = 6.dp))
         }
+        // While a past window shows, the sheet's pill leads back to live; the archive button returns there.
+        val openArchive = viewModel.archiveCoverage?.takeIf { archive == null }?.let { { archiveOpen = true } }
+        val shareMap = {
+            val at = mapState.cameraPosition
+            share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
+        }
         MapButtons(
             onLayers = { layersOpen = true },
-            // While a past window shows, the sheet's pill leads back to live; the button returns there.
-            onArchive = viewModel.archiveCoverage?.takeIf { archive == null }?.let { { archiveOpen = true } },
-            onShare = {
-                val at = mapState.cameraPosition
-                share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
-            },
+            onArchive = openArchive,
+            onShare = shareMap,
             locate = locate,
             onLocate = {
                 val step = Locate.press(locate, permitted)
@@ -352,6 +356,9 @@ fun MapScreen(
         ForecastSheet(
             onRequestPermission = requestPermission,
             onGoLive = viewModel::goLive,
+            onShare = shareMap,
+            onArchive = openArchive,
+            onAlertMe = onAlertMe,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.Center))
