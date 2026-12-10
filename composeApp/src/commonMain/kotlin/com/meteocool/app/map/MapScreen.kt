@@ -199,7 +199,7 @@ fun MapScreen(
         if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }
 
-    // Remember where the map rests; go to the reader once, on the first fix.
+    // Remember where the map rests.
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.isCameraMoving to mapState.cameraPosition }
             .filter { (moving, _) -> !moving }
@@ -214,10 +214,15 @@ fun MapScreen(
     }
     // Go to the reader once, on the first fix, unless the setting says not to.
     var flown by rememberSaveable { mutableStateOf(false) }
+    // A link placed the map: the first fix must not take it away again.
+    var linked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(location != null) {
         if (location == null || flown) return@LaunchedEffect
         flown = true
-        if (zoomOnStart && locate != LocateState.OFF) focus(zoomIn = false)
+        if (!zoomOnStart || locate == LocateState.OFF) return@LaunchedEffect
+        // Both wait for the style; a link that arrived meanwhile wins.
+        mapState.awaitStyle()
+        if (!linked) focus(zoomIn = false)
     }
     // The permission came after a press of the locate button: finish what it asked for.
     LaunchedEffect(permitted) {
@@ -249,16 +254,19 @@ fun MapScreen(
     val linkUnavailable = stringResource(Res.string.map_link_unavailable)
     LaunchedEffect(pending) {
         val target = pending ?: return@LaunchedEffect
-        links.consumed(target)
         val lat = target.lat
         val lon = target.lon
         if (lat != null && lon != null) {
             flown = true
+            linked = true
             mapState.awaitStyle()
             val zoom = target.zoom ?: maxOf(mapState.cameraPosition.zoom, 8.0)
             mapState.animateCamera(CameraPosition(center = Position(lon, lat), zoom = zoom).toCameraUpdate())
         }
-        if (!viewModel.openLink(target)) snackbar.showSnackbar(linkUnavailable)
+        // Consumed only once applied: a map torn down meanwhile (the activity recreated) leaves it for the next one.
+        val opened = viewModel.openLink(target)
+        links.consumed(target)
+        if (!opened) snackbar.showSnackbar(linkUnavailable)
     }
     // Reselecting the map tab goes back to the reader, as a press of the locate button that only shows and focuses.
     LaunchedEffect(recentre) {
