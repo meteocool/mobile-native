@@ -1445,79 +1445,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Silnější déšť"
+            "value": "Velmi silný déšť"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ret kraftig regn"
+            "value": "Meget kraftig regn"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Üsna tugev vihm"
+            "value": "Väga tugev vihm"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voimakas sade"
+            "value": "Erittäin rankka sade"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pluie assez forte"
+            "value": "Pluie très forte"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jača kiša"
+            "value": "Vrlo jaka kiša"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pioggia sostenuta"
+            "value": "Pioggia molto forte"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stiprus lietus"
+            "value": "Labai smarkus lietus"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mye regn"
+            "value": "Svært kraftig regn"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flinke regen"
+            "value": "Zeer zware regen"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mocniejszy deszcz"
+            "value": "Bardzo silny deszcz"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Silnejší dážď"
+            "value": "Veľmi silný dážď"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intensivt regn"
+            "value": "Mycket kraftigt regn"
           }
         }
       }
@@ -2490,79 +2490,79 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kolem současnosti"
+            "value": "Právě teď"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omkring nu"
+            "value": "Lige nu"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Praeguse hetke ümber"
+            "value": "Praegu"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nykyhetken ympärillä"
+            "value": "Juuri nyt"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autour de maintenant"
+            "value": "En ce moment"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oko sadašnjeg trenutka"
+            "value": "Upravo sada"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intorno a ora"
+            "value": "In questo momento"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apie dabartį"
+            "value": "Šiuo metu"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rundt nå"
+            "value": "Akkurat nå"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rond nu"
+            "value": "Op dit moment"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wokół bieżącej chwili"
+            "value": "W tej chwili"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okolo súčasnosti"
+            "value": "Práve teraz"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kring nu"
+            "value": "Just nu"
           }
         }
       }
