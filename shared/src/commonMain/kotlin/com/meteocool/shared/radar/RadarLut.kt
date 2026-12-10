@@ -51,17 +51,19 @@ object RadarLut {
      * which scales the palette's own alpha.
      */
     fun paint(pixels: IntArray, lut: IntArray) {
-        for (i in pixels.indices) {
-            val pixel = pixels[i]
-            val kept = pixel ushr 24
-            val colour = lut[(pixel shr 16) and 0xFF]
-            pixels[i] = when {
-                kept == 0 || colour == 0 -> 0
-                kept == 255 -> colour
-                else -> {
-                    val alpha = ((colour ushr 24) * kept + 127) / 255
-                    (alpha shl 24) or (colour and 0xFFFFFF)
-                }
+        for (i in pixels.indices) pixels[i] = paintPixel(pixels[i], lut)
+    }
+
+    /** One pixel of [paint]: the coloured 0xAARRGGBB of a grayscale tile's 0xAARRGGBB. */
+    fun paintPixel(pixel: Int, lut: IntArray): Int {
+        val kept = pixel ushr 24
+        val colour = lut[(pixel shr 16) and 0xFF]
+        return when {
+            kept == 0 || colour == 0 -> 0
+            kept == 255 -> colour
+            else -> {
+                val alpha = ((colour ushr 24) * kept + 127) / 255
+                (alpha shl 24) or (colour and 0xFFFFFF)
             }
         }
     }
