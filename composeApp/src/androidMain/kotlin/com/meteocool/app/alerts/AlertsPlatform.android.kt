@@ -1,0 +1,170 @@
+package com.meteocool.app.alerts
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.meteocool.app.core.location.LatLon
+import com.meteocool.app.di.initKoin
+import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.alerts_background_option_android
+import com.meteocool.app.resources.alerts_channel_description
+import com.meteocool.app.resources.alerts_channel_name
+import com.meteocool.shared.alerts.PushSource
+import com.meteocool.shared.alerts.ReceivedAlert
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+
+private const val CHANNEL = "rain_alerts"
+private const val WORK = "rain-alerts"
+
+class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+
+    private val _notificationsAllowed = MutableStateFlow(readNotifications())
+    override val notificationsAllowed: StateFlow<Boolean?> = _notificationsAllowed.asStateFlow()
+
+    private val _backgroundLocation = MutableStateFlow(readBackground())
+    override val backgroundLocation: StateFlow<Boolean> = _backgroundLocation.asStateFlow()
+
+    override val backgroundOptionName: StringResource = Res.string.alerts_background_option_android
+
+    override fun refreshPermissions() {
+        _notificationsAllowed.value = readNotifications()
+        _backgroundLocation.value = readBackground()
+    }
+
+    override suspend fun notify(alert: ReceivedAlert) {
+        if (!readNotifications()) return
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(Res.string.alerts_channel_name), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = getString(Res.string.alerts_channel_description) },
+        )
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val tap = launch?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+        val notification = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(smallIcon())
+            .setContentTitle(alert.title)
+            .setContentText(alert.body)
+            .setStyle(Notification.BigTextStyle().bigText(alert.body))
+            .setCategory(Notification.CATEGORY_RECOMMENDATION)
+            .setAutoCancel(true)
+            .apply { tap?.let(::setContentIntent) }
+            .build()
+        // One notification at a time: a newer alert replaces the older one.
+        notifications.notify(CHANNEL, 1, notification)
+    }
+
+    override fun schedule(enabled: Boolean) {
+        val work = WorkManager.getInstance(context)
+        if (enabled) {
+            val request = PeriodicWorkRequestBuilder<RainAlertWorker>(15, TimeUnit.MINUTES).build()
+            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        } else {
+            work.cancelUniqueWork(WORK)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun lastKnownPlace(): LatLon? {
+        if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION) && !granted(Manifest.permission.ACCESS_FINE_LOCATION)) return null
+        val manager = context.getSystemService(LocationManager::class.java) ?: return null
+        return manager.getProviders(true)
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+            ?.let { LatLon(it.latitude, it.longitude) }
+    }
+
+    /** The app's status-bar icon lives in the Android app module; fall back to a system icon. */
+    @SuppressLint("DiscouragedApi")
+    private fun smallIcon(): Int =
+        context.resources.getIdentifier("ic_stat_rain", "drawable", context.packageName)
+            .takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
+
+    // Before Android 13 notifications are on unless the user turned them off; from 13 they need POST_NOTIFICATIONS.
+    private fun readNotifications(): Boolean = notifications.areNotificationsEnabled()
+
+    private fun readBackground(): Boolean =
+        Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+
+    private fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+}
+
+/** The periodic background check. WorkManager may run it in a fresh process, so it starts Koin itself. */
+class RainAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        initKoin(applicationContext)
+        KoinPlatform.getKoin().get<RainAlertMonitor>().check()
+        return Result.success()
+    }
+}
+
+/**
+ * Firebase Cloud Messaging, switched off: com.meteocool.mobile is not registered
+ * in the meteocool Firebase project yet. See docs/ARCHITECTURE.md, "Switching push on".
+ */
+class FcmPushProvider : PushProvider {
+    override val available = false
+    override val source = PushSource.ANDROID
+    override suspend fun token(): String? = null
+}
+
+actual fun alertsPlatformModule() = module {
+    single<AlertsPlatform> { AndroidAlertsPlatform(get()) }
+    single<PushProvider> { FcmPushProvider() }
+}
+
+@Composable
+actual fun rememberNotificationPermissionRequest(platform: AlertsPlatform): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { platform.refreshPermissions() }
+    return {
+        if (Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else platform.refreshPermissions()
+    }
+}
+
+@Composable
+actual fun rememberBackgroundLocationRequest(platform: AlertsPlatform): () -> Unit {
+    // From Android 11 this opens the app's location settings, where the user picks "Allow all the time".
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { platform.refreshPermissions() }
+    return {
+        if (Build.VERSION.SDK_INT >= 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else platform.refreshPermissions()
+    }
+}
+
+actual fun formatClock(epochSeconds: Long): String =
+    DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(epochSeconds * 1000))
+
+actual fun formatDateTime(epochSeconds: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(epochSeconds * 1000))
+
+actual fun formatDate(epochMillis: Long): String =
+    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMillis))
+
+actual fun localDay(epochMillis: Long): Long =
+    Math.floorDiv(epochMillis + TimeZone.getDefault().getOffset(epochMillis), 86_400_000L)
+
+actual fun deviceLanguage(): String = Locale.getDefault().language

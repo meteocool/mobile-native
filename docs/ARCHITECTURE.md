@@ -30,13 +30,15 @@ shared ones:
 | `core.location` | `LocationProvider` (permission and position as `StateFlow`s) and `rememberLocationPermissionRequest`; actuals per platform. |
 | `map` | `MapScreen`, `MapViewModel` (polling, loading/error/offline status), `MapLayers`, `MapStyle`, `MapResources`, `MapSettings`, `MapModule`. |
 | `map.sheet` | `ForecastSheet`, collapsible: nowcast headline, rain chart that scrubs the timeline, play and live pill, legend, overlay chips. `ForecastSheetViewModel` fetches the forecast for the device's place. |
-| `alerts` | `AlertsScreen`, `AlertsTabIcon` (the tab's icon, so alerts can badge it). |
+| `alerts` | Rain alerts: `AlertsScreen` (history), `AlertsSettings` (switch, threshold, lead time, mute), `AlertsViewModel`, `AlertRepository` (history, seen mark, mute), `RainAlertMonitor` (the on-device check), `AlertKeys` (its settings keys), `AlertsTabIcon` (the badged tab icon). `AlertsPlatform` / `PushProvider` are the platform seams. |
 | `settings` | `SettingsScreen` (theme, units, map options, alerts link, data sources, licences, about), `Credits`, `AppVersion`. |
 | `widget` | `WidgetLocationSync`: hands the app's position to the home-screen widgets. |
 
 `shared` (`com.meteocool.shared`): `api`, `radar`, `forecast`, `overlays`,
 `settings`, `timeline`, `units` (`RainRate`), `widget` (`NowcastLoader`,
-`WidgetNowcast`, `WidgetSettings`; `WidgetBridge` for Swift in `iosMain`).
+`WidgetNowcast`, `WidgetSettings`; `WidgetBridge` for Swift in `iosMain`), `alerts`
+(alert rules and thresholds, history, mute, the push registration payload and
+`PushApi`).
 `SharedServices` builds the HTTP client, API and settings without Koin, for
 the widgets, which run without the app.
 
@@ -103,7 +105,55 @@ One file per feature, English in `values/`, German in `values-de/`:
 feature (`map_retry`, `alerts_title`); names share one namespace across files.
 Code uses `stringResource(Res.string.<name>)` from `com.meteocool.app.resources`.
 
-Drawables (the tab icons) are Android vector XML in `composeResources/drawable`.
+Drawables (the tab and alert icons) are Android vector XML in `composeResources/drawable`.
+
+## Rain alerts
+
+Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
+
+- **On device (on today).** `RainAlertMonitor.check()` reads the nowcast for the
+  last known position, applies `RainAlertRules` (the Android app's thresholds:
+  intensity in dBZ, lead time 5 to 45 minutes, one alert per rain spell) and
+  posts a local notification through `AlertsPlatform.notify`. Android runs it
+  from a WorkManager job (`RainAlertWorker`, unique periodic work `rain-alerts`,
+  every 15 minutes). iOS runs it from a `BGAppRefreshTask`
+  (`com.meteocool.mobile.rain-alerts`, registered in `iOSApp.init` through
+  `registerRainAlerts()`); iOS decides when that runs, and never on the
+  simulator. The schedule is renewed at every launch, and switching alerts on
+  runs a first check straight away. Without "Allow all the time"
+  location, the check uses the place where the app was last opened.
+- **Push from the backend (off).** `PushProvider` is stubbed on both platforms:
+  `FcmPushProvider` and `ApnsPushProvider` report `available = false`. The
+  monitor skips its own check while push is available, so the backend's alerts
+  are not doubled.
+
+### Switching push on
+
+Android, Firebase Cloud Messaging:
+
+1. Register the app id `com.meteocool.mobile` in the meteocool Firebase
+   project and download its `google-services.json` into `androidApp/`.
+2. Add the Google services Gradle plugin and `com.google.firebase:firebase-messaging`
+   to `androidApp` (and to `THIRD_PARTY.md`).
+3. Add a `FirebaseMessagingService` that stores new tokens and hands incoming
+   data messages to `AlertRepository` and `AlertsPlatform.notify`.
+4. In `FcmPushProvider`, return the token from `FirebaseMessaging.getInstance().token`
+   and set `available = true`.
+
+iOS, Apple Push Notification service:
+
+1. An Apple developer account with the app id `com.meteocool.mobile`, the Push
+   Notifications capability, and an APNs auth key (`.p8`) given to the backend.
+2. Set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` and add the
+   `aps-environment` entitlement to the Xcode target.
+3. Call `registerForRemoteNotifications()` at launch; pass the device token, as
+   lower-case hex, to `ApnsPushProvider`, and set `available = true`.
+
+Then, on both: register with the backend by posting
+`PushRegistration.payload(...)` through `PushApi.register` whenever the token,
+the position or the alert settings change, and `PushApi.unregister` when alerts
+are switched off. The payload already carries the backend's fields (`source`,
+`ahead`, `intensity`, `pausedUntil` for the mute). Nothing calls `PushApi` yet.
 
 ## Adding a feature
 

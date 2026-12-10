@@ -1,9 +1,15 @@
 import SwiftUI
 import WidgetKit
+import ComposeApp
 
 @main
 struct iOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // iOS requires background tasks to be registered before launch finishes.
+        RainAlertTaskKt.registerRainAlerts()
+    }
 
     var body: some Scene {
         WindowGroup {
