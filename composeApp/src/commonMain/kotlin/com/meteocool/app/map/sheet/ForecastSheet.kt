@@ -63,6 +63,7 @@ fun ForecastSheet(
     val product by timeline.product.collectAsState()
     val archive by timeline.archive.collectAsState()
     val permission by viewModel.location.permission.collectAsState()
+    val place by viewModel.place.collectAsState()
     val collapsed by settings.observe(SheetSettings.COLLAPSED).collectAsState()
     val palette by settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
 
@@ -101,7 +102,7 @@ fun ForecastSheet(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val window = archive
                     if (window == null) {
-                        HeadlineBlock(state, summary, permission, onRequestPermission, viewModel::retry, Modifier.weight(1f))
+                        HeadlineBlock(state, summary, place, permission, onRequestPermission, viewModel::retry, Modifier.weight(1f))
                         LivePill(live, offsetMinutes, onBackToLive = { timeline.select(null) })
                     } else {
                         // A past window: the nowcast and the "+30 min" axis would speak of now, so neither shows.
