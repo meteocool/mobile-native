@@ -16,6 +16,9 @@ in their own repositories; this app only talks to them over HTTP.
 - `iosApp`: the Xcode host project. Keep Swift to the minimum needed to start the
   shared UI.
 
+Packages per feature, DI, settings, strings and shared state, and how to add a
+feature: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Build
 
 Gradle, `adb`, `xcodebuild` and anything that downloads dependencies need network access.

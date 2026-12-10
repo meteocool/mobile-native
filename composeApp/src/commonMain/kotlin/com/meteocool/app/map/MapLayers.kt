@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.meteocool.app.core.location.LatLon
 import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls

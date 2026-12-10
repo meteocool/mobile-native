@@ -1,0 +1,95 @@
+package com.meteocool.shared.timeline
+
+import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarFrames
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** A radar product as the backend names it (`merged`, `hx`, `colmax`, ...). */
+data class RadarProduct(val id: String) {
+    companion object {
+        val DEFAULT = RadarProduct("merged")
+    }
+}
+
+/**
+ * The one timeline the map and the forecast sheet share: which frames exist,
+ * which one is on show, whether it plays, and which product the observed frames
+ * come from. The map draws [shown]; the sheet drives [select], [play] and [pause].
+ */
+class TimelineState(private val scope: CoroutineScope) {
+    private val _frames = MutableStateFlow(RadarFrames.EMPTY)
+    val frames: StateFlow<RadarFrames> = _frames.asStateFlow()
+
+    private val _selectedStep = MutableStateFlow<Long?>(null)
+
+    /** The chosen step, or null to follow the newest observation as new frames arrive. */
+    val selectedStep: StateFlow<Long?> = _selectedStep.asStateFlow()
+
+    private val _playing = MutableStateFlow(false)
+    val playing: StateFlow<Boolean> = _playing.asStateFlow()
+
+    private val _product = MutableStateFlow(RadarProduct.DEFAULT)
+    val product: StateFlow<RadarProduct> = _product.asStateFlow()
+
+    /** The frame on show: the selected step's, or the newest observation. */
+    val shown: StateFlow<RadarFrame?> = combine(_frames, _selectedStep) { frames, step -> shownFrame(frames, step) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    private var player: Job? = null
+
+    fun setFrames(frames: RadarFrames) {
+        _frames.value = frames
+        if (frames.frames.isEmpty()) pause()
+    }
+
+    /** Shows [step] and stops playback; null goes back to following the newest observation. */
+    fun select(step: Long?) {
+        pause()
+        _selectedStep.value = step
+    }
+
+    fun selectProduct(product: RadarProduct) {
+        _product.value = product
+    }
+
+    fun play() {
+        if (_playing.value || _frames.value.frames.isEmpty()) return
+        _playing.value = true
+        player = scope.launch {
+            while (true) {
+                val frames = _frames.value.frames
+                if (frames.isEmpty()) break
+                val current = frames.indexOfFirst { it.step == shown.value?.step }
+                val next = (current + 1) % frames.size
+                _selectedStep.value = frames[next].step
+                delay(if (next == frames.lastIndex) LAST_FRAME_MS else FRAME_MS)
+            }
+            _playing.value = false
+        }
+    }
+
+    fun pause() {
+        player?.cancel()
+        player = null
+        _playing.value = false
+    }
+
+    fun toggle() = if (_playing.value) pause() else play()
+
+    companion object {
+        const val FRAME_MS = 700L
+        const val LAST_FRAME_MS = 1500L
+
+        fun shownFrame(frames: RadarFrames, step: Long?): RadarFrame? =
+            step?.let { frames.at(it) } ?: frames.latest
+    }
+}

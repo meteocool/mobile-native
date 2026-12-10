@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_location_pending">Finding your location…</string>
+    <string name="sheet_location_denied">Allow location for the rain forecast here</string>
+    <string name="sheet_allow_location">Allow</string>
+    <string name="sheet_play">Play</string>
+    <string name="sheet_pause">Pause</string>
+    <string name="sheet_now">now</string>
+    <string name="sheet_minutes_ahead">+%1$d min</string>
+    <string name="sheet_minutes_ago">−%1$d min</string>
+    <string name="sheet_overlay_storms">Storms</string>
+    <string name="sheet_overlay_mesocyclones">Mesos</string>
+    <string name="sheet_overlay_lightning">Lightning</string>
+    <string name="sheet_overlay_motion">Motion</string>
+</resources>

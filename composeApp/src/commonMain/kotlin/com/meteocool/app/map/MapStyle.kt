@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 import com.meteocool.shared.api.TileUrls
 

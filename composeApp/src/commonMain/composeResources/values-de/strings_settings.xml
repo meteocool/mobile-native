@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_empty">Einstellungen für Karte, Warnungen und Widgets erscheinen hier.</string>
+</resources>

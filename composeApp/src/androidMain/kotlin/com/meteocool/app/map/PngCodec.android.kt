@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

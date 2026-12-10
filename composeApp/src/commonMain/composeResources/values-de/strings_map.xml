@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_loading">Radar wird geladen…</string>
+    <string name="map_error">Radar konnte nicht geladen werden</string>
+    <string name="map_offline">Offline · Radar von vor %1$d min</string>
+    <string name="map_retry">Erneut versuchen</string>
+</resources>

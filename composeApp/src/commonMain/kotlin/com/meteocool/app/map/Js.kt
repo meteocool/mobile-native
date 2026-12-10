@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

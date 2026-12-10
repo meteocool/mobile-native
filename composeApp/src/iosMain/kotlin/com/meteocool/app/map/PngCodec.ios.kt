@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf

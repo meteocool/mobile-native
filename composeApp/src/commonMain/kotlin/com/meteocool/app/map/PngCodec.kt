@@ -1,4 +1,4 @@
-package com.meteocool.app
+package com.meteocool.app.map
 
 /** A decoded image: [pixels] are 0xAARRGGBB, not premultiplied, row by row. */
 class Pixels(val width: Int, val height: Int, val pixels: IntArray)
