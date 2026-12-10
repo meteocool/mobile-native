@@ -62,4 +62,12 @@
     <string name="alerts_body_until">Pluie jusqu’à %1$s</string>
     <string name="alerts_body_now">Il pleut à votre position.</string>
     <string name="alerts_stale_place">Les alertes utilisent l\'endroit où vous étiez le %1$s. Pour qu\'elles vous suivent quand meteocool est fermé, autorisez toujours l\'accès à la position.</string>
+    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
+    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
+    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
+    <string name="alerts_downgraded_settings">Change in Settings</string>
+    <string name="alerts_downgraded_dismiss">Dismiss</string>
+    <string name="alerts_details">Show Meteorological Details</string>
+    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
+    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
 </resources>
