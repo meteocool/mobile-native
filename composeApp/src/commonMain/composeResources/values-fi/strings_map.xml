@@ -53,5 +53,5 @@
     <string name="map_archive_unavailable">Tutka-arkistoon ei saada juuri nyt yhteyttä</string>
     <string name="map_next">Seuraava</string>
     <string name="map_show">Näytä</string>
-    <string name="map_cancel">Kumoa</string>
+    <string name="map_cancel">Peruuta</string>
 </resources>
