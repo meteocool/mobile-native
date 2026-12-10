@@ -119,6 +119,19 @@ class RainAlertMonitor(
     }
 
     /**
+     * Looks again whether [place] is inside radar coverage, for the notice on the alerts
+     * screen, without alerting. Also with push, where [check] does not run on the device.
+     * Keeps the last answer when the forecast can't be fetched. Returns the place checked.
+     */
+    suspend fun refreshCoverage(place: LatLon? = place()): LatLon? = running.withLock {
+        if (!settings[AlertKeys.ENABLED] || place == null) return@withLock null
+        val intensity = AlertThresholds.clampIntensity(settings[AlertKeys.INTENSITY])
+        val forecast = api.forecast(place.lat, place.lon, intensity.toDouble()) ?: return@withLock null
+        settings[AlertKeys.OUTSIDE] = forecast.outsideCoverage
+        place
+    }
+
+    /**
      * Whether location "all the time" was taken back since an earlier check while alerts are on.
      * True once per downgrade; see [LocationDowngrade]. For the in-app dialog, which can always show.
      */

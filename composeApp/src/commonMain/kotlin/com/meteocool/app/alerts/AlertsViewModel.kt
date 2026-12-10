@@ -2,6 +2,7 @@ package com.meteocool.app.alerts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteocool.app.core.location.LatLon
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.alerts_mute_no_forecast
@@ -11,6 +12,7 @@ import com.meteocool.shared.alerts.AlertFeed
 import com.meteocool.shared.alerts.AlertList
 import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.alerts.CoverageCheck
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.settings.AppSettings
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -77,6 +80,24 @@ class AlertsViewModel(
     init {
         // WorkManager keeps its schedule, iOS needs a new request each launch; both are idempotent.
         platform.schedule(enabled.value)
+        // A new foreground fix while alerts are on rechecks coverage, so the notice follows the user.
+        viewModelScope.launch {
+            combine(enabled, location.location) { on, place -> place?.takeIf { on } }.collectLatest { place ->
+                if (place != null && CoverageCheck.due(true, place.lat, place.lon, coverageChecked)) refreshCoverage(place)
+            }
+        }
+    }
+
+    /** Where coverage was last looked up from this screen; a later fix close to it needs no new lookup. */
+    private var coverageChecked: CoverageCheck.Checked? = null
+
+    /** Looks again whether the place is inside radar coverage; on opening the alerts screen and on new fixes. */
+    fun refreshCoverage(place: LatLon? = null) {
+        if (!enabled.value) return
+        viewModelScope.launch {
+            val checked = if (place != null) monitor.refreshCoverage(place) else monitor.refreshCoverage()
+            if (checked != null) coverageChecked = CoverageCheck.Checked(checked.lat, checked.lon)
+        }
     }
 
     fun setEnabled(on: Boolean) {
