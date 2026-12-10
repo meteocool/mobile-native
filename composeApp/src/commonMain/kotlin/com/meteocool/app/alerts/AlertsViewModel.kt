@@ -14,11 +14,13 @@ import com.meteocool.shared.alerts.AlertThresholds
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.settings.AppSettings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -50,6 +52,19 @@ class AlertsViewModel(
     private val _message = MutableStateFlow<StringResource?>(null)
     val message: StateFlow<StringResource?> = _message.asStateFlow()
 
+    /**
+     * When alerts are on without background location and the place they check was
+     * last updated over an hour ago: that time, for a hint on the alerts screen.
+     */
+    val stalePlace: StateFlow<Long?> = combine(
+        enabled,
+        platform.backgroundLocation,
+        settings.observe(AlertKeys.LAST_AT),
+        flow { while (true) { emit(Unit); delay(60_000) } },
+    ) { on, background, lastAt, _ ->
+        lastAt.takeIf { on && !background && it > 0 && AlertRepository.nowSeconds() - it > STALE_SECONDS }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init {
         // WorkManager keeps its schedule, iOS needs a new request each launch; both are idempotent.
         platform.schedule(enabled.value)
@@ -57,7 +72,8 @@ class AlertsViewModel(
 
     fun setEnabled(on: Boolean) {
         settings[AlertKeys.ENABLED] = on
-        settings[AlertKeys.ARMED] = true
+        settings[AlertKeys.ALERTED_UNTIL] = 0L
+        settings[AlertKeys.HELD_UNTIL] = 0L
         platform.schedule(on)
         if (on) viewModelScope.launch { monitor.check() }
     }
@@ -76,7 +92,9 @@ class AlertsViewModel(
 
     fun markSeen() = repository.markSeen()
 
-    fun clear() = repository.clear()
+    fun clear() {
+        viewModelScope.launch { repository.clear() }
+    }
 
     fun muteFor(days: Int) = repository.setMute(AlertMute.timed(days, AlertRepository.nowSeconds()))
 
@@ -110,3 +128,5 @@ class AlertsViewModel(
         location.refreshPermission()
     }
 }
+
+private const val STALE_SECONDS = 60 * 60L

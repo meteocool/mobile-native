@@ -66,6 +66,7 @@ import com.meteocool.app.resources.alerts_muted_until
 import com.meteocool.app.resources.alerts_off_title
 import com.meteocool.app.resources.alerts_ok
 import com.meteocool.app.resources.alerts_settings
+import com.meteocool.app.resources.alerts_stale_place
 import com.meteocool.app.resources.alerts_test_label
 import com.meteocool.app.resources.alerts_title
 import com.meteocool.app.resources.alerts_turn_on
@@ -84,6 +85,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AlertsScreen(modifier: Modifier = Modifier) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    AlertsBackHandler(enabled = showSettings) { showSettings = false }
     Box(modifier.fillMaxSize()) {
         if (showSettings) AlertsSettings(onBack = { showSettings = false }) else AlertHistoryList(onSettings = { showSettings = true })
     }
@@ -97,6 +99,7 @@ private fun AlertHistoryList(onSettings: () -> Unit) {
     val heavyOnly by viewModel.heavyOnly.collectAsStateWithLifecycle()
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val mute by viewModel.mute.collectAsStateWithLifecycle()
+    val stalePlace by viewModel.stalePlace.collectAsStateWithLifecycle()
     // "New" marks what was unseen when the tab opened; the badge clears right away.
     val seenAtOpen = remember { viewModel.seenUntil.value }
     var showHeld by remember { mutableStateOf(false) }
@@ -131,6 +134,17 @@ private fun AlertHistoryList(onSettings: () -> Unit) {
             }
             mute?.let { current ->
                 item { MuteBanner(current, onUnmute = viewModel::unmute) }
+            }
+            stalePlace?.let { lastAt ->
+                item {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable(onClick = onSettings)) {
+                        Text(
+                            stringResource(Res.string.alerts_stale_place, formatClock(lastAt)),
+                            Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
             }
             item {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

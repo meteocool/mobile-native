@@ -26,6 +26,12 @@ interface AlertsPlatform {
     /** Re-reads both permissions, after a system dialog or a trip to the system settings. */
     fun refreshPermissions()
 
+    /** Reads now, not from [notificationsAllowed], whether a notification would show; for background runs. */
+    suspend fun canNotify(): Boolean
+
+    /** Opens the system's notification settings for the app, for when the permission can no longer be asked for. */
+    fun openNotificationSettings()
+
     /** Posts [alert] as a local notification; tapping it opens the app. */
     suspend fun notify(alert: ReceivedAlert)
 
@@ -75,3 +81,7 @@ expect fun localDay(epochMillis: Long): Long
 
 /** The device language, e.g. "de". */
 expect fun deviceLanguage(): String
+
+/** System back while the alert settings page is shown; Android only, iOS has no back button. */
+@Composable
+expect fun AlertsBackHandler(enabled: Boolean, onBack: () -> Unit)

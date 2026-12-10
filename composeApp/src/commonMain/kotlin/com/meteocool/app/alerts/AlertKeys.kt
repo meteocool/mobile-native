@@ -22,6 +22,12 @@ object AlertKeys {
     /** Where the last check ran, for background runs that get no fresh position. */
     val LAST_LAT = SettingKey.double("alerts.lastLat", Double.NaN)
     val LAST_LON = SettingKey.double("alerts.lastLon", Double.NaN)
-    /** Whether the next rain spell may alert; cleared by an alert, set again by a dry forecast. */
-    val ARMED = SettingKey.boolean("alerts.armed", true)
+    /** Epoch seconds when that place was last updated from a position; 0 when never. */
+    val LAST_AT = SettingKey.long("alerts.lastAt", 0L)
+    /** Whether the app has asked for the notification permission (Android 13+), to tell "not yet asked" from "denied for good". */
+    val NOTIFICATIONS_ASKED = SettingKey.boolean("alerts.notificationsAsked", false)
+    /** Epoch seconds when the rain spell last alerted for ends; 0 when none. See RainAlertRules. */
+    val ALERTED_UNTIL = SettingKey.long("alerts.alertedUntil", 0L)
+    /** Epoch seconds when the spell last recorded as not delivered (notifications blocked) ends; 0 when none. */
+    val HELD_UNTIL = SettingKey.long("alerts.heldUntil", 0L)
 }

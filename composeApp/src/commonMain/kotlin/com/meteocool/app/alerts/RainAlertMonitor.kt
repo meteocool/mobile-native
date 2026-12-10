@@ -65,30 +65,45 @@ class RainAlertMonitor(
         if (mute != stored) repository.setMute(mute)
 
         val ahead = AlertThresholds.clampAhead(settings[AlertKeys.AHEAD])
-        when (val decision = RainAlertRules.decide(forecast, now, ahead, settings[AlertKeys.ARMED])) {
+        when (val decision = RainAlertRules.decide(forecast, now, ahead, settings[AlertKeys.ALERTED_UNTIL].orNone())) {
             is RainAlertDecision.Quiet -> {
-                if (decision.rearm) settings[AlertKeys.ARMED] = true
+                settings[AlertKeys.ALERTED_UNTIL] = decision.alertedUntil ?: 0L
+                if (decision.alertedUntil == null) settings[AlertKeys.HELD_UNTIL] = 0L
                 if (forecast == null) Outcome.NO_FORECAST else Outcome.QUIET
             }
             is RainAlertDecision.Alert -> {
-                settings[AlertKeys.ARMED] = false
-                val held = mute?.isActive(now) == true
-                val alert = alertFor(decision, intensity, place, "rain-${decision.arrival}").copy(muted = held)
+                val muted = mute?.isActive(now) == true
+                val delivery = RainAlertRules.delivery(decision, muted, platform.canNotify(), settings[AlertKeys.HELD_UNTIL].orNone())
+                if (delivery == RainAlertRules.Delivery.SKIP) return Outcome.HELD_BACK
+                val alert = alertFor(decision, intensity, place, "rain-${decision.arrival}")
+                    .copy(muted = delivery != RainAlertRules.Delivery.NOTIFY)
                 repository.record(alert)
-                if (held) {
-                    Outcome.HELD_BACK
-                } else {
-                    platform.notify(alert)
-                    Outcome.ALERTED
+                when (delivery) {
+                    RainAlertRules.Delivery.NOTIFY -> {
+                        platform.notify(alert)
+                        settings[AlertKeys.ALERTED_UNTIL] = decision.episodeEnd
+                        Outcome.ALERTED
+                    }
+                    RainAlertRules.Delivery.HOLD_MUTED -> {
+                        settings[AlertKeys.ALERTED_UNTIL] = decision.episodeEnd
+                        Outcome.HELD_BACK
+                    }
+                    else -> {
+                        // Blocked: the spell stays un-alerted, so it still alerts once notifications are back.
+                        settings[AlertKeys.HELD_UNTIL] = decision.episodeEnd
+                        Outcome.HELD_BACK
+                    }
                 }
             }
         }
     }
 
+    private fun Long.orNone(): Long? = takeIf { it > 0 }
+
     /** Posts and records a sample alert, so the user sees what one looks like. Ignores the mute. */
     suspend fun sendTest() {
         val now = AlertRepository.nowSeconds()
-        val sample = RainAlertDecision.Alert(10, now + 600, now + 2400, 42.0)
+        val sample = RainAlertDecision.Alert(10, now + 600, now + 2400, 42.0, episodeEnd = now + 2400)
         val alert = alertFor(sample, AlertThresholds.DEFAULT_INTENSITY, null, "test-$now").copy(test = true)
         repository.record(alert)
         platform.notify(alert)
@@ -100,6 +115,7 @@ class RainAlertMonitor(
         if (fresh != null) {
             settings[AlertKeys.LAST_LAT] = fresh.lat
             settings[AlertKeys.LAST_LON] = fresh.lon
+            settings[AlertKeys.LAST_AT] = AlertRepository.nowSeconds()
             return fresh
         }
         val lat = settings[AlertKeys.LAST_LAT]

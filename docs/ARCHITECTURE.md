@@ -113,15 +113,26 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
 
 - **On device (on today).** `RainAlertMonitor.check()` reads the nowcast for the
   last known position, applies `RainAlertRules` (the Android app's thresholds:
-  intensity in dBZ, lead time 5 to 45 minutes, one alert per rain spell) and
-  posts a local notification through `AlertsPlatform.notify`. Android runs it
-  from a WorkManager job (`RainAlertWorker`, unique periodic work `rain-alerts`,
-  every 15 minutes). iOS runs it from a `BGAppRefreshTask`
+  intensity in dBZ, lead time 5 to 45 minutes) and posts a local notification
+  through `AlertsPlatform.notify`. Android runs it from a WorkManager job
+  (`RainAlertWorker`, unique periodic work `rain-alerts`, every 15 minutes, only
+  with a network connection). iOS runs it from a `BGAppRefreshTask`
   (`com.meteocool.mobile.rain-alerts`, registered in `iOSApp.init` through
-  `registerRainAlerts()`); iOS decides when that runs, and never on the
-  simulator. The schedule is renewed at every launch, and switching alerts on
-  runs a first check straight away. Without "Allow all the time"
-  location, the check uses the place where the app was last opened.
+  `registerRainAlerts()`); the task queues its next run before it checks, iOS
+  decides when that runs, and never on the simulator. The schedule is renewed
+  at every launch, and switching alerts on runs a first check straight away.
+  Without "Allow all the time" location, the check uses the place where the
+  app was last opened, and the Alerts tab says so once that place is over an
+  hour old.
+- **One alert per rain spell.** The monitor stores the end of the spell it last
+  alerted for (`alerts.alertedUntil`), not a flag. Rain that starts more than
+  15 minutes after that end is a new spell and alerts again, so a showery day
+  gets one alert per shower; a dry forecast forgets the stored end.
+- **Held back.** While muted, an alert is recorded in the history as held back
+  and its spell counts as alerted. While notifications are blocked it is
+  recorded as held back once (`alerts.heldUntil`) but the spell is not marked
+  as alerted, so it still alerts once notifications are allowed again; the
+  badge counts only delivered alerts. A mute ends on its own when its time is up.
 - **Push from the backend (off).** `PushProvider` is stubbed on both platforms:
   `FcmPushProvider` and `ApnsPushProvider` report `available = false`. The
   monitor skips its own check while push is available, so the backend's alerts

@@ -2,11 +2,12 @@ package com.meteocool.app.alerts
 
 import com.meteocool.app.di.initKoin
 import com.meteocool.app.di.iosPlatformModule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.meteocool.shared.settings.AppSettings
 import org.koin.mp.KoinPlatform
 import platform.BackgroundTasks.BGAppRefreshTask
 import platform.BackgroundTasks.BGTaskScheduler
@@ -22,11 +23,17 @@ fun registerRainAlerts() {
         val refresh = task as? BGAppRefreshTask ?: return@registerForTaskWithIdentifier
         initKoin(iosPlatformModule())
         val koin = KoinPlatform.getKoin()
+        // Queue the next run first, as Apple recommends: if this one expires, the chain goes on.
+        koin.get<AlertsPlatform>().schedule(koin.get<AppSettings>()[AlertKeys.ENABLED])
         val job = scope.launch {
-            val success = runCatching { koin.get<RainAlertMonitor>().check() }.isSuccess
-            if (!isActive) return@launch // expired; the handler already completed the task
-            // One request at a time: queue the next run before this one ends.
-            koin.get<AlertsPlatform>().schedule(true)
+            val success = try {
+                koin.get<RainAlertMonitor>().check()
+                true
+            } catch (e: CancellationException) {
+                throw e // expired; the handler already completed the task
+            } catch (e: Exception) {
+                false
+            }
             refresh.setTaskCompletedWithSuccess(success)
         }
         refresh.expirationHandler = {

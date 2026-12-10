@@ -14,7 +14,7 @@ data class ReceivedAlert(
     val body: String,
     /** Epoch milliseconds. */
     val received: Long,
-    /** Held back while alerts were muted: recorded, never notified. */
+    /** Not delivered: held back while alerts were muted or notifications were blocked. Recorded, never notified. */
     val muted: Boolean = false,
     /** The peak reflectivity the alert was raised for, when known. */
     val dbz: Double? = null,

@@ -11,6 +11,7 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.StringResource
 import org.koin.dsl.module
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
@@ -25,11 +26,14 @@ import platform.Foundation.NSDateFormatterNoStyle
 import platform.Foundation.NSDateFormatterShortStyle
 import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
+import platform.Foundation.NSURL
 import platform.Foundation.currentLocale
 import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.languageCode
 import platform.Foundation.localTimeZone
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -50,6 +54,7 @@ import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import kotlin.coroutines.resume
 import kotlin.math.floor
 
 /** The BGTaskScheduler identifier; also listed in Info.plist under BGTaskSchedulerPermittedIdentifiers. */
@@ -79,13 +84,28 @@ class IosAlertsPlatform : AlertsPlatform {
 
     override fun refreshPermissions() {
         _backgroundLocation.value = readBackground()
+        readNotifications { allowed -> dispatch_async(dispatch_get_main_queue()) { _notificationsAllowed.value = allowed } }
+    }
+
+    override suspend fun canNotify(): Boolean = suspendCancellableCoroutine { done ->
+        readNotifications { allowed -> done.resume(allowed == true) }
+    }
+
+    override fun openNotificationSettings() {
+        val url = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString) ?: return
+        UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
+    }
+
+    /** True, false, or null while iOS will still ask. */
+    private fun readNotifications(result: (Boolean?) -> Unit) {
         center.getNotificationSettingsWithCompletionHandler { settings ->
-            val allowed = when (settings?.authorizationStatus) {
-                UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral -> true
-                UNAuthorizationStatusNotDetermined -> null
-                else -> false
-            }
-            dispatch_async(dispatch_get_main_queue()) { _notificationsAllowed.value = allowed }
+            result(
+                when (settings?.authorizationStatus) {
+                    UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral -> true
+                    UNAuthorizationStatusNotDetermined -> null
+                    else -> false
+                },
+            )
         }
     }
 
@@ -160,9 +180,15 @@ actual fun alertsPlatformModule() = module {
     single<PushProvider> { ApnsPushProvider() }
 }
 
+/** iOS asks once; after a "Don't Allow" only the system settings can turn notifications on. */
 @Composable
-actual fun rememberNotificationPermissionRequest(platform: AlertsPlatform): () -> Unit =
-    { (platform as? IosAlertsPlatform)?.requestNotifications() }
+actual fun rememberNotificationPermissionRequest(platform: AlertsPlatform): () -> Unit = {
+    if (platform.notificationsAllowed.value == false) platform.openNotificationSettings()
+    else (platform as? IosAlertsPlatform)?.requestNotifications()
+}
+
+@Composable
+actual fun AlertsBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 @Composable
 actual fun rememberBackgroundLocationRequest(platform: AlertsPlatform): () -> Unit =

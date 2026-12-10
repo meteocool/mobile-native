@@ -5,16 +5,24 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -26,11 +34,13 @@ import com.meteocool.app.resources.alerts_channel_description
 import com.meteocool.app.resources.alerts_channel_name
 import com.meteocool.shared.alerts.PushSource
 import com.meteocool.shared.alerts.ReceivedAlert
+import com.meteocool.shared.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.koin.compose.koinInject
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import java.text.DateFormat
@@ -58,6 +68,16 @@ class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
         _backgroundLocation.value = readBackground()
     }
 
+    override suspend fun canNotify(): Boolean = readNotifications()
+
+    override fun openNotificationSettings() {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
     override suspend fun notify(alert: ReceivedAlert) {
         if (!readNotifications()) return
         notifications.createNotificationChannel(
@@ -82,7 +102,10 @@ class AndroidAlertsPlatform(private val context: Context) : AlertsPlatform {
     override fun schedule(enabled: Boolean) {
         val work = WorkManager.getInstance(context)
         if (enabled) {
-            val request = PeriodicWorkRequestBuilder<RainAlertWorker>(15, TimeUnit.MINUTES).build()
+            // Without a connection there is no forecast to check.
+            val request = PeriodicWorkRequestBuilder<RainAlertWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
             work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
         } else {
             work.cancelUniqueWork(WORK)
@@ -138,13 +161,38 @@ actual fun alertsPlatformModule() = module {
     single<PushProvider> { FcmPushProvider() }
 }
 
+/**
+ * Asks for POST_NOTIFICATIONS while Android still shows the dialog. Once it no longer
+ * does (denied twice, granted but switched off, or before Android 13), opens the
+ * app's notification settings instead.
+ */
 @Composable
 actual fun rememberNotificationPermissionRequest(platform: AlertsPlatform): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { platform.refreshPermissions() }
+    val activity = LocalContext.current.findActivity()
+    val settings = koinInject<AppSettings>()
     return {
-        if (Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else platform.refreshPermissions()
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val canAsk = Build.VERSION.SDK_INT >= 33 && activity != null &&
+            activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED &&
+            (!settings[AlertKeys.NOTIFICATIONS_ASKED] || activity.shouldShowRequestPermissionRationale(permission))
+        if (canAsk) {
+            settings[AlertKeys.NOTIFICATIONS_ASKED] = true
+            launcher.launch(permission)
+        } else {
+            platform.openNotificationSettings()
+        }
     }
 }
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Composable
+actual fun AlertsBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
 
 @Composable
 actual fun rememberBackgroundLocationRequest(platform: AlertsPlatform): () -> Unit {

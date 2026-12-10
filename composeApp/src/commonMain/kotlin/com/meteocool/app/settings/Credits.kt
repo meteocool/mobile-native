@@ -67,7 +67,7 @@ val LICENCES = listOf(
     Licence("Material Symbols (icons)", "Apache 2.0", "https://github.com/google/material-design-icons"),
     Licence("MapLibre Native, maplibre-native-ffi", "BSD 2-Clause", "https://github.com/maplibre/maplibre-native/blob/main/LICENSE.md"),
     Licence("MapLibre Compose", "BSD 3-Clause", "https://github.com/maplibre/maplibre-compose/blob/main/LICENSE"),
-    Licence("Compose Multiplatform, AndroidX Activity, Lifecycle and Glance", "Apache 2.0", APACHE_2),
+    Licence("Compose Multiplatform, AndroidX Activity, Lifecycle, Glance and WorkManager", "Apache 2.0", APACHE_2),
     Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization", "Apache 2.0", APACHE_2),
     Licence("Ktor client, OkHttp", "Apache 2.0", APACHE_2),
     Licence("Koin", "Apache 2.0", APACHE_2),
