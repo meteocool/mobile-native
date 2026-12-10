@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">Die Radarkarte um einen Ort, mit Beginn oder Ende des Regens.</string>
+    <string name="widget_forecast_name">Regenvorhersage</string>
+    <string name="widget_forecast_description">Die Regenvorhersage für einen Ort als Diagramm, auf Wunsch mit Karte.</string>
+    <string name="widget_clock_name">Regenuhr</string>
+    <string name="widget_clock_description">Die nächsten ein oder zwei Stunden Regen für einen Ort, als Zifferblatt.</string>
+    <string name="widget_places_name">Orte</string>
+    <string name="widget_places_description">Wann der Regen beginnt oder endet, für bis zu sechs Orte.</string>
+    <string name="widget_set_up">Tippen, um das Widget einzurichten</string>
+    <string name="widget_edit">Widget ändern</string>
+    <string name="widget_current_place">Aktueller Standort</string>
+    <string name="widget_rain_until">Regen bis %1$s</string>
+    <string name="widget_rain_continues">Regen hält an</string>
+    <string name="widget_rain_from">Regen ab %1$s</string>
+    <string name="widget_dry_through">Trocken bis %1$s</string>
+    <string name="widget_as_of">Vorhersage von %1$s</string>
+    <string name="widget_tap_refresh">Zum Aktualisieren ↻ tippen</string>
+    <string name="widget_hours">%1$d h</string>
+</resources>

@@ -139,7 +139,6 @@ struct NowcastWidgetView: View {
     }
 }
 
-@main
 struct MeteocoolWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NowcastWidget", provider: NowcastProvider()) { entry in

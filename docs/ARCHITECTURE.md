@@ -35,11 +35,11 @@ shared ones:
 | `map.sheet` | `ForecastSheet`, collapsible: nowcast headline with the place name, rain chart that scrubs the timeline, play and live pill, legend, overlay chips, and the actions Share, Earlier days and, while alerts are off, Alert me here. `ForecastSheetViewModel` fetches the forecast for the device's place and names it through the device geocoder (`DeviceGeocoder`, `PlaceName` in shared: only for a real fix with the permission granted, never asking for it; a name that arrives after location was turned off is dropped). |
 | `alerts` | Rain alerts: `AlertsScreen` (history), `AlertsSettings` (switch, threshold, lead time, mute), `AlertsViewModel`, `AlertRepository` (history, seen mark, mute), `RainAlertMonitor` (the on-device check), `AlertKeys` (its settings keys), `AlertsTabIcon` (the badged tab icon). `AlertsPlatform` / `PushProvider` are the platform seams. |
 | `settings` | `SettingsScreen` (theme, units, map options, alerts link, data sources, licences, about), `Credits`, `AppVersion`. |
-| `widget` | `WidgetLocationSync`: hands the app's position to the home-screen widgets. |
+| `widget` | `WidgetLocationSync`: hands the app's position to the home-screen widgets. `setup`: `WidgetSetup` (a configured widget's place and options) and `PlacePicker` (pick a place on the map). |
 
 `shared` (`com.meteocool.shared`): `api`, `radar`, `forecast`, `overlays`,
 `settings`, `timeline`, `units` (`RainRate`), `widget` (`NowcastLoader`,
-`WidgetNowcast`, `WidgetSettings`; `WidgetBridge` for Swift in `iosMain`), `alerts`
+`WidgetNowcast`, `WidgetSettings`, `WidgetConfig`, `WidgetForecast`, `PlaceSearch`; `WidgetBridge` for Swift in `iosMain`), `alerts`
 (alert rules and thresholds, history, mute, the push registration payload and
 `PushApi`).
 `SharedServices` builds the HTTP client, API and settings without Koin, for
@@ -47,7 +47,7 @@ the widgets, which run without the app.
 
 ## Home-screen widgets
 
-Both widgets show the same nowcast, computed in `shared/widget`:
+The nowcast widget shows rain at the current position, computed in `shared/widget`:
 
 - Android: `androidApp/.../widget`, a Glance `NowcastWidget` with its receiver in
   the manifest. It refreshes every 30 minutes, on its refresh button and when
@@ -56,9 +56,42 @@ Both widgets show the same nowcast, computed in `shared/widget`:
   linking the `MeteocoolShared` framework from `:shared`. The app reloads its
   timelines when it goes to the background.
 
-The position comes from the system when the widget may ask for it, else from
+Its position comes from the system when the widget may ask for it, else from
 the last fix the app saved (`WidgetSettings`). On iOS the app and the extension
 share it through the App Group `group.com.meteocool.mobile`.
+
+### Configured widgets
+
+Each configured widget has its own place, chosen when it is added:
+
+| Widget | Shows | Android | iOS |
+|---|---|---|---|
+| Radar | the radar map around the place | yes | yes |
+| Forecast | rain summary, bar chart, optional map | yes | yes |
+| Clock | the next one or two hours as a rain dial | yes | no |
+| Places | one summary line for each of several places | yes | no |
+
+A place comes from one of three sources:
+- the current location, used only while the location permission is granted;
+- a place picked on the map;
+- a forward search with the platform geocoder, which needs no permission.
+
+Shared logic sits in `shared/widget`: `WidgetConfig` (the per-widget settings),
+`WidgetForecast` (summary, steps, `WidgetMap` for the preview image URL) and
+`PlaceSearch`. `MeteocoolApi.mapPreview` downloads the map image.
+
+- Android: `ConfiguredWidget.kt` holds one Glance widget and receiver per kind,
+  refreshed by `ConfiguredWidgetsWorker` every 15 minutes, on the refresh button
+  and when the app goes to the background. `WidgetSetupActivity` is the
+  configure activity. It shows the Compose `WidgetSetup` screen, which includes
+  the map picker. `WidgetDrawing` draws the chart, dial and map into bitmaps.
+- iOS: `PlaceWidgets.swift` holds AppIntent widgets for Radar and Forecast.
+  Their place is set in the system's widget edit sheet:
+  - "Current location";
+  - or a search through `CLGeocoder`.
+
+  The edit sheet cannot show a map, so iOS has no map picking. Clock and
+  Places are Android only for now.
 
 ## Dependency injection
 

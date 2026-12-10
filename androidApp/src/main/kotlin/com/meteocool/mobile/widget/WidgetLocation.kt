@@ -19,10 +19,19 @@ internal object WidgetLocation {
         return WidgetSettings.lastFix(settings, now)
     }
 
-    private fun lastKnown(context: Context): Triple<Double, Double, Long>? {
-        val granted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    /**
+     * The position for a widget set to the current location: only while the app may use
+     * the location, so revoking the permission also stops the widget using the last fix.
+     */
+    fun currentIfAllowed(context: Context, settings: AppSettings): Pair<Double, Double>? =
+        if (granted(context)) current(context, settings) else null
+
+    private fun granted(context: Context) =
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-        if (!granted) return null
+
+    private fun lastKnown(context: Context): Triple<Double, Double, Long>? {
+        if (!granted(context)) return null
         val manager = context.getSystemService(LocationManager::class.java) ?: return null
         return try {
             manager.getProviders(true)
