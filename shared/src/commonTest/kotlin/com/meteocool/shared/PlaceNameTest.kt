@@ -3,6 +3,7 @@ package com.meteocool.shared
 import com.meteocool.shared.forecast.PlaceName
 import com.meteocool.shared.forecast.ReverseGeocoder
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -123,6 +124,32 @@ class PlaceNameTest {
         place.clear()
         answer.complete("Berlin")
         runCurrent()
+        assertNull(place.name.value)
+    }
+
+    @Test
+    fun aPlaceTurnedOffWhileAskingIsAskedAboutAgainWhenBackOn() = runTest {
+        val first = CompletableDeferred<String?>()
+        var calls = 0
+        val place = PlaceName(ReverseGeocoder { _, _ -> if (calls++ == 0) first.await() else "Berlin" }, { now })
+        launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        place.clear()
+        first.complete(null)
+        runCurrent()
+        place.update(true, 52.52, 13.40)
+        assertEquals(2, calls)
+        assertEquals("Berlin", place.name.value)
+    }
+
+    @Test
+    fun aCancelledLookupIsNotSwallowed() = runTest {
+        val place = PlaceName(ReverseGeocoder { _, _ -> awaitCancellation() }, { now })
+        val job = launch { place.update(true, 52.52, 13.40) }
+        runCurrent()
+        job.cancel()
+        runCurrent()
+        assertTrue(job.isCancelled)
         assertNull(place.name.value)
     }
 

@@ -1,5 +1,6 @@
 package com.meteocool.shared.forecast
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,7 +54,13 @@ class PlaceName(
         val geocoder = geocoder ?: return
         // Whatever comes of it, not again for this place at once: a place without a name is asked about once.
         tried = Lookup(lat, lon, now)
-        val result = runCatching { geocoder.placeName(lat, lon) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val result = try {
+            geocoder.placeName(lat, lon)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }?.trim()?.takeIf { it.isNotEmpty() }
         if (!this.allowed) {
             // Turned off while asking: the next time it is on, this place is asked about afresh.
             tried = null
