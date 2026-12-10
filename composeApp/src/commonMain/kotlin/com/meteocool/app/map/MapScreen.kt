@@ -269,13 +269,9 @@ fun MapScreen(
         if (!opened) snackbar.showSnackbar(linkUnavailable)
     }
     // Reselecting the map tab goes back to the reader, as a press of the locate button that only shows and focuses.
+    // Without the permission it does nothing: only the locate button itself asks for it.
     LaunchedEffect(recentre) {
-        if (recentre == 0) return@LaunchedEffect
-        if (!permitted) {
-            pendingLocate = true
-            requestPermission()
-            return@LaunchedEffect
-        }
+        if (recentre == 0 || !permitted) return@LaunchedEffect
         if (locate == LocateState.OFF) locate = LocateState.ACTIVE
         focus(zoomIn = false)
     }
