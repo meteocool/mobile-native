@@ -17,5 +17,5 @@
     <string name="widget_level_light">Nõrk vihm</string>
     <string name="widget_level_rain">Vihm</string>
     <string name="widget_level_heavy">Tugev vihm</string>
-    <string name="widget_level_intense">Üsna tugev vihm</string>
+    <string name="widget_level_very_heavy">Väga tugev vihm</string>
 </resources>

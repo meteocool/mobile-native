@@ -166,7 +166,7 @@ private fun levelName(context: Context, level: Int): String = context.getString(
         RainIntensity.LIGHT -> R.string.widget_level_light
         RainIntensity.RAIN -> R.string.widget_level_rain
         RainIntensity.HEAVY -> R.string.widget_level_heavy
-        else -> R.string.widget_level_intense
+        else -> R.string.widget_level_very_heavy
     },
 )
 

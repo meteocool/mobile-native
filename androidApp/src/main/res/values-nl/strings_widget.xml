@@ -17,5 +17,5 @@
     <string name="widget_level_light">Lichte regen</string>
     <string name="widget_level_rain">Regen</string>
     <string name="widget_level_heavy">Zware regen</string>
-    <string name="widget_level_intense">Flinke regen</string>
+    <string name="widget_level_very_heavy">Zeer zware regen</string>
 </resources>

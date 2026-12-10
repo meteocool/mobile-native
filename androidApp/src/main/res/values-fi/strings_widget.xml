@@ -17,5 +17,5 @@
     <string name="widget_level_light">Heikko sade</string>
     <string name="widget_level_rain">Sade</string>
     <string name="widget_level_heavy">Rankkasade</string>
-    <string name="widget_level_intense">Voimakas sade</string>
+    <string name="widget_level_very_heavy">Erittäin rankka sade</string>
 </resources>

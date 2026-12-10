@@ -17,5 +17,5 @@
     <string name="widget_level_light">Słaby deszcz</string>
     <string name="widget_level_rain">Deszcz</string>
     <string name="widget_level_heavy">Silny deszcz</string>
-    <string name="widget_level_intense">Mocniejszy deszcz</string>
+    <string name="widget_level_very_heavy">Bardzo silny deszcz</string>
 </resources>
