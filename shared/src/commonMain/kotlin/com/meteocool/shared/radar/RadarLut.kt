@@ -21,9 +21,11 @@ object RadarLut {
      * The 256 colours of [palette] as 0xAARRGGBB, by byte. Byte 0 is "no
      * echo" and 255 "no data": both transparent. Every byte below the
      * palette's first entry is transparent, every byte past its last takes
-     * the last. Unknown palettes are Classic.
+     * the last. The column products' fixed scales ([ColumnScales]) are found
+     * by their names too. Unknown palettes are Classic.
      */
-    fun forPalette(palette: String): IntArray = tables[palette] ?: tables.getValue("classic")
+    fun forPalette(palette: String): IntArray =
+        tables[palette] ?: ColumnScales.tableOf(palette) ?: tables.getValue("classic")
 
     private fun build(palette: String): IntArray {
         val (leftPad, rgba) = RadarColormaps.tables.getValue(palette)

@@ -1,5 +1,6 @@
 package com.meteocool.shared.timeline
 
+import com.meteocool.shared.radar.RadarArchive
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarFrames
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,11 @@ class TimelineState(private val scope: CoroutineScope) {
     private val _product = MutableStateFlow(RadarProduct.DEFAULT)
     val product: StateFlow<RadarProduct> = _product.asStateFlow()
 
+    private val _archive = MutableStateFlow<RadarArchive.Window?>(null)
+
+    /** The past window on show, or null for live. Its frames come in through [setFrames] like live ones. */
+    val archive: StateFlow<RadarArchive.Window?> = _archive.asStateFlow()
+
     /** The frame on show: the selected step's, or the newest observation. */
     val shown: StateFlow<RadarFrame?> = combine(_frames, _selectedStep) { frames, step -> shownFrame(frames, step) }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -59,6 +65,23 @@ class TimelineState(private val scope: CoroutineScope) {
 
     fun selectProduct(product: RadarProduct) {
         _product.value = product
+    }
+
+    /** Opens a past [window], resting on its anchor; the map loads its frames. */
+    fun openArchive(window: RadarArchive.Window) {
+        pause()
+        _frames.value = RadarFrames.EMPTY
+        _archive.value = window
+        _selectedStep.value = window.anchor
+    }
+
+    /** Goes back to live, following the newest observation. */
+    fun closeArchive() {
+        if (_archive.value == null) return
+        pause()
+        _frames.value = RadarFrames.EMPTY
+        _archive.value = null
+        _selectedStep.value = null
     }
 
     fun play() {

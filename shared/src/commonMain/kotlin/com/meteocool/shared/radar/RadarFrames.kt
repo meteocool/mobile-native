@@ -16,18 +16,30 @@ data class RadarFrame(
     /** When the radars measured it, unix seconds; a nowcast's is the observation it started from. */
     val upstreamTime: Long,
     val forecast: Boolean,
+    /**
+     * More tiles drawn with this frame, under it: the national networks' composites
+     * at the same step, which make up the `hx` product beside DWD's own. Empty for every other product.
+     */
+    val networkTileIds: List<String> = emptyList(),
+    /** The encoding of the tiles' bytes ([ProductKind.encoding]). */
+    val encoding: String = RadarLut.ENCODING,
 ) {
     /** Where the frame's tiles are: the nowcast has its own bucket, as in core's `ss.urlOf`. */
     val bucket: String get() = if (forecast) TileUrls.NOWCAST_BUCKET else TileUrls.RADAR_BUCKET
 }
 
 /**
- * The frames of `/v3/radar/timeseries?products=merged`, oldest first.
+ * The frames of `/v3/radar/timeseries?products=<product>`, oldest first.
  *
- * The observed steps are the merged European composite (`products.merged`).
- * The steps after the newest of them come from the timeseries' own `frames`,
- * DWD's nowcast, which only covers Germany: there is no merged forecast.
- * Frames in an encoding the app cannot colour are left out.
+ * The observed steps are the product's own (`products.<product>`). For `hx`,
+ * which the backend does not serve as one product, they are DWD's
+ * observations from the timeseries' own `frames`, each with every national
+ * network's composite at the same step (`networks`).
+ *
+ * For reflectivity products the steps after the newest observation come from
+ * the timeseries' own `frames`, DWD's nowcast, which only covers Germany.
+ * Echo tops and VIL have no forecast. Frames in an encoding other than the
+ * product's are left out.
  */
 data class RadarFrames(val frames: List<RadarFrame>) {
     /** The newest observed step, or null with none. */
@@ -58,29 +70,45 @@ data class RadarFrames(val frames: List<RadarFrame>) {
     companion object {
         val EMPTY = RadarFrames(emptyList())
 
-        fun parse(json: String): RadarFrames {
+        fun parse(json: String): RadarFrames = parse(json, "merged")
+
+        /** The frames of [product] ([RadarProducts]); [withForecast] false leaves the nowcast out, as in a past window. */
+        fun parse(json: String, product: String, withForecast: Boolean = true): RadarFrames {
             val root = parseJsonOrNull(json).asObjectOrNull() ?: return EMPTY
-            val merged = root.obj("products")?.obj("merged")
-            val observed = frameMap(merged, forecast = false)
+            val info = RadarProducts.of(product)
+            val observed = if (info.id == RadarProducts.HX) {
+                val networks = root.obj("networks")?.values?.map { frameMap(it.asObjectOrNull(), forecast = false) }.orEmpty()
+                frameMap(root.obj("frames"), forecast = true)
+                    .filterValues { !it.forecast }
+                    .mapValues { (step, frame) -> frame.copy(networkTileIds = networks.mapNotNull { it[step]?.tileId }) }
+            } else {
+                frameMap(root.obj("products")?.obj(info.id), forecast = false, encoding = info.kind.encoding)
+            }
             val newest = observed.keys.maxOrNull()
-            val forecast = frameMap(root.obj("frames"), forecast = true)
-                .filterValues { it.forecast }
-                .filterKeys { newest == null || it > newest }
+            val forecast = if (!withForecast || info.kind != ProductKind.REFLECTIVITY) emptyMap() else {
+                frameMap(root.obj("frames"), forecast = true)
+                    .filterValues { it.forecast }
+                    .filterKeys { newest == null || it > newest }
+            }
             return RadarFrames((observed + forecast).values.sortedBy { it.step })
         }
 
-        private fun frameMap(frames: JsonObject?, forecast: Boolean): Map<Long, RadarFrame> {
+        private fun frameMap(
+            frames: JsonObject?,
+            forecast: Boolean,
+            encoding: String = RadarLut.ENCODING,
+        ): Map<Long, RadarFrame> {
             frames ?: return emptyMap()
             return frames.entries.mapNotNull { (key, value) ->
                 val step = key.toLongOrNull() ?: return@mapNotNull null
                 val frame = value.asObjectOrNull() ?: return@mapNotNull null
                 val values = frame.obj("values")
                 val tileId = values?.string("tile_id") ?: frame.string("tile_id") ?: return@mapNotNull null
-                if (values?.string("encoding") != RadarLut.ENCODING) return@mapNotNull null
+                if (values?.string("encoding") != encoding) return@mapNotNull null
                 val source = frame.string("source")
                 // In the timeseries' own frames, observations are DWD's alone; only its nowcast is wanted there.
                 val isForecast = forecast && source != null && source != "observation"
-                step to RadarFrame(step, tileId, frame.long("upstream_time") ?: step, isForecast)
+                step to RadarFrame(step, tileId, frame.long("upstream_time") ?: step, isForecast, encoding = encoding)
             }.toMap()
         }
     }
