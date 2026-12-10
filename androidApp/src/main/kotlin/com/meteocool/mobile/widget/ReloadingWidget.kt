@@ -17,6 +17,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import kotlinx.coroutines.CancellationException
 
 private val RELOAD = longPreferencesKey("reload")
 
@@ -39,7 +40,18 @@ abstract class ReloadingWidget<T> : GlanceAppWidget() {
         provideContent {
             val reload = currentState(RELOAD) ?: 0L
             var loaded by remember { mutableStateOf(loadedAt to initial) }
-            LaunchedEffect(reload) { if (reload != loaded.first) loaded = reload to load(context, id) }
+            LaunchedEffect(reload) {
+                if (reload == loaded.first) return@LaunchedEffect
+                // A failed load keeps what is shown, and is done: not "loading" until the next reload.
+                val data = try {
+                    load(context, id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    loaded.second
+                }
+                loaded = reload to data
+            }
             Content(loaded.second, loading = reload != loaded.first)
         }
     }
