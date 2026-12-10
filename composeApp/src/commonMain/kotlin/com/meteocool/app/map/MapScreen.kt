@@ -362,6 +362,7 @@ fun MapScreen(
         )
         StatusBanner(viewModel.status, viewModel.now, viewModel::retry, Modifier.align(Alignment.TopCenter))
         ForecastSheet(
+            locationOn = locate != LocateState.OFF,
             onRequestPermission = requestPermission,
             onGoLive = viewModel::goLive,
             onShare = shareMap,

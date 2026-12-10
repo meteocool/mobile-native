@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,6 +55,8 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun ForecastSheet(
+    /** Location is on in the app: the map's locate button is not off. */
+    locationOn: Boolean,
     onRequestPermission: () -> Unit,
     /** Closes a past window for the live radar. */
     onGoLive: () -> Unit,
@@ -66,6 +69,7 @@ fun ForecastSheet(
     modifier: Modifier = Modifier,
     viewModel: ForecastSheetViewModel = koinViewModel(),
 ) {
+    LaunchedEffect(locationOn) { viewModel.setLocationOn(locationOn) }
     val timeline = viewModel.timeline
     val settings = viewModel.settings
     val frames by timeline.frames.collectAsState()
