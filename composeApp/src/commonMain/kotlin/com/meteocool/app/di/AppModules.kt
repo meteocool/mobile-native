@@ -1,6 +1,7 @@
 package com.meteocool.app.di
 
 import com.meteocool.app.alerts.alertsModule
+import com.meteocool.app.core.location.LocationSwitch
 import com.meteocool.app.links.linksModule
 import com.meteocool.app.map.mapModule
 import com.meteocool.app.map.sheet.sheetModule
@@ -17,13 +18,14 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
-/** What every feature can inject: HTTP, the backend API, settings, the shared timeline. */
+/** What every feature can inject: HTTP, the backend API, settings, the shared timeline, the location switch. */
 val coreModule = module {
     single { SharedServices.httpClient() }
     single { SharedServices.api(get()) }
     // The shared store: on iOS it is the App Group suite, so the widget reads it too.
     single<AppSettings> { SharedServices.appSettings() }
     single { TimelineState(CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    single { LocationSwitch() }
 }
 
 /** One line per feature. A new feature adds its module here. */

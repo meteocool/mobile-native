@@ -32,6 +32,11 @@ object Locate {
     fun gesture(state: LocateState): LocateState =
         if (state == LocateState.TRACKING) LocateState.ACTIVE else state
 
-    /** The state at start: on when the app may already read the location. */
-    fun initial(permitted: Boolean): LocateState = if (permitted) LocateState.ACTIVE else LocateState.OFF
+    /**
+     * Entering the map: on when the app may already read the location, else off. It never asks
+     * for the permission: only a tap on the locate button or the sheet does, so "Not now" in
+     * onboarding holds.
+     */
+    fun enter(permitted: Boolean): LocateStep =
+        LocateStep(if (permitted) LocateState.ACTIVE else LocateState.OFF)
 }

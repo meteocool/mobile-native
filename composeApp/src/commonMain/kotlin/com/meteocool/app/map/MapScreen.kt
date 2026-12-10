@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import com.meteocool.app.core.location.LocationPermission
+import com.meteocool.app.core.location.LocationSwitch
 import com.meteocool.app.core.location.rememberLocationPermissionRequest
 import com.meteocool.app.core.share.rememberShare
 import com.meteocool.app.map.layers.ArchivePicker
@@ -119,17 +120,22 @@ fun MapScreen(
     val permission by viewModel.location.permission.collectAsState()
     val location by viewModel.location.location.collectAsState()
     val requestPermission = rememberLocationPermissionRequest(viewModel.location)
-    LaunchedEffect(Unit) { if (permission == LocationPermission.UNDECIDED) requestPermission() }
     val permitted = permission == LocationPermission.GRANTED
+    // Entering the map asks for nothing: the locate button and the sheet ask on a tap.
+    var locate by rememberSaveable { mutableStateOf(Locate.enter(permitted).state) }
+    val locationSwitch = koinInject<LocationSwitch>()
+    LaunchedEffect(locate) { locationSwitch.set(locate != LocateState.OFF) }
 
     // Polling runs only while the map shows: its tab is open and the app is in front.
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val onScreen = visible && lifecycle.isAtLeast(Lifecycle.State.STARTED)
     LaunchedEffect(onScreen) { viewModel.setActive(onScreen) }
     // Location too, so the GPS rests with the map; coming back starts it again for a fresh fix.
-    DisposableEffect(viewModel.location, onScreen) {
-        if (onScreen) viewModel.location.start()
-        onDispose { if (onScreen) viewModel.location.stop() }
+    // With the locate button off the reader turned location off in the app: no updates run.
+    val locating = onScreen && locate != LocateState.OFF
+    DisposableEffect(viewModel.location, locating) {
+        if (locating) viewModel.location.start()
+        onDispose { if (locating) viewModel.location.stop() }
     }
 
     val storms by viewModel.settings.observe(MapSettings.STORMS).collectAsState()
@@ -144,7 +150,6 @@ fun MapScreen(
     val alertsEnabled by viewModel.alertsEnabled.collectAsState()
     val mute by viewModel.mute.collectAsState()
     val frames by timeline.frames.collectAsState()
-    var locate by rememberSaveable { mutableStateOf(Locate.initial(permitted)) }
     var pendingLocate by remember { mutableStateOf(false) }
     // A press into tracking zooms in once, on the tracking effect's first focus.
     var zoomOnTrack by remember { mutableStateOf(false) }

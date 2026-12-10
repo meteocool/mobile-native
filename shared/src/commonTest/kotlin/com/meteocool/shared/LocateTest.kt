@@ -18,8 +18,12 @@ class LocateTest {
     @Test
     fun `without permission the press asks for it first`() {
         assertEquals(LocateStep(LocateState.OFF, requestPermission = true), Locate.press(LocateState.OFF, permitted = false))
-        assertEquals(LocateState.OFF, Locate.initial(permitted = false))
-        assertEquals(LocateState.ACTIVE, Locate.initial(permitted = true))
+    }
+
+    @Test
+    fun `entering the map asks for nothing`() {
+        assertEquals(LocateStep(LocateState.OFF), Locate.enter(permitted = false))
+        assertEquals(LocateStep(LocateState.ACTIVE), Locate.enter(permitted = true))
     }
 
     @Test
