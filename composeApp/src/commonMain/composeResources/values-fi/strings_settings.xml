@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Asetukset</string>
-    <string name="settings_cancel">Kumoa</string>
+    <string name="settings_cancel">Peruuta</string>
     <string name="settings_back">Takaisin</string>
     <string name="settings_general">Yleiset</string>
     <string name="settings_theme">Teema</string>

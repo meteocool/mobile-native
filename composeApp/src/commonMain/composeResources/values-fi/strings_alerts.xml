@@ -7,7 +7,7 @@
     <string name="alerts_filter_heavy">Vain rankkasade</string>
     <string name="alerts_clear_history">Tyhjennä historia</string>
     <string name="alerts_clear_confirm">Poistetaanko kaikki hälytykset tästä luettelosta?</string>
-    <string name="alerts_cancel">Kumoa</string>
+    <string name="alerts_cancel">Peruuta</string>
     <string name="alerts_ok">OK</string>
     <string name="alerts_day_today">Tänään</string>
     <string name="alerts_day_yesterday">Eilen</string>
