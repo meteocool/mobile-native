@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.map_legend_dbz
 import com.meteocool.app.resources.map_legend_drizzle
+import com.meteocool.app.resources.map_legend_pictograms
 import com.meteocool.app.resources.map_legend_hail
 import com.meteocool.app.resources.map_legend_heavy_rain
 import com.meteocool.app.resources.map_legend_lightning
@@ -39,12 +43,27 @@ import com.meteocool.shared.radar.RadarProducts
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The colour scale of [product] and the pictograms of the map's overlays. */
+/**
+ * The colour scale of [product] and the pictograms of the map's overlays.
+ * The reflectivity scale is labelled in words, or in dBZ when [pictograms] is
+ * off; [onTogglePictograms] switches between them, as Android's legend does.
+ */
 @Composable
-fun Legend(product: RadarProductInfo, palette: String, modifier: Modifier = Modifier) {
+fun Legend(
+    product: RadarProductInfo,
+    palette: String,
+    modifier: Modifier = Modifier,
+    pictograms: Boolean = true,
+    onTogglePictograms: (() -> Unit)? = null,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val scale = ColumnScales.of(product.kind)
-        if (scale == null) ReflectivityScale(palette) else ColumnScaleBar(scale)
+        if (scale == null) ReflectivityScale(palette, pictograms) else ColumnScaleBar(scale)
+        if (scale == null && onTogglePictograms != null) {
+            TextButton(onClick = onTogglePictograms, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                Text(stringResource(if (pictograms) Res.string.map_legend_dbz else Res.string.map_legend_pictograms))
+            }
+        }
         Pictogram(Res.string.map_legend_storm) { StormDot(Color(0xFF2F9E44), hail = false) }
         Pictogram(Res.string.map_legend_storm_hail) { StormDot(Color(0xFFF0B429), hail = true) }
         Pictogram(Res.string.map_legend_mesocyclone) { Ring() }
@@ -58,17 +77,21 @@ fun Legend(product: RadarProductInfo, palette: String, modifier: Modifier = Modi
     }
 }
 
-/** Reflectivity from 5 to 70 dBZ in the radar palette, named as on Android. */
+/** Reflectivity from 5 to 70 dBZ in the radar palette, named as on Android or in dBZ. */
 @Composable
-private fun ReflectivityScale(palette: String) {
+private fun ReflectivityScale(palette: String, words: Boolean) {
     val table = RadarLut.forPalette(RadarProducts.palette(RadarProducts.DEFAULT, palette))
     val from = RadarLut.byteOf(5.0)
     val to = RadarLut.byteOf(70.0)
     Column {
         Bar((from..to).map { table[it] })
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf(Res.string.map_legend_drizzle, Res.string.map_legend_rain, Res.string.map_legend_heavy_rain, Res.string.map_legend_hail)
-                .forEach { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
+            if (words) {
+                listOf(Res.string.map_legend_drizzle, Res.string.map_legend_rain, Res.string.map_legend_heavy_rain, Res.string.map_legend_hail)
+                    .forEach { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
+            } else {
+                DBZ_TICKS.forEach { Text(if (it == DBZ_TICKS.last()) "$it dBZ" else "$it", style = MaterialTheme.typography.labelSmall) }
+            }
         }
     }
 }
@@ -120,3 +143,5 @@ private fun Ring() {
     Canvas(Modifier.size(22.dp)) { drawCircle(Color(0xFFE03131), style = Stroke(width = 2.5.dp.toPx())) }
 }
 
+/** The reflectivity ticks shown in place of the words, in dBZ. */
+private val DBZ_TICKS = listOf(5, 20, 35, 50, 70)

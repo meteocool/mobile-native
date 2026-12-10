@@ -60,7 +60,7 @@ fun AppShell() {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-            MapScreen(Modifier.padding(bottom = padding.calculateBottomPadding()))
+            MapScreen(Modifier.padding(bottom = padding.calculateBottomPadding()), visible = tab == Tab.MAP)
             if (tab != Tab.MAP) {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.padding(padding)) {

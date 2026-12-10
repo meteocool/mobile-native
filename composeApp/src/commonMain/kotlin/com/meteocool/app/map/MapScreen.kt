@@ -40,6 +40,21 @@ import com.meteocool.app.map.layers.Attribution
 import com.meteocool.app.map.layers.LayersSheet
 import com.meteocool.app.map.layers.MapButtons
 import com.meteocool.app.map.layers.ProductChip
+import com.meteocool.app.map.layers.RadarChip
+import com.meteocool.app.alerts.formatDateTime
+import com.meteocool.app.resources.alerts_muted_until
+import com.meteocool.app.resources.alerts_unmute
+import com.meteocool.shared.map.FeatureDetail
+import com.meteocool.shared.map.Locate
+import com.meteocool.shared.map.LocateState
+import com.meteocool.shared.radar.RadarClock
+import androidx.compose.material3.SnackbarResult
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import org.jetbrains.compose.resources.getString
+import org.maplibre.compose.camera.CameraMoveReason
+import org.maplibre.compose.interaction.ClickResult
 import com.meteocool.app.map.sheet.ForecastSheet
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.map_archive_unavailable
@@ -71,12 +86,15 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
+/** The layers a tap asks about, in this order. */
+private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels", "lightning")
+
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
 
 @OptIn(FlowPreview::class)
 @Composable
-fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewModel()) {
+fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel: MapViewModel = koinViewModel()) {
     val dark = LocalDarkTheme.current
     val client = koinInject<HttpClient>()
     val timeline = viewModel.timeline
@@ -85,6 +103,12 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
     val location by viewModel.location.location.collectAsState()
     val requestPermission = rememberLocationPermissionRequest(viewModel.location)
     LaunchedEffect(Unit) { if (permission == LocationPermission.UNDECIDED) requestPermission() }
+    val permitted = permission == LocationPermission.GRANTED
+
+    // Polling runs only while the map shows: its tab is open and the app is in front.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val onScreen = visible && lifecycle.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(onScreen) { viewModel.setActive(onScreen) }
     DisposableEffect(viewModel.location) {
         viewModel.location.start()
         onDispose { viewModel.location.stop() }
@@ -97,6 +121,13 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
     val palette by viewModel.settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
     val rotateEnabled by viewModel.settings.observe(MapSettings.ROTATE).collectAsState()
     val baseMap by viewModel.settings.observe(MapSettings.BASE_MAP).collectAsState()
+    val zoomOnStart by viewModel.settings.observe(MapSettings.ZOOM_ON_START).collectAsState()
+    val alertsEnabled by viewModel.alertsEnabled.collectAsState()
+    val mute by viewModel.mute.collectAsState()
+    val frames by timeline.frames.collectAsState()
+    var locate by rememberSaveable { mutableStateOf(Locate.initial(permitted)) }
+    var pendingLocate by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<FeatureDetail?>(null) }
     val product by viewModel.timeline.product.collectAsState()
     var layersOpen by remember { mutableStateOf(false) }
     var archiveOpen by remember { mutableStateOf(false) }
@@ -139,7 +170,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
         if (mesocyclones) MesocycloneLayer(viewModel.mesocyclones)
         if (lightning) viewModel.lightning?.let { LightningLayer(it, viewModel.now) }
         viewModel.stations?.let { StationLayer(it) }
-        location?.let { LocationLayer(it) }
+        if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }
 
     // Remember where the map rests; go to the reader once, on the first fix.
@@ -149,16 +180,38 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             .debounce(1_000)
             .collect { (_, at) -> viewModel.saveCamera(at.center.latitude, at.center.longitude, at.zoom) }
     }
-    var flown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(location != null) {
-        val at = location ?: return@LaunchedEffect
-        if (flown) return@LaunchedEffect
+    suspend fun focus(zoomIn: Boolean) {
+        val at = location ?: return
         // The map drops camera moves made before its style is ready.
         var tries = 0
         while (mapState.style.loadState !is StyleLoadState.Ready && tries++ < 40) delay(250)
-        val zoom = maxOf(mapState.cameraPosition.zoom, 8.0)
+        val zoom = if (zoomIn) maxOf(mapState.cameraPosition.zoom, 10.0) else maxOf(mapState.cameraPosition.zoom, 8.0)
         mapState.animateCamera(CameraPosition(center = Position(at.lon, at.lat), zoom = zoom).toCameraUpdate())
+    }
+    // Go to the reader once, on the first fix, unless the setting says not to.
+    var flown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(location != null) {
+        if (location == null || flown) return@LaunchedEffect
         flown = true
+        if (zoomOnStart && locate != LocateState.OFF) focus(zoomIn = false)
+    }
+    // The permission came after a press of the locate button: finish what it asked for.
+    LaunchedEffect(permitted) {
+        if (!permitted) return@LaunchedEffect
+        // Granted from the button: show and focus. Granted at the first start: show, as Android does.
+        val pressed = pendingLocate
+        pendingLocate = false
+        if (pressed || locate == LocateState.OFF && !flown) locate = LocateState.ACTIVE
+        if (pressed) focus(zoomIn = false)
+    }
+    // Tracking follows every fix; moving the map by hand stops following.
+    LaunchedEffect(location, locate) {
+        if (locate == LocateState.TRACKING) focus(zoomIn = false)
+    }
+    LaunchedEffect(mapState) {
+        snapshotFlow { mapState.cameraMoveReason }
+            .filter { it == CameraMoveReason.Gesture }
+            .collect { locate = Locate.gesture(locate) }
     }
 
     Box(modifier.fillMaxSize()) {
@@ -167,10 +220,32 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             state = mapState,
             cameraConstraints = CameraConstraints { minZoom = 2.0; maxZoom = 14.0 },
             interactions = remember(rotateEnabled) {
-                MapInteractions(MapInteractions.Standard) { camera { rotate { enabled = rotateEnabled } } }
+                MapInteractions(MapInteractions.Standard) {
+                    camera { rotate { enabled = rotateEnabled } }
+                    callbacks {
+                        click {
+                            onUnhandled { event ->
+                                scope.launch {
+                                    // One layer at a time: a feature does not say which layer drew it.
+                                    val hit = TAPPABLE.firstNotNullOfOrNull { layer ->
+                                        mapState.queryRenderedFeatures(event.screenOffset, setOf(layer))
+                                            .firstNotNullOfOrNull { f -> f.properties?.let { FeatureDetail.of(layer, it) } }
+                                    }
+                                    if (hit != null) detail = hit
+                                }
+                                ClickResult.Pass
+                            }
+                        }
+                    }
+                }
             },
         )
         Column(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp).fillMaxWidth(0.55f)) {
+            RadarChip(
+                RadarClock.chip(frames.newestObservation, shown?.step, viewModel.now),
+                archive = archive != null,
+                Modifier.padding(bottom = 6.dp),
+            )
             ProductChip(product.id, onClick = { layersOpen = true })
             Attribution(Modifier.padding(top = 6.dp))
         }
@@ -182,6 +257,31 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
                 val at = mapState.cameraPosition
                 share(viewModel.shareLink(MapLink.View(at.center.latitude, at.center.longitude, at.zoom), language))
             },
+            locate = locate,
+            onLocate = {
+                val step = Locate.press(locate, permitted)
+                if (step.requestPermission) {
+                    pendingLocate = true
+                    requestPermission()
+                }
+                locate = step.state
+                if (step.focus) scope.launch { focus(zoomIn = step.zoom) }
+            },
+            muted = mute?.takeIf { it.isActive(MapViewModel.nowSeconds()) }.let { if (alertsEnabled) it != null else null },
+            onMute = {
+                val previous = mute
+                if (previous != null && previous.isActive(MapViewModel.nowSeconds())) {
+                    viewModel.unmute()
+                } else {
+                    viewModel.muteForADay()
+                    val until = viewModel.mute.value?.until
+                    scope.launch {
+                        val text = until?.let { getString(Res.string.alerts_muted_until, formatDateTime(it)) } ?: return@launch
+                        val result = snackbar.showSnackbar(text, actionLabel = getString(Res.string.alerts_unmute), withDismissAction = false)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.restoreMute(previous)
+                    }
+                }
+            },
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
         )
         StatusBanner(viewModel.status, viewModel.now, viewModel::retry, Modifier.align(Alignment.TopCenter))
@@ -191,6 +291,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.Center))
+        detail?.let { FeatureSheet(it, viewModel.now, onDismiss = { detail = null }) }
         if (layersOpen) LayersSheet(viewModel.settings, viewModel::selectProduct, onDismiss = { layersOpen = false })
         val coverage = viewModel.archiveCoverage
         if (archiveOpen && coverage != null) {

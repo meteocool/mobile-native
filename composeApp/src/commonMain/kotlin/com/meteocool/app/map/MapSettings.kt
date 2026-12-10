@@ -31,6 +31,12 @@ object MapSettings {
 
     val BASE_MAP = SettingKey.enum("map.basemap", BaseMap.METEOCOOL)
 
+    /** Fly to the reader's location when the map starts, as Android's `map_zoom`. */
+    val ZOOM_ON_START = SettingKey.boolean("map.zoom_on_start", true)
+
+    /** The map legend in words and pictograms; false shows the dBZ values instead. */
+    val LEGEND_PICTOGRAMS = SettingKey.boolean("map.legend.pictograms", true)
+
     /** The last camera, restored when the location is not known; Germany before the first. */
     val CAMERA_LAT = SettingKey.double("map.camera.lat", 51.0)
     val CAMERA_LON = SettingKey.double("map.camera.lon", 10.4)

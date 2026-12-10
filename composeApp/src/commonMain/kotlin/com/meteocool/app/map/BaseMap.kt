@@ -9,6 +9,12 @@ enum class BaseMap {
     /** The default: muted, light or dark with the system, so the radar reads on top. */
     METEOCOOL,
 
+    /** meteocool's own, always light. */
+    LIGHT,
+
+    /** meteocool's own, always dark. */
+    DARK,
+
     /** Closer to standard OpenStreetMap: landuse, the road hierarchy, buildings, region borders. */
     OSM,
 
