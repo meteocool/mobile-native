@@ -7,28 +7,38 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CoverageCheckTest {
-    private val sanFrancisco = Checked(37.785, -122.406)
-    private val berlin = Checked(52.52, 13.405)
-
-    @Test
-    fun nothingIsCheckedWhileAlertsAreOff() {
-        assertFalse(CoverageCheck.due(enabled = false, berlin.lat, berlin.lon, last = null))
-        assertFalse(CoverageCheck.due(enabled = false, berlin.lat, berlin.lon, last = sanFrancisco))
-    }
+    private val now = 1_800_000_000_000L
+    private val berlin = Checked(52.52, 13.405, now, answered = true)
 
     @Test
     fun theFirstFixIsChecked() {
-        assertTrue(CoverageCheck.due(enabled = true, berlin.lat, berlin.lon, last = null))
+        assertTrue(CoverageCheck.due(berlin.lat, berlin.lon, now, last = null))
     }
 
     @Test
     fun aMoveToAnotherPlaceIsChecked() {
-        assertTrue(CoverageCheck.due(enabled = true, berlin.lat, berlin.lon, last = sanFrancisco))
+        val sanFrancisco = Checked(37.785, -122.406, now, answered = true)
+        assertTrue(CoverageCheck.due(berlin.lat, berlin.lon, now, last = sanFrancisco))
     }
 
     @Test
-    fun jitterAroundTheCheckedPlaceIsNot() {
-        // About 100 m north of the last check.
-        assertFalse(CoverageCheck.due(enabled = true, berlin.lat + 0.001, berlin.lon, last = berlin))
+    fun aMoveOfAboutFifteenKilometresIsChecked() {
+        assertTrue(CoverageCheck.due(berlin.lat + 0.135, berlin.lon, now + 1, last = berlin))
+    }
+
+    @Test
+    fun aMoveWithinTheTownIsNot() {
+        // About 5 km and about 100 m north of the last check.
+        assertFalse(CoverageCheck.due(berlin.lat + 0.045, berlin.lon, now + 1, last = berlin))
+        assertFalse(CoverageCheck.due(berlin.lat + 0.001, berlin.lon, now + 1, last = berlin))
+    }
+
+    @Test
+    fun aRunningOrFailedLookupHoldsTheNextOneOffForAFewMinutes() {
+        val attempt = berlin.copy(answered = false)
+        val far = 37.785 to -122.406
+        assertFalse(CoverageCheck.due(far.first, far.second, now + CoverageCheck.RETRY_MILLIS - 1, last = attempt))
+        assertFalse(CoverageCheck.due(berlin.lat, berlin.lon, now + 60_000, last = attempt))
+        assertTrue(CoverageCheck.due(berlin.lat, berlin.lon, now + CoverageCheck.RETRY_MILLIS, last = attempt))
     }
 }

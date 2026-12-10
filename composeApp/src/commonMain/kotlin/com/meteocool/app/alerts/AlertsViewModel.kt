@@ -21,11 +21,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
 
 class AlertsViewModel(
@@ -81,23 +82,41 @@ class AlertsViewModel(
         // WorkManager keeps its schedule, iOS needs a new request each launch; both are idempotent.
         platform.schedule(enabled.value)
         // A new foreground fix while alerts are on rechecks coverage, so the notice follows the user.
+        // Collected in place: a fix that comes in during a lookup waits for it, then meets its record.
         viewModelScope.launch {
-            combine(enabled, location.location) { on, place -> place?.takeIf { on } }.collectLatest { place ->
-                if (place != null && CoverageCheck.due(true, place.lat, place.lon, coverageChecked)) refreshCoverage(place)
+            combine(enabled, location.location) { on, place -> place?.takeIf { on } }.collect { place ->
+                if (place != null) refreshCoverageAt(place)
             }
         }
     }
 
-    /** Where coverage was last looked up from this screen; a later fix close to it needs no new lookup. */
+    /** The clock for [CoverageCheck]; replaced in tests. */
+    internal var nowMillis: () -> Long = AlertRepository::nowMillis
+
+    /** One coverage lookup at a time, so the next one sees the last one's record. */
+    private val coverage = Mutex()
+
+    /** The last coverage lookup from the app, recorded as it starts; see [CoverageCheck]. */
     private var coverageChecked: CoverageCheck.Checked? = null
 
-    /** Looks again whether the place is inside radar coverage; on opening the alerts screen and on new fixes. */
-    fun refreshCoverage(place: LatLon? = null) {
-        if (!enabled.value) return
-        viewModelScope.launch {
-            val checked = if (place != null) monitor.refreshCoverage(place) else monitor.refreshCoverage()
-            if (checked != null) coverageChecked = CoverageCheck.Checked(checked.lat, checked.lon)
-        }
+    /**
+     * The alerts screen was opened: its notice may stem from a check at another place.
+     * With a live fix the collector above follows it already; without one this looks
+     * from where a check would run, through the same [CoverageCheck].
+     */
+    fun onScreenOpened() {
+        if (location.location.value != null) return
+        viewModelScope.launch { monitor.currentPlace()?.let { refreshCoverageAt(it) } }
+    }
+
+    private suspend fun refreshCoverageAt(place: LatLon) = coverage.withLock {
+        if (!enabled.value) return@withLock
+        val now = nowMillis()
+        if (!CoverageCheck.due(place.lat, place.lon, now, coverageChecked)) return@withLock
+        val attempt = CoverageCheck.Checked(place.lat, place.lon, now)
+        coverageChecked = attempt
+        // Unless alerts were switched on again meanwhile, which starts the record afresh.
+        if (monitor.refreshCoverage(place) && coverageChecked === attempt) coverageChecked = attempt.copy(answered = true)
     }
 
     fun setEnabled(on: Boolean) {
@@ -105,7 +124,14 @@ class AlertsViewModel(
         settings[AlertKeys.ALERTED_UNTIL] = 0L
         settings[AlertKeys.HELD_UNTIL] = 0L
         platform.schedule(on)
-        if (on) viewModelScope.launch { monitor.check(background = false) }
+        if (!on) return
+        // Turned on again, maybe elsewhere: the next fix looks again, wherever the last lookup was.
+        coverageChecked = null
+        viewModelScope.launch {
+            monitor.check(background = false)
+            // With push the check leaves the notice alone, and without a fix no lookup follows one.
+            if (monitor.pushAvailable && location.location.value == null) monitor.currentPlace()?.let { refreshCoverageAt(it) }
+        }
     }
 
     fun setDetails(on: Boolean) {

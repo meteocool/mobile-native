@@ -94,7 +94,7 @@ fun AlertsScreen(modifier: Modifier = Modifier, openSettings: Boolean = false, o
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val viewModel = koinViewModel<AlertsViewModel>()
     // The coverage notice may stem from a check at another place; look again on opening.
-    LaunchedEffect(Unit) { viewModel.refreshCoverage() }
+    LaunchedEffect(Unit) { viewModel.onScreenOpened() }
     LaunchedEffect(openSettings) {
         if (!openSettings) return@LaunchedEffect
         viewModel.setEnabled(true)

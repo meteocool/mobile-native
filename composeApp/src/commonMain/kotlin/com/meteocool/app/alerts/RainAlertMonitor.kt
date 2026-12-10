@@ -121,15 +121,22 @@ class RainAlertMonitor(
     /**
      * Looks again whether [place] is inside radar coverage, for the notice on the alerts
      * screen, without alerting. Also with push, where [check] does not run on the device.
-     * Keeps the last answer when the forecast can't be fetched. Returns the place checked.
+     * Keeps the last answer when the forecast can't be fetched. Leaves the place the
+     * alerts check ([place]) alone: this lookup is not a check. Returns whether it answered.
      */
-    suspend fun refreshCoverage(place: LatLon? = place()): LatLon? = running.withLock {
-        if (!settings[AlertKeys.ENABLED] || place == null) return@withLock null
+    suspend fun refreshCoverage(place: LatLon): Boolean = running.withLock {
+        if (!settings[AlertKeys.ENABLED]) return@withLock false
         val intensity = AlertThresholds.clampIntensity(settings[AlertKeys.INTENSITY])
-        val forecast = api.forecast(place.lat, place.lon, intensity.toDouble()) ?: return@withLock null
+        val forecast = api.forecast(place.lat, place.lon, intensity.toDouble()) ?: return@withLock false
         settings[AlertKeys.OUTSIDE] = forecast.outsideCoverage
-        place
+        true
     }
+
+    /** Whether the backend alerts by push, so [check] leaves the coverage notice alone. */
+    val pushAvailable: Boolean get() = push.available
+
+    /** Where a check would run now, as [place] has it, without recording it as the checked place. */
+    fun currentPlace(): LatLon? = location.location.value ?: platform.lastKnownPlace() ?: storedPlace()
 
     /**
      * Whether location "all the time" was taken back since an earlier check while alerts are on.
@@ -175,6 +182,10 @@ class RainAlertMonitor(
             settings[AlertKeys.LAST_AT] = AlertRepository.nowSeconds()
             return fresh
         }
+        return storedPlace()
+    }
+
+    private fun storedPlace(): LatLon? {
         val lat = settings[AlertKeys.LAST_LAT]
         val lon = settings[AlertKeys.LAST_LON]
         return if (lat.isNaN() || lon.isNaN()) null else LatLon(lat, lon)

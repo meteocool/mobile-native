@@ -197,9 +197,15 @@ Two ways an alert can reach the phone, behind one switch in `AlertsSettings`:
   none carries a reflectivity (`RainForecast.outsideCoverage`). The monitor
   stores that per check (`alerts.outsideCoverage`); the Alerts tab and the
   alert settings then say that alerts stay on but start only inside coverage.
-  So the note follows the user, `RainAlertMonitor.refreshCoverage` looks again
-  when the Alerts screen opens and, while alerts are on, on each foreground
-  location fix that moved a kilometre from the last lookup (`CoverageCheck`).
+  So the note follows the user, `RainAlertMonitor.refreshCoverage` looks again,
+  while alerts are on, on a foreground location fix that moved about 10 km from
+  the last lookup, and on opening the Alerts screen when there is no live fix
+  yet (then from where a check would run). Both go through `CoverageCheck`, one
+  lookup at a time: each lookup is recorded as it starts, so fixes during it
+  start none, and after a failed one the next waits five minutes. Turning
+  alerts on starts the record afresh; with push, where the on-device check does
+  not run, it also looks once when there is no fix. The lookup does not move
+  the place the alerts check (`alerts.lastAt` stays as it was).
   This uses no background location beyond what the checks already use.
   The response has no coverage field, so a radar outage that leaves every
   frame without a reflectivity looks the same and shows the same note until
