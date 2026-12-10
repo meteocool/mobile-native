@@ -55,6 +55,17 @@ class TimelineState(private val scope: CoroutineScope) {
 
     private var loader: (suspend (RadarFrame) -> Unit)? = null
 
+    private var playFrom: Long? = null
+
+    /**
+     * The earliest step playback runs through, or null for every frame. The sheet sets it to the
+     * first frame its chart can select, so a wrap lands where the chart's needle can show it
+     * instead of on older frames the needle would sit pinned to the chart's edge for.
+     */
+    fun setPlayFrom(step: Long?) {
+        playFrom = step
+    }
+
     /**
      * What playback waits for before it moves on: [load] gets the frame after the one on show
      * while that one holds, and the step only comes once both the hold and the load are over.
@@ -103,10 +114,9 @@ class TimelineState(private val scope: CoroutineScope) {
             while (true) {
                 val frames = _frames.value.frames
                 if (frames.isEmpty()) break
-                val current = frames.indexOfFirst { it.step == shown.value?.step }
-                val next = (current + 1) % frames.size
+                val next = nextIndex(frames, shown.value?.step, playFrom)
                 _selectedStep.value = frames[next].step
-                val following = frames[(next + 1) % frames.size]
+                val following = frames[nextIndex(frames, frames[next].step, playFrom)]
                 coroutineScope {
                     loader?.let { load -> launch { load(following) } }
                     delay(if (next == frames.lastIndex) LAST_FRAME_MS else FRAME_MS)
@@ -127,6 +137,16 @@ class TimelineState(private val scope: CoroutineScope) {
     companion object {
         const val FRAME_MS = 700L
         const val LAST_FRAME_MS = 1500L
+
+        /**
+         * The index playback shows after [current]: the next frame, or after the last one (or from a
+         * frame before [playFrom], or an unknown one) the first frame at or after [playFrom].
+         */
+        fun nextIndex(frames: List<RadarFrame>, current: Long?, playFrom: Long?): Int {
+            val first = playFrom?.let { from -> frames.indexOfFirst { it.step >= from }.takeIf { it >= 0 } } ?: 0
+            val at = frames.indexOfFirst { it.step == current }
+            return if (at < first || at >= frames.lastIndex) first else at + 1
+        }
 
         fun shownFrame(frames: RadarFrames, step: Long?): RadarFrame? =
             step?.let { frames.at(it) } ?: frames.latest

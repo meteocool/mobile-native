@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -84,6 +85,14 @@ fun ForecastSheet(
     val now = viewModel.now
     val summary = remember(state, now) { state.summary(now) }
     val live = selected == null
+    // With the chart as the scrubber, playback runs through the frames the chart can select: the
+    // older look-back frames would only pin its needle to the left edge for a minute after a wrap.
+    val chartShown = summary != null && archive == null
+    val playFrom = summary?.bars?.firstOrNull()?.takeIf { chartShown }?.let { frames.snap(it.time) }
+    DisposableEffect(timeline, playFrom) {
+        timeline.setPlayFrom(playFrom)
+        onDispose { timeline.setPlayFrom(null) }
+    }
     val offsetMinutes = shown?.step?.let { step -> frames.newestObservation?.let { ((step - it) / 60).toInt() } }
     val setCollapsed = { value: Boolean -> settings[SheetSettings.COLLAPSED] = value }
     val toggleLabel = stringResource(if (collapsed) Res.string.sheet_expand else Res.string.sheet_collapse)
@@ -132,7 +141,7 @@ fun ForecastSheet(
             }
             AnimatedVisibility(visible = !collapsed, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (summary != null && archive == null) {
+                    if (chartShown) {
                         RainChart(summary, frames, shown?.step, live, palette, onSelect = timeline::select)
                     } else {
                         FrameSlider(frames, shown?.step, onSelect = timeline::select)
