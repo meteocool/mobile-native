@@ -4,6 +4,7 @@ import com.meteocool.shared.asObjectOrNull
 import com.meteocool.shared.double
 import com.meteocool.shared.parseJsonOrNull
 import com.meteocool.shared.string
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,6 +14,7 @@ import kotlin.math.min
  * The radar timeseries for one place: reflectivity per frame, observations
  * first, then the nowcast. Missing radar never means dry.
  */
+@Serializable
 data class RainForecast(
     val start: Long,
     val interval: Int,
@@ -29,12 +31,20 @@ data class RainForecast(
 
     fun at(index: Int): Long = start + index.toLong() * interval
 
-    fun fresh(nowSeconds: Long): Boolean = interval in 1..1800 && observed in 1 until dbz.size &&
-        nowSeconds - at(observed - 1) in -60..maxOf(900L, interval * 3L) &&
-        at(dbz.lastIndex) > nowSeconds
+    /**
+     * Whether the series can say anything about [nowSeconds]: its newest observation is at most
+     * [maxAgeSeconds] old (by default 15 minutes, or three steps) and the forecast still reaches past now.
+     */
+    fun fresh(nowSeconds: Long, maxAgeSeconds: Long = defaultMaxAge()): Boolean =
+        interval in 1..1800 && observed in 1 until dbz.size &&
+            nowSeconds - at(observed - 1) in -60..maxAgeSeconds &&
+            at(dbz.lastIndex) > nowSeconds
 
-    fun phase(nowSeconds: Long): Phase {
-        if (!fresh(nowSeconds) || !threshold.isFinite() || threshold < 0) return Phase.Unavailable
+    private fun defaultMaxAge(): Long = maxOf(900L, interval * 3L)
+
+    /** The phase at [nowSeconds]; [maxAgeSeconds] as for [fresh], raised only for a cached forecast shown offline. */
+    fun phase(nowSeconds: Long, maxAgeSeconds: Long = defaultMaxAge()): Phase {
+        if (!fresh(nowSeconds, maxAgeSeconds) || !threshold.isFinite() || threshold < 0) return Phase.Unavailable
         val from = nowIndex(nowSeconds)
         if (dbz.drop(from).any { it == null || !it.isFinite() }) return Phase.Unavailable
         val wet = wet()

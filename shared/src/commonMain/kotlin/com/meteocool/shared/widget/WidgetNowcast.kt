@@ -1,8 +1,10 @@
 package com.meteocool.shared.widget
 
+import com.meteocool.shared.forecast.ForecastChart
 import com.meteocool.shared.forecast.ForecastHeadline
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.forecast.RainIntensity
+import kotlin.math.sin
 
 /**
  * What a home-screen widget shows for one place: the sheet's headline, the
@@ -18,20 +20,35 @@ data class WidgetNowcast(
     val interval: Int,
     /** The strongest reflectivity in [bars], or null when it stays dry or there is no forecast. */
     val peakDbz: Double?,
-    /** Epoch seconds the data was fetched. */
-    val updated: Long,
+    /**
+     * Epoch seconds the data was fetched, or null when there is none. A cached nowcast
+     * keeps the time of its fetch, so the widget never claims a failed fetch as fresh.
+     */
+    val updated: Long?,
 ) {
-    /** One forecast step: [height] from 0 (dry) to 1 (extreme), [level] one of [RainIntensity]'s or null when dry. */
-    data class Bar(val height: Float, val level: Int?)
+    /**
+     * One forecast step: [height] from 0 (dry) to 1 (extreme), [level] one of
+     * [RainIntensity]'s or null when dry, [dbz] the raw value and whether it is
+     * [forecast] rather than observed, for [colours].
+     */
+    data class Bar(val height: Float, val level: Int?, val dbz: Double? = null, val forecast: Boolean = false)
 
-    /** The headline's kind as a plain name, for Swift: STARTS_IN, RAINING_NOW, DRY, UNAVAILABLE. */
-    val kind: String
+    enum class Kind { STARTS_IN, RAINING_NOW, DRY, UNAVAILABLE }
+
+    val kind: Kind
         get() = when (headline) {
-            is ForecastHeadline.StartsIn -> "STARTS_IN"
-            is ForecastHeadline.RainingNow -> "RAINING_NOW"
-            ForecastHeadline.Dry -> "DRY"
-            ForecastHeadline.Unavailable -> "UNAVAILABLE"
+            is ForecastHeadline.StartsIn -> Kind.STARTS_IN
+            is ForecastHeadline.RainingNow -> Kind.RAINING_NOW
+            ForecastHeadline.Dry -> Kind.DRY
+            ForecastHeadline.Unavailable -> Kind.UNAVAILABLE
         }
+
+    /**
+     * Each bar's ARGB colour in the radar [palette], as the map and the forecast chart draw it; null where
+     * the bar is dry (no [Bar.level]), so a flat bar is drawn in the widget's empty-bar grey.
+     */
+    fun colours(palette: String): List<Int?> =
+        bars.map { if (it.level == null) null else ForecastChart.barColour(it.dbz, palette, it.forecast) }
 
     /** The headline's rain level, or -1 when there is none. */
     val level: Int
@@ -53,19 +70,30 @@ data class WidgetNowcast(
         private const val CEILING_DBZ = 55.0
 
         fun unavailable(nowSeconds: Long) =
-            WidgetNowcast(ForecastHeadline.Unavailable, emptyList(), nowSeconds, 0, null, nowSeconds)
+            WidgetNowcast(ForecastHeadline.Unavailable, emptyList(), nowSeconds, 0, null, null)
 
-        fun of(forecast: RainForecast?, nowSeconds: Long): WidgetNowcast {
-            val headline = ForecastHeadline.of(forecast, nowSeconds)
+        /** Made-up rain arriving in 20 minutes, for the widget gallery, which must not wait on the network. */
+        fun sample(nowSeconds: Long): WidgetNowcast {
+            val dbz = List(MAX_BARS) { i -> if (i < 4) 0.0 else 20.0 + 25.0 * sin((i - 4) / 6.0).coerceAtLeast(0.2) }
+            val forecast = RainForecast(nowSeconds - 300, 300, listOf<Double?>(0.0, 0.0) + dbz, observed = 2, threshold = 20.0)
+            return of(forecast, nowSeconds)
+        }
+
+        /**
+         * The nowcast at [nowSeconds]. [maxAgeSeconds] lets an older forecast through, as for
+         * [RainForecast.fresh]; null keeps the default freshness.
+         */
+        fun of(forecast: RainForecast?, nowSeconds: Long, maxAgeSeconds: Long? = null): WidgetNowcast {
+            val headline = ForecastHeadline.of(forecast, nowSeconds, maxAgeSeconds)
             if (forecast == null || headline == ForecastHeadline.Unavailable) return unavailable(nowSeconds)
             val from = maxOf(forecast.observed - 1, ((nowSeconds - forecast.start) / forecast.interval).toInt())
                 .coerceIn(0, forecast.dbz.lastIndex)
             val values = forecast.dbz.subList(from, minOf(forecast.dbz.size, from + MAX_BARS))
-            val bars = values.map { dbz ->
+            val bars = values.mapIndexed { i, dbz ->
                 val level = RainIntensity.level(dbz)
                 val height = if (level == null) 0f else
                     (((dbz!! - FLOOR_DBZ) / (CEILING_DBZ - FLOOR_DBZ)).coerceIn(0.08, 1.0)).toFloat()
-                Bar(height, level)
+                Bar(height, level, dbz, forecast = from + i >= forecast.observed)
             }
             val peak = values.filterNotNull().filter { RainIntensity.level(it) != null }.maxOrNull()
             return WidgetNowcast(headline, bars, forecast.at(from), forecast.interval, peak, nowSeconds)

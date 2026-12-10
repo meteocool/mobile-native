@@ -1,6 +1,7 @@
 package com.meteocool.app.map
 
 import com.meteocool.shared.radar.RadarProducts
+import com.meteocool.shared.settings.GeneralSettings
 import com.meteocool.shared.settings.SettingKey
 import com.meteocool.shared.stations.StationParameter
 
@@ -12,7 +13,7 @@ object MapSettings {
     val MOTION = SettingKey.boolean("map.overlay.motion", false)
 
     /** The radar colour map, one of [RADAR_PALETTES]; set in Settings. */
-    val RADAR_PALETTE = SettingKey.string("map.radar.palette", "classic")
+    val RADAR_PALETTE = GeneralSettings.RADAR_PALETTE
 
     /** Two-finger rotation; off like the Android app, so north stays up. */
     val ROTATE = SettingKey.boolean("map.rotate", false)
