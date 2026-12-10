@@ -1,6 +1,7 @@
 package com.meteocool.shared
 
 import com.meteocool.shared.forecast.ForecastChart
+import com.meteocool.shared.forecast.ForecastPlaces
 import com.meteocool.shared.forecast.ForecastState
 import com.meteocool.shared.forecast.ForecastSummary
 import com.meteocool.shared.forecast.ForecastSummary.Duration
@@ -131,6 +132,26 @@ class ForecastSummaryTest {
         assertTrue(ForecastState.isNearby(48.137, 11.575, 48.137, 11.640))
         assertTrue(ForecastState.isNearby(48.137, 11.575, 48.180, 11.575))
         assertTrue(!ForecastState.isNearby(48.137, 11.575, 48.537, 12.152))
+    }
+
+    @Test
+    fun `fixes that drift on before a forecast arrives are measured from the shown place`() {
+        val places = ForecastPlaces()
+        val loaded = ForecastState.Loaded(forecast(0.0, 0.0, 0.0), now)
+        assertEquals(ForecastState.Loading, places.moved(true, 48.137, 11.575, ForecastState.Loading))
+        places.loaded(48.137, 11.575)
+        // Each fix about 2 km on, and each cancels the fetch for the one before: none arrives.
+        val first = places.moved(true, 48.137, 11.605, loaded)
+        assertEquals(loaded, first)
+        val failed = places.moved(true, 48.137, 11.635, first.failed(now + 30))
+        assertEquals(ForecastState.Offline(loaded, now + 30), failed)
+        // Over 5 km from where the forecast is for, though under 5 km from the fix before.
+        assertEquals(ForecastState.Loading, places.moved(true, 48.137, 11.665, failed))
+        // The old place no longer counts once its forecast is gone.
+        assertEquals(ForecastState.Loading, places.moved(true, 48.137, 11.575, ForecastState.Loading))
+        // A forecast arriving for the new place makes that the one to measure from.
+        places.loaded(48.137, 11.665)
+        assertEquals(loaded, places.moved(true, 48.137, 11.695, loaded))
     }
 
     @Test

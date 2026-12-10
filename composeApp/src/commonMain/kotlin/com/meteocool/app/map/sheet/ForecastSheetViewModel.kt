@@ -10,6 +10,7 @@ import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.LocationProvider
 import com.meteocool.app.core.location.LocationSwitch
 import com.meteocool.shared.api.MeteocoolApi
+import com.meteocool.shared.forecast.ForecastPlaces
 import com.meteocool.shared.forecast.ForecastState
 import com.meteocool.shared.forecast.PlaceName
 import com.meteocool.shared.settings.AppSettings
@@ -56,8 +57,8 @@ class ForecastSheetViewModel(
 
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
-    /** The rounded place [state] is about, to tell a move from a permission change. */
-    private var forecastPlace: LatLon? = null
+    /** The place the shown forecast is for: a short move from it keeps that forecast while the new one loads. */
+    private val places = ForecastPlaces()
 
     init {
         viewModelScope.launch {
@@ -84,14 +85,12 @@ class ForecastSheetViewModel(
                 .distinctUntilChanged()
                 .collectLatest { (allowed, at) ->
                     // A short move keeps the forecast on screen until the new place's arrives.
-                    val from = forecastPlace
-                    val nearby = at != null && from != null && ForecastState.isNearby(from.lat, from.lon, at.lat, at.lon)
-                    state = ForecastState.forLocation(allowed, at != null, nearby, state)
-                    forecastPlace = at
+                    state = places.moved(allowed, at?.lat, at?.lon, state)
                     if (at == null) return@collectLatest
                     while (true) {
                         val forecast = api.forecast(at.lat, at.lon)
                         now = nowSeconds()
+                        if (forecast != null) places.loaded(at.lat, at.lon)
                         state = if (forecast != null) state.loaded(forecast, now) else state.failed(now)
                         withTimeoutOrNull(if (forecast != null) 1.minutes else 30.seconds) { retries.receive() }
                     }
