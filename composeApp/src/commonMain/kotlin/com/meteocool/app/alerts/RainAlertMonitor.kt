@@ -1,0 +1,155 @@
+package com.meteocool.app.alerts
+
+import com.meteocool.app.core.location.LatLon
+import com.meteocool.app.core.location.LocationProvider
+import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.alerts_body_now
+import com.meteocool.app.resources.alerts_body_starts
+import com.meteocool.app.resources.alerts_body_starts_until
+import com.meteocool.app.resources.alerts_body_until
+import com.meteocool.app.resources.alerts_intensity_drizzle
+import com.meteocool.app.resources.alerts_intensity_heavy
+import com.meteocool.app.resources.alerts_intensity_intense
+import com.meteocool.app.resources.alerts_intensity_light
+import com.meteocool.app.resources.alerts_intensity_rain
+import com.meteocool.app.resources.alerts_notification_now
+import com.meteocool.app.resources.alerts_notification_soon
+import com.meteocool.shared.alerts.AlertMute
+import com.meteocool.shared.alerts.AlertThresholds
+import com.meteocool.shared.alerts.RainAlertDecision
+import com.meteocool.shared.alerts.RainAlertRules
+import com.meteocool.shared.alerts.ReceivedAlert
+import com.meteocool.shared.api.MeteocoolApi
+import com.meteocool.shared.settings.AppSettings
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+
+/** The intensity names, in the order of [AlertThresholds.INTENSITIES]. */
+val INTENSITY_LABELS: List<StringResource> = listOf(
+    Res.string.alerts_intensity_drizzle,
+    Res.string.alerts_intensity_light,
+    Res.string.alerts_intensity_rain,
+    Res.string.alerts_intensity_intense,
+    Res.string.alerts_intensity_heavy,
+)
+
+/**
+ * The on-device rain alert: checks the nowcast for the user's place and posts a
+ * local notification when rain at or above the threshold is due within the lead
+ * time. Runs from the platform's background scheduler, and needs no credentials.
+ */
+class RainAlertMonitor(
+    private val api: MeteocoolApi,
+    private val settings: AppSettings,
+    private val repository: AlertRepository,
+    private val platform: AlertsPlatform,
+    private val location: LocationProvider,
+    private val push: PushProvider,
+) {
+    private val running = Mutex()
+
+    enum class Outcome { DISABLED, NO_PLACE, NO_FORECAST, QUIET, ALERTED, HELD_BACK }
+
+    suspend fun check(): Outcome = running.withLock {
+        // With push the backend alerts; checking here as well would alert twice.
+        if (!settings[AlertKeys.ENABLED] || push.available) return Outcome.DISABLED
+        val place = place() ?: return Outcome.NO_PLACE
+        val intensity = AlertThresholds.clampIntensity(settings[AlertKeys.INTENSITY])
+        val forecast = api.forecast(place.lat, place.lon, intensity.toDouble())
+        val now = AlertRepository.nowSeconds()
+
+        val stored = AlertMute.active(settings[AlertKeys.MUTE], now)
+        val mute = if (stored != null && forecast != null) stored.following(forecast, now) else stored
+        if (mute != stored) repository.setMute(mute)
+
+        val ahead = AlertThresholds.clampAhead(settings[AlertKeys.AHEAD])
+        when (val decision = RainAlertRules.decide(forecast, now, ahead, settings[AlertKeys.ALERTED_UNTIL].orNone())) {
+            is RainAlertDecision.Quiet -> {
+                settings[AlertKeys.ALERTED_UNTIL] = decision.alertedUntil ?: 0L
+                if (decision.alertedUntil == null) settings[AlertKeys.HELD_UNTIL] = 0L
+                if (forecast == null) Outcome.NO_FORECAST else Outcome.QUIET
+            }
+            is RainAlertDecision.Alert -> {
+                val muted = mute?.isActive(now) == true
+                val delivery = RainAlertRules.delivery(decision, muted, platform.canNotify(), settings[AlertKeys.HELD_UNTIL].orNone())
+                if (delivery == RainAlertRules.Delivery.SKIP) return Outcome.HELD_BACK
+                val alert = alertFor(decision, intensity, place, "rain-${decision.arrival}")
+                    .copy(muted = delivery != RainAlertRules.Delivery.NOTIFY)
+                repository.record(alert)
+                when (delivery) {
+                    RainAlertRules.Delivery.NOTIFY -> {
+                        platform.notify(alert)
+                        settings[AlertKeys.ALERTED_UNTIL] = decision.episodeEnd
+                        Outcome.ALERTED
+                    }
+                    RainAlertRules.Delivery.HOLD_MUTED -> {
+                        settings[AlertKeys.ALERTED_UNTIL] = decision.episodeEnd
+                        Outcome.HELD_BACK
+                    }
+                    else -> {
+                        // Blocked: the spell stays un-alerted, so it still alerts once notifications are back.
+                        settings[AlertKeys.HELD_UNTIL] = decision.episodeEnd
+                        Outcome.HELD_BACK
+                    }
+                }
+            }
+        }
+    }
+
+    private fun Long.orNone(): Long? = takeIf { it > 0 }
+
+    /** Posts and records a sample alert, so the user sees what one looks like. Ignores the mute. */
+    suspend fun sendTest() {
+        val now = AlertRepository.nowSeconds()
+        val sample = RainAlertDecision.Alert(10, now + 600, now + 2400, 42.0, episodeEnd = now + 2400)
+        val alert = alertFor(sample, AlertThresholds.DEFAULT_INTENSITY, null, "test-$now").copy(test = true)
+        repository.record(alert)
+        platform.notify(alert)
+    }
+
+    /** Where to check: the live position, the system's last one, or where the last check ran. */
+    fun place(): LatLon? {
+        val fresh = location.location.value ?: platform.lastKnownPlace()
+        if (fresh != null) {
+            settings[AlertKeys.LAST_LAT] = fresh.lat
+            settings[AlertKeys.LAST_LON] = fresh.lon
+            settings[AlertKeys.LAST_AT] = AlertRepository.nowSeconds()
+            return fresh
+        }
+        val lat = settings[AlertKeys.LAST_LAT]
+        val lon = settings[AlertKeys.LAST_LON]
+        return if (lat.isNaN() || lon.isNaN()) null else LatLon(lat, lon)
+    }
+
+    private suspend fun alertFor(decision: RainAlertDecision.Alert, intensity: Int, place: LatLon?, id: String): ReceivedAlert {
+        val label = getString(INTENSITY_LABELS[levelOf(decision.peakDbz, intensity)])
+        val title = if (decision.minutes == 0) {
+            getString(Res.string.alerts_notification_now, label)
+        } else {
+            getString(Res.string.alerts_notification_soon, label, decision.minutes)
+        }
+        val end = decision.end
+        val body = when {
+            decision.minutes == 0 && end != null -> getString(Res.string.alerts_body_until, formatClock(end))
+            decision.minutes == 0 -> getString(Res.string.alerts_body_now)
+            end != null -> getString(Res.string.alerts_body_starts_until, formatClock(decision.arrival), formatClock(end))
+            else -> getString(Res.string.alerts_body_starts, formatClock(decision.arrival))
+        }
+        return ReceivedAlert(
+            id = id,
+            title = title,
+            body = body,
+            received = AlertRepository.nowMillis(),
+            dbz = decision.peakDbz,
+            latitude = place?.lat,
+            longitude = place?.lon,
+        )
+    }
+
+    private fun levelOf(peak: Double?, intensity: Int): Int {
+        val byPeak = peak?.let { p -> AlertThresholds.INTENSITIES.indexOfLast { it <= p } } ?: -1
+        return if (byPeak >= 0) byPeak else AlertThresholds.INTENSITIES.indexOf(intensity).coerceAtLeast(0)
+    }
+}

@@ -8,7 +8,7 @@ bundled with the app or linked into it, and stays under its authors' licences.
 | What | Where | Licence |
 |---|---|---|
 | Noto Sans Regular and Medium, as MapLibre SDF glyph ranges rendered by [Protomaps basemaps-assets](https://github.com/protomaps/basemaps-assets) | `composeApp/src/commonMain/composeResources/files/glyphs/` | [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/), Copyright 2022 The Noto Project Authors. See `NOTICE.txt` there. |
-| Navigation icons (map, alerts, settings), from [Material Symbols](https://github.com/google/material-design-icons) as used in the redesigned meteocool Android app | `composeApp/src/commonMain/composeResources/drawable/` | Apache 2.0 |
+| Navigation and alert icons (map, alerts, settings, back, mute), from [Material Symbols](https://github.com/google/material-design-icons) as used in the redesigned meteocool Android app | `composeApp/src/commonMain/composeResources/drawable/` | Apache 2.0 |
 
 ## Libraries linked into the app
 
@@ -16,7 +16,7 @@ bundled with the app or linked into it, and stays under its authors' licences.
 |---|---|
 | [MapLibre Native](https://github.com/maplibre/maplibre-native), through [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi) (OpenGL runtime on Android, Metal runtime on iOS) | BSD 2-Clause |
 | [MapLibre Compose](https://github.com/maplibre/maplibre-compose) | BSD 3-Clause |
-| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Activity, Lifecycle and Glance | Apache 2.0 |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Activity, Lifecycle, Glance and WorkManager | Apache 2.0 |
 | [Kotlin standard library, kotlinx.coroutines, kotlinx.serialization](https://github.com/Kotlin) | Apache 2.0 |
 | [Ktor client](https://github.com/ktorio/ktor), with OkHttp on Android | Apache 2.0 |
 | [Koin](https://github.com/InsertKoinIO/koin) | Apache 2.0 |

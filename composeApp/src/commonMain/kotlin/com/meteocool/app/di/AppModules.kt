@@ -1,5 +1,6 @@
 package com.meteocool.app.di
 
+import com.meteocool.app.alerts.alertsModule
 import com.meteocool.app.map.mapModule
 import com.meteocool.app.map.sheet.sheetModule
 import com.meteocool.shared.SharedServices
@@ -27,6 +28,7 @@ val appModules: List<Module> = listOf(
     coreModule,
     mapModule,
     sheetModule,
+    alertsModule,
 )
 
 /**
