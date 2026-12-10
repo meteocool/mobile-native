@@ -16,10 +16,35 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Map links: meteocool://map?… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="meteocool" />
+            </intent-filter>
+            <!--
+              Shared links, https://app.meteocool.com/?…, the map's root with a query only.
+              Verified only once app.meteocool.com serves /.well-known/assetlinks.json for
+              com.meteocool.mobile with the signing certificate's SHA-256; until then Android
+              offers the app as a choice instead of opening it directly.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.meteocool.com" />
+                <uri-relative-filter-group>
+                    <data android:path="/" />
+                    <data android:queryPattern="..*" />
+                </uri-relative-filter-group>
             </intent-filter>
         </activity>
 

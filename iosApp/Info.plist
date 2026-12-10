@@ -16,5 +16,17 @@
 	</array>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>meteocool checks the rain forecast where you are while the app is closed, to warn you before rain starts.</string>
+	<!-- Map links: meteocool://map?… (universal links for app.meteocool.com need an Apple team; see docs/ARCHITECTURE.md). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.meteocool.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>meteocool</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

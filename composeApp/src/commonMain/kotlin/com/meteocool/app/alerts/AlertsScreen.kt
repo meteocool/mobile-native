@@ -79,6 +79,9 @@ import com.meteocool.shared.alerts.AlertMute
 import com.meteocool.shared.alerts.ReceivedAlert
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.meteocool.app.links.AppLinks
+import com.meteocool.shared.share.AlertLink
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The Alerts tab: the alert history, the mute, and the way to the alert settings. */
@@ -208,8 +211,11 @@ private fun DayHeader(day: Long, sample: Long) {
 
 @Composable
 private fun AlertRow(alert: ReceivedAlert, unseen: Boolean, modifier: Modifier = Modifier) {
+    // Where the alert has a place and the radar still has its moment, a tap shows it on the map.
+    val links = koinInject<AppLinks>()
+    val link = remember(alert) { AlertLink.url(alert, AlertRepository.nowMillis()) }
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().then(if (link != null) Modifier.clickable { links.open(link) } else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.padding(top = 6.dp).size(12.dp).background(intensityColor(alert.dbz), CircleShape))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
