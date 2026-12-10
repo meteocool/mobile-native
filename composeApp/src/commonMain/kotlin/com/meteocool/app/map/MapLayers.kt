@@ -15,9 +15,11 @@ import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.overlays.OverlayGeoJson
+import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarProducts
+import com.meteocool.shared.radar.TileIndex
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.Layer
@@ -51,22 +53,24 @@ fun RadarLayers(
     held: RadarFrame?,
     palette: String,
     resources: MapResources,
+    cap: Int?,
     opacity: Double = 0.9,
 ) {
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
-    RadarLayerPlan.layers(loaded, shown, palette, held).forEach { layer ->
+    RadarLayerPlan.layers(loaded, shown, palette, held, cap).forEach { layer ->
         key(layer.id) {
             val index = layer.index
             // Only for its side effect: registered before the source exists, so not even its first tile
             // is asked for in vain, and again only when the tile or its index changes.
-            remember(layer.tileId, index) { if (index != null) resources.register(layer.tileId, index) }
+            remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
             val source = rememberRasterTileSource(listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket)), tileSize = 512) {
                 scheme = TileScheme.Tms
-                // From the frame's own index: past its deepest zoom MapLibre overzooms instead of asking,
-                // and outside its rectangle it asks for nothing (a network covers one country).
-                minZoom = index?.minZoom ?: 3
-                maxZoom = index?.maxZoom ?: 9
-                index?.bounds()?.let { boundingBox = BoundingBox(it.west, it.south, it.east, it.north) }
+                // From the frame's own index, capped for a live frame: past it MapLibre overzooms instead of
+                // asking, and outside the index's rectangle and the network's own it asks for nothing.
+                val deepest = layer.maxZoom ?: 9
+                maxZoom = deepest
+                minZoom = minOf(index?.minZoom ?: 3, deepest)
+                bounds(index?.bounds(), layer.extent)?.let { boundingBox = it }
             }
             Layer(id = layer.id, type = "raster", source = source) {
                 paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
@@ -259,3 +263,14 @@ private val ARROW: ImageVector = ImageVector.Builder("motion-arrow", 18.dp, 18.d
         close()
     }
 }.build()
+
+/** Where a layer's tiles lie: its index's rectangle within its network's; null when neither says, or they miss. */
+private fun bounds(index: TileIndex.Bounds?, extent: NetworkCoverage.Extent?): BoundingBox? {
+    val a = index?.let { listOf(it.west, it.south, it.east, it.north) }
+    val b = extent?.let { listOf(it.west, it.south, it.east, it.north) }
+    val (west, south, east, north) = when {
+        a != null && b != null -> listOf(maxOf(a[0], b[0]), maxOf(a[1], b[1]), minOf(a[2], b[2]), minOf(a[3], b[3]))
+        else -> a ?: b ?: return null
+    }
+    return if (west < east && south < north) BoundingBox(west, south, east, north) else null
+}

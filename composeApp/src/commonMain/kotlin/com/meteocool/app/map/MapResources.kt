@@ -2,6 +2,7 @@ package com.meteocool.app.map
 
 import com.meteocool.app.resources.Res
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
@@ -26,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.io.IOException
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
@@ -65,19 +67,22 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         if (request.url.startsWith(GLYPH_PREFIX)) glyphs(request.url) else radar(request.url)
 
     /**
-     * Tells the provider which tiles [tileId] has, so the ones it lacks are answered here
-     * instead of being asked for. Keeps the most recent [MAX_INDEXES].
+     * Tells the provider which tiles [tileId] has ([index]) and where its network may draw ([keep]), so the
+     * tiles it lacks or would not draw are answered here instead of being asked for. Keeps the most recent
+     * [MAX_INDEXES]. With neither, every tile is asked for.
      */
-    fun register(tileId: String, index: TileIndex) = synchronized(lock) {
+    fun register(tileId: String, index: TileIndex?, keep: NetworkCoverage.Box? = null) = synchronized(lock) {
         indexes.remove(tileId)
-        indexes[tileId] = index
+        if (index == null && keep == null) return@synchronized
+        indexes[tileId] = Known(index, keep)
         while (indexes.size > MAX_INDEXES) indexes.remove(indexes.keys.first())
     }
 
     internal fun exists(upstream: String): Boolean {
         val (tileId, at) = place(upstream) ?: return true
-        val index = synchronized(lock) { indexes[tileId] } ?: return true
-        return index.has(at.first, at.second, at.third)
+        val known = synchronized(lock) { indexes[tileId] } ?: return true
+        val (z, x, y) = at
+        return NetworkCoverage.keeps(known.keep, z, x, y) && known.index?.has(z, x, y) != false
     }
 
     /**
@@ -87,7 +92,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * without one, every place another network covers would be a request in vain.
      */
     suspend fun prefetch(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>) {
-        val urls = layers.flatMap { layer -> layer.index?.let { urlsAt(layer, it, likeIds) }.orEmpty() }
+        val urls = layers.flatMap { layer -> if (layer.index == null) emptyList() else urlsAt(layer, likeIds) }
         val gate = Semaphore(PREFETCH_PARALLEL)
         coroutineScope {
             urls.forEach { url -> launch { gate.withPermit { radar(url, remember = false) } } }
@@ -100,13 +105,22 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * or no place asked for yet.
      */
     fun cached(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>): Boolean {
-        val urls = layers.flatMap { layer -> urlsAt(layer, layer.index ?: return false, likeIds) }
+        val urls = layers.flatMap { layer -> if (layer.index == null) return false else urlsAt(layer, likeIds) }
         return urls.isNotEmpty() && synchronized(lock) { urls.all { it in cache } }
     }
 
-    private fun urlsAt(layer: RadarLayerPlan.TileLayer, index: TileIndex, likeIds: Collection<String>): List<String> {
-        val places = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() }.toSet() }
-        return places.filter { (z, x, y) -> index.has(z, x, y) }.map { (z, x, y) ->
+    /**
+     * [layer]'s tiles at the places the map asked for [likeIds]' tiles: a place deeper than the layer goes
+     * (its [RadarLayerPlan.TileLayer.maxZoom]) becomes the tile covering it there, as the map overzooms it.
+     */
+    private fun urlsAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<String> {
+        val requestedPlaces = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() } }
+        val deepest = layer.maxZoom
+        val places = requestedPlaces.map { (z, x, y) ->
+            val up = if (deepest == null) 0 else (z - deepest).coerceAtLeast(0)
+            Triple(z - up, x shr up, y shr up)
+        }.toSet()
+        return places.filter { (z, x, y) -> layer.has(z, x, y) }.map { (z, x, y) ->
             TileUrls.radar(layer.tileId, layer.palette, layer.bucket)
                 .replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
         }
@@ -168,23 +182,30 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * Fetches and colours one tile. A request that fails to connect or times out (for instance after waiting
      * behind others for the engine's connections) is tried again after [RETRY_BACKOFF], then twice that, up to
      * [CONNECTION_RETRIES] times; only then is the tile [MapResourceError.Connection], which MapLibre keeps.
+     * Only an [IOException] counts as such a failure (Ktor's connect, socket and request timeouts are
+     * IOExceptions too); anything else is no reason to ask again and fails the tile at once
+     * as [MapResourceError.Server].
      */
     private suspend fun fetch(url: String, upstream: String, palette: String): MapResourceLoad {
         repeat(CONNECTION_RETRIES) { attempt ->
             try {
                 return fetchOnce(url, upstream, palette)
+            } catch (e: IOException) {
+                delay(RETRY_BACKOFF * (attempt + 1))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                delay(RETRY_BACKOFF * (attempt + 1))
+                return failed(MapResourceError.Server, e.message ?: upstream)
             }
         }
         return try {
             fetchOnce(url, upstream, palette)
+        } catch (e: IOException) {
+            failed(MapResourceError.Connection, e.message ?: upstream)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failed(MapResourceError.Connection, e.message ?: upstream)
+            failed(MapResourceError.Server, e.message ?: upstream)
         }
     }
 
@@ -263,7 +284,10 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     )
 
     private val lock = SynchronizedObject()
-    private val indexes = LinkedHashMap<String, TileIndex>()
+    private val indexes = LinkedHashMap<String, Known>()
+
+    /** What [register] was told about a tile id. */
+    private data class Known(val index: TileIndex?, val keep: NetworkCoverage.Box?)
 
     /** Where the map asked for each tile id's tiles, most recent last. */
     private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()

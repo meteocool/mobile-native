@@ -2,13 +2,16 @@ package com.meteocool.shared
 
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ColumnScales
+import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.ProductKind
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.TileIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RadarLayerPlanTest {
     private fun frame(step: Long, tileId: String, networks: List<String> = emptyList(), forecast: Boolean = false, encoding: String? = null) =
@@ -94,5 +97,33 @@ class RadarLayerPlanTest {
         val before = frame(1, "a", listOf("n1"))
         val layers = RadarLayerPlan.layers(listOf(before), shown = null, palette = "classic", held = before)
         assertEquals(emptyList(), layers.filter { it.visible }.map { it.tileId })
+    }
+
+    @Test
+    fun aLiveCapLimitsTheZoomAndIsPartOfTheLayerId() {
+        val deep = TileIndex(mapOf(3 to TileIndex.Rows(0, 0, 8, 8, ""), 9 to TileIndex.Rows(0, 0, 512, 512, "")))
+        val frame = RadarFrame(1, "dwd", 1, false, listOf("ch-1"), indexes = mapOf("dwd" to deep), networkCodes = mapOf("ch-1" to "ch"))
+        val live = RadarLayerPlan.layers(listOf(frame), frame, "classic", cap = 7)
+        assertEquals(listOf(7, 7), live.map { it.maxZoom })
+        assertEquals(listOf("radar-classic-ch-1-z7", "radar-classic-dwd-z7"), live.map { it.id })
+        assertFalse(live.last().has(8, 0, 0))
+        // An archive keeps the index's depth and the plain id.
+        val archive = RadarLayerPlan.layers(listOf(frame), frame, "classic")
+        assertEquals(listOf(null, 9), archive.map { it.maxZoom })
+        assertEquals("radar-classic-dwd", archive.last().id)
+    }
+
+    @Test
+    fun aNetworkLayerIsKeptToItsCoverage() {
+        val frame = RadarFrame(1, "dwd", 1, false, listOf("ch-1", "xx-1"), networkCodes = mapOf("ch-1" to "ch", "xx-1" to "xx"))
+        val (ch, unknown, dwd) = RadarLayerPlan.layers(listOf(frame), frame, "classic", cap = 7)
+        assertEquals(NetworkCoverage.keep("ch"), ch.keep)
+        assertEquals(NetworkCoverage.extent("ch"), ch.extent)
+        // Zurich's z7 tile is Switzerland's; one over Hamburg is not.
+        assertTrue(ch.has(7, 67, 83))
+        assertFalse(ch.has(7, 67, 86))
+        assertNull(unknown.keep)
+        assertNull(dwd.keep)
+        assertTrue(dwd.has(7, 67, 86))
     }
 }

@@ -66,10 +66,12 @@ import com.meteocool.app.ui.theme.LocalDarkTheme
 import com.meteocool.shared.map.FeatureDetail
 import com.meteocool.shared.map.Locate
 import com.meteocool.shared.map.LocateState
+import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.share.MapLink
+import com.meteocool.shared.timeline.TimelineState
 import io.ktor.client.HttpClient
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -115,8 +117,14 @@ private val SETTLE_DRAW = 100.milliseconds
 /** The longest the previous frame stays on show for a frame whose tiles don't come. */
 private val SETTLE_LIMIT = 1500.milliseconds
 
-/** The longest playback waits for the following frame's tiles. */
-private val PREFETCH_LIMIT = 3.seconds
+/** The longest playback waits for the following frame's tiles, as core's playback gate (1500 ms). */
+private val PREFETCH_LIMIT = 1500.milliseconds
+
+/** How many frames around a selected one are fetched ahead while the player is off, nearest first. */
+private const val PRELOAD_NEIGHBOURS = 4
+
+/** How long a selected frame stays put before its neighbours are fetched, so a scrub fetches none on the way. */
+private val PRELOAD_DELAY = 300.milliseconds
 
 /** How long turning location on waits for a fix newer than the one the provider still holds. */
 private val FRESH_FIX_WAIT = 10.seconds
@@ -202,6 +210,10 @@ fun MapScreen(
 
     val shown by timeline.shown.collectAsState()
     val archive by timeline.archive.collectAsState()
+    val selectedStep by timeline.selectedStep.collectAsState()
+    val playing by timeline.playing.collectAsState()
+    // Live observations are drawn to z7 at most, as core cuts its networks; an archive keeps every zoom it has.
+    val cap = if (archive == null) NetworkCoverage.LIVE_MAX_ZOOM else null
     val loaded = remember { mutableStateListOf<RadarFrame>() }
     val resources = remember { MapResources(client) }
     // The frame drawn last, kept visible under the shown one until that one's tiles are in.
@@ -220,7 +232,7 @@ fun MapScreen(
         // A frame whose tiles are all cached (playback had them prefetched) is drawn at once: the
         // two frames crossfade instead of both standing at full opacity, one doubling the other.
         if (before == null ||
-            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette), before.networkTileIds + before.tileId)
+            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette, cap = cap), before.networkTileIds + before.tileId)
         ) {
             held = frame
             return@LaunchedEffect
@@ -232,6 +244,21 @@ fun MapScreen(
         held = frame
     }
     val currentPalette by rememberUpdatedState(palette)
+    val currentCap by rememberUpdatedState(cap)
+    // A frame the reader picked: once its own tiles are in, the frames around it are fetched, nearest first and
+    // the later of two as near (core's preload order), so stepping or playing from here finds them ready.
+    // Playback fetches its following frame itself.
+    LaunchedEffect(shown?.tileId, playing, selectedStep == null) {
+        val frame = shown ?: return@LaunchedEffect
+        if (playing || selectedStep == null) return@LaunchedEffect
+        delay(PRELOAD_DELAY)
+        resources.awaitSettled(frame.networkTileIds + frame.tileId)
+        val likeIds = frame.networkTileIds + frame.tileId
+        TimelineState.preloadOrder(frames.frames, frame.step)
+            .filter { it.tileId != frame.tileId }
+            .take(PRELOAD_NEIGHBOURS)
+            .forEach { next -> resources.prefetch(RadarLayerPlan.layers(listOf(next), next, currentPalette, cap = currentCap), likeIds) }
+    }
     DisposableEffect(timeline, resources) {
         // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT. Tiles still on
         // their way then (or when playback pauses) keep downloading into the cache: MapResources never cancels a
@@ -239,7 +266,7 @@ fun MapScreen(
         timeline.setLoader { frame ->
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {
-                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette), likeIds)
+                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette, cap = currentCap), likeIds)
             }
         }
         onDispose { timeline.setLoader(null) }
@@ -269,7 +296,7 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, held, palette, resources, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(loaded, shown, held, palette, resources, cap, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)

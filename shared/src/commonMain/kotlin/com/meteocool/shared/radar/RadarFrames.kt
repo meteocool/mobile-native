@@ -25,6 +25,8 @@ data class RadarFrame(
     val encoding: String = RadarLut.ENCODING,
     /** Which tiles exist, by tile id, for [tileId] and each of [networkTileIds] that publishes an index. */
     val indexes: Map<String, TileIndex> = emptyMap(),
+    /** The network each of [networkTileIds] belongs to (`ch`, `fr`, ...), by tile id, for [NetworkCoverage]. */
+    val networkCodes: Map<String, String> = emptyMap(),
 ) {
     /** Where the frame's tiles are: the nowcast has its own bucket, as in core's `ss.urlOf`. */
     val bucket: String get() = if (forecast) TileUrls.NOWCAST_BUCKET else TileUrls.RADAR_BUCKET
@@ -79,14 +81,16 @@ data class RadarFrames(val frames: List<RadarFrame>) {
             val root = parseJsonOrNull(json).asObjectOrNull() ?: return EMPTY
             val info = RadarProducts.of(product)
             val observed = if (info.id == RadarProducts.HX) {
-                val networks = root.obj("networks")?.values?.map { frameMap(it.asObjectOrNull(), forecast = false) }.orEmpty()
+                val networks = root.obj("networks")?.entries?.map { (code, frames) -> code to frameMap(frames.asObjectOrNull(), forecast = false) }.orEmpty()
                 frameMap(root.obj("frames"), forecast = true)
                     .filterValues { !it.forecast }
                     .mapValues { (step, frame) ->
-                        val atStep = networks.mapNotNull { it[step] }
+                        // A network with no frame on this very step is left out, as core hides it.
+                        val atStep = networks.mapNotNull { (code, frames) -> frames[step]?.let { code to it } }
                         frame.copy(
-                            networkTileIds = atStep.map { it.tileId },
-                            indexes = atStep.fold(frame.indexes) { acc, f -> acc + f.indexes },
+                            networkTileIds = atStep.map { it.second.tileId },
+                            indexes = atStep.fold(frame.indexes) { acc, (_, f) -> acc + f.indexes },
+                            networkCodes = atStep.associate { (code, f) -> f.tileId to code },
                         )
                     }
             } else {
