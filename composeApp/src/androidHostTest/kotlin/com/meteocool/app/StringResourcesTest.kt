@@ -23,8 +23,12 @@ class StringResourcesTest {
     private val pluralsPattern = Regex("""<plurals name="([^"]+)"[^>]*>(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)
     private val itemPattern = Regex("""<item quantity="([^"]+)"[^>]*>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
 
-    /** A format specifier: optional position, flags, width, precision, conversion; `%%` included. */
-    private val placeholderPattern = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(\.\d+)?[a-zA-Z%]""")
+    /**
+     * A format specifier: optional position, flags, width, precision, conversion; `%%` included. No space
+     * flag, so literal text like "100 % des" or "80% chance" is not read as a specifier.
+     */
+    // Compose resources do not unescape `%%`, so translators write a plain `%`.
+    private val placeholderPattern = Regex("""%(\d+\$)?[-#+0,(]*\d*(\.\d+)?[a-zA-Z%]""")
     private val quantities = setOf("zero", "one", "two", "few", "many", "other")
 
     private class Resources(val strings: Map<String, String>, val plurals: Map<String, Map<String, String>>) {

@@ -62,12 +62,12 @@
     <string name="alerts_body_until">Kiša do %1$s</string>
     <string name="alerts_body_now">Na tvojoj lokaciji pada kiša.</string>
     <string name="alerts_stale_place">Upozorenja koriste tvoju lokaciju od %1$s. Da te prate i dok je meteocool zatvoren, dopusti pristup lokaciji cijelo vrijeme.</string>
-    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
-    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
-    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
-    <string name="alerts_downgraded_settings">Change in Settings</string>
-    <string name="alerts_downgraded_dismiss">Dismiss</string>
-    <string name="alerts_details">Show Meteorological Details</string>
-    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
-    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
+    <string name="alerts_outside_coverage">meteocool obavijesti ne rade na tvojoj lokaciji jer je izvan područja koje pokrivaju naši radarski podaci. Obavijesti ostaju uključene i počinju raditi čim budeš u pokrivenom području.</string>
+    <string name="alerts_downgraded_title">Upozorenja na kišu ne mogu te pratiti</string>
+    <string name="alerts_downgraded_body">meteocool smije koristiti tvoju lokaciju samo dok je otvoren, pa upozorenja na kišu vrijede za mjesto na kojem je zadnji put bio otvoren. Za upozorenja na bilo kojem mjestu u Postavkama postavi pristup lokaciji na „%1$s”.</string>
+    <string name="alerts_downgraded_settings">Promijeni u Postavkama</string>
+    <string name="alerts_downgraded_dismiss">U redu</string>
+    <string name="alerts_details">Prikaži meteorološke detalje</string>
+    <string name="alerts_details_summary">Svakom upozorenju dodaje najveću radarsku reflektivnost.</string>
+    <string name="alerts_body_details">%1$s (vrh %2$d dBZ)</string>
 </resources>

@@ -62,12 +62,12 @@
     <string name="alerts_body_until">Déšť do %1$s</string>
     <string name="alerts_body_now">Na tvém místě prší.</string>
     <string name="alerts_stale_place">Upozornění používají tvou polohu z %1$s. Aby tě sledovala i při zavřeném meteocool, povol přístup k poloze vždy.</string>
-    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
-    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
-    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
-    <string name="alerts_downgraded_settings">Change in Settings</string>
-    <string name="alerts_downgraded_dismiss">Dismiss</string>
-    <string name="alerts_details">Show Meteorological Details</string>
-    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
-    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
+    <string name="alerts_outside_coverage">Oznámení meteocool v tvé poloze nefungují, protože leží mimo oblast, kterou pokrývají naše radarová data. Oznámení zůstanou zapnutá a začnou fungovat, jakmile budeš v pokryté oblasti.</string>
+    <string name="alerts_downgraded_title">Upozornění na déšť tě nesledují</string>
+    <string name="alerts_downgraded_body">meteocool smí používat tvou polohu, jen když je otevřený, takže upozornění platí pro místo, kde byl otevřený naposledy. Chceš-li upozornění všude, kde jsi, nastav v nastavení přístup k poloze na „%1$s“.</string>
+    <string name="alerts_downgraded_settings">Změnit v nastavení</string>
+    <string name="alerts_downgraded_dismiss">Rozumím</string>
+    <string name="alerts_details">Zobrazit meteorologické detaily</string>
+    <string name="alerts_details_summary">Ke každému upozornění přidá nejvyšší radarovou odrazivost.</string>
+    <string name="alerts_body_details">%1$s (špička %2$d dBZ)</string>
 </resources>

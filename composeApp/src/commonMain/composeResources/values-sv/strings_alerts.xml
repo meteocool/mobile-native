@@ -62,12 +62,12 @@
     <string name="alerts_body_until">Regn till %1$s</string>
     <string name="alerts_body_now">Det regnar där du är.</string>
     <string name="alerts_stale_place">Varningarna använder var du var %1$s. Tillåt alltid platsåtkomst så att de följer dig även när meteocool är stängd.</string>
-    <string name="alerts_outside_coverage">meteocool notifications don’t work at your location, because it’s outside the area our radar data covers. Notifications stay on and start once you’re in a covered area.</string>
-    <string name="alerts_downgraded_title">Rain Alerts Can’t Follow You</string>
-    <string name="alerts_downgraded_body">meteocool may only use your location while it is open, so rain alerts are for where you last opened it. For alerts wherever you are, set location access to “%1$s” in Settings.</string>
-    <string name="alerts_downgraded_settings">Change in Settings</string>
-    <string name="alerts_downgraded_dismiss">Dismiss</string>
-    <string name="alerts_details">Show Meteorological Details</string>
-    <string name="alerts_details_summary">Adds the peak radar reflectivity to each alert.</string>
-    <string name="alerts_body_details">%1$s (peak %2$d dBZ)</string>
+    <string name="alerts_outside_coverage">meteocool-aviseringar fungerar inte där du är, eftersom platsen ligger utanför området som våra radardata täcker. Aviseringarna förblir på och börjar fungera när du är i ett täckt område.</string>
+    <string name="alerts_downgraded_title">Regnvarningarna kan inte följa dig</string>
+    <string name="alerts_downgraded_body">meteocool får bara använda din plats medan appen är öppen, så regnvarningarna gäller platsen där du senast öppnade den. Om du vill ha varningar var du än är, ställ in platsåtkomsten på ”%1$s” i Inställningar.</string>
+    <string name="alerts_downgraded_settings">Ändra i Inställningar</string>
+    <string name="alerts_downgraded_dismiss">Okej</string>
+    <string name="alerts_details">Visa meteorologiska detaljer</string>
+    <string name="alerts_details_summary">Lägger till den högsta radarreflektiviteten i varje varning.</string>
+    <string name="alerts_body_details">%1$s (topp %2$d dBZ)</string>
 </resources>

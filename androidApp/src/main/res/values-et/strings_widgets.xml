@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_radar_name">Radar</string>
-    <string name="widget_radar_description">The radar map around a place, with when rain starts or stops.</string>
-    <string name="widget_forecast_name">Rain forecast</string>
-    <string name="widget_forecast_description">The rain forecast for a place as a chart, with an optional map.</string>
-    <string name="widget_clock_name">Rain clock</string>
-    <string name="widget_clock_description">The next one or two hours of rain for a place, on a clock face.</string>
-    <string name="widget_places_name">Places</string>
-    <string name="widget_places_description">When rain starts or stops, for up to six places.</string>
-    <string name="widget_set_up">Tap to set up this widget</string>
-    <string name="widget_edit">Change widget</string>
-    <string name="widget_current_place">Current location</string>
-    <string name="widget_rain_until">Rain until %1$s</string>
-    <string name="widget_rain_continues">Rain continues</string>
-    <string name="widget_rain_from">Rain from %1$s</string>
-    <string name="widget_dry_through">Dry until %1$s</string>
-    <string name="widget_as_of">Forecast as of %1$s</string>
-    <string name="widget_tap_refresh">Tap ↻ to refresh</string>
+    <string name="widget_radar_description">Radarikaart koha ümber koos vihma alguse või lõpuga.</string>
+    <string name="widget_forecast_name">Vihmaprognoos</string>
+    <string name="widget_forecast_description">Ühe koha vihmaprognoos graafikuna, soovi korral kaardiga.</string>
+    <string name="widget_clock_name">Vihmakell</string>
+    <string name="widget_clock_description">Järgmise ühe või kahe tunni vihm ühe koha jaoks kellanäol.</string>
+    <string name="widget_places_name">Kohad</string>
+    <string name="widget_places_description">Millal vihm algab või lõpeb, kuni kuues kohas.</string>
+    <string name="widget_set_up">Puuduta vidina seadistamiseks</string>
+    <string name="widget_edit">Muuda vidinat</string>
+    <string name="widget_current_place">Praegune asukoht</string>
+    <string name="widget_rain_until">Vihm kuni %1$s</string>
+    <string name="widget_rain_continues">Vihm jätkub</string>
+    <string name="widget_rain_from">Vihm alates %1$s</string>
+    <string name="widget_dry_through">Kuiv kuni %1$s</string>
+    <string name="widget_as_of">Prognoos seisuga %1$s</string>
+    <string name="widget_tap_refresh">Värskendamiseks puuduta ↻</string>
     <string name="widget_hours">%1$d h</string>
 </resources>

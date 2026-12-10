@@ -43,7 +43,7 @@
     <string name="sheet_reflectivity_note">Grafikon prikazuje reflektivnost kiše (dBZ), ne proizvod s karte</string>
     <string name="sheet_archive_title">Arhiva radara</string>
     <string name="sheet_archive_span">%1$s – %2$s</string>
-    <string name="sheet_alert_me">Alert me here</string>
-    <string name="sheet_share">Share</string>
-    <string name="sheet_archive">Earlier days</string>
+    <string name="sheet_alert_me">Upozori me ovdje</string>
+    <string name="sheet_share">Podijeli</string>
+    <string name="sheet_archive">Prethodni dani</string>
 </resources>

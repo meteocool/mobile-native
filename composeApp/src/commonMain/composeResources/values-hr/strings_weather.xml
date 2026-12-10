@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="weather_tools">Weather Tools</string>
-    <string name="rain_monitor">Rain Status</string>
-    <string name="rain_monitor_help">Checks the rain at your current location every minute while this page is open.</string>
-    <string name="rain_checking">Checking rain…</string>
-    <string name="rain_refresh">Refresh</string>
-    <string name="rain_starts">Starts at %1$s</string>
-    <string name="rain_until">Raining until %1$s</string>
-    <string name="rain_continues">Continues through the forecast</string>
-    <string name="rain_dry_through">No rain expected through %1$s</string>
-    <string name="rain_unavailable">Rain forecast unavailable</string>
+    <string name="weather_tools">Vremenski alati</string>
+    <string name="rain_monitor">Stanje kiše</string>
+    <string name="rain_monitor_help">Provjerava kišu na tvojoj trenutnoj lokaciji svake minute dok je ova stranica otvorena.</string>
+    <string name="rain_checking">Provjeravam kišu…</string>
+    <string name="rain_refresh">Osvježi</string>
+    <string name="rain_starts">Počinje u %1$s</string>
+    <string name="rain_until">Kiša do %1$s</string>
+    <string name="rain_continues">Nastavlja se do kraja prognoze</string>
+    <string name="rain_dry_through">Kiša se ne očekuje do %1$s</string>
+    <string name="rain_unavailable">Prognoza kiše nije dostupna</string>
 </resources>
