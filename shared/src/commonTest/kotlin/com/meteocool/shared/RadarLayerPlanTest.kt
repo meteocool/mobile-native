@@ -5,8 +5,10 @@ import com.meteocool.shared.radar.ColumnScales
 import com.meteocool.shared.radar.ProductKind
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
+import com.meteocool.shared.radar.TileIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class RadarLayerPlanTest {
     private fun frame(step: Long, tileId: String, networks: List<String> = emptyList(), forecast: Boolean = false, encoding: String? = null) =
@@ -62,5 +64,16 @@ class RadarLayerPlanTest {
         val layers = RadarLayerPlan.layers(listOf(frame(1, "n", forecast = true)), shown = null, palette = "classic")
         assertEquals(TileUrls.NOWCAST_BUCKET, layers.single().bucket)
         assertEquals("radar-classic-n", layers.single().id)
+    }
+
+    @Test
+    fun eachLayerCarriesTheIndexOfItsOwnTile() {
+        val own = TileIndex(mapOf(5 to TileIndex.Rows(0, 0, 1, 1, "gA==")))
+        val ch = TileIndex(mapOf(8 to TileIndex.Rows(1, 1, 1, 1, "gA==")))
+        val shown = RadarFrame(1, "a", 1, false, listOf("ch", "fr"), indexes = mapOf("a" to own, "ch" to ch))
+        val layers = RadarLayerPlan.layers(listOf(shown), shown, palette = "classic").associateBy { it.tileId }
+        assertEquals(own, layers.getValue("a").index)
+        assertEquals(ch, layers.getValue("ch").index)
+        assertNull(layers.getValue("fr").index)
     }
 }

@@ -98,4 +98,24 @@ class RadarFramesTest {
             TileUrls.radar(frames[2].tileId, "classic", frames[2].bucket),
         )
     }
+
+    @Test
+    fun `an hx frame carries its own tile index and its networks'`() {
+        val tiles = """{"5": {"x": 10, "y": 20, "w": 1, "h": 1, "bits": "gA=="}}"""
+        val hx = """
+            {
+              "frames": {
+                "1000": {"values": {"tile_id": "dwd-1000", "encoding": "rvp6-u8"}, "upstream_time": 1000, "source": "observation", "tiles": $tiles}
+              },
+              "networks": {
+                "ch": {"1000": {"values": {"tile_id": "ch-1000", "encoding": "rvp6-u8"}, "upstream_time": 1000, "tiles": $tiles}},
+                "fr": {"1000": {"values": {"tile_id": "fr-1000", "encoding": "rvp6-u8"}, "upstream_time": 1000}}
+              }
+            }
+        """.trimIndent()
+        val frame = RadarFrames.parse(hx, "hx").frames.single()
+        assertEquals(listOf("ch-1000", "fr-1000"), frame.networkTileIds)
+        assertEquals(setOf("dwd-1000", "ch-1000"), frame.indexes.keys)
+        assertTrue(frame.indexes.getValue("ch-1000").has(5, 10, 20))
+    }
 }

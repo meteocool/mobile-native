@@ -195,7 +195,8 @@ fun MapScreen(
         while (loaded.size > LOADED_FRAMES) loaded.removeAt(0)
     }
 
-    val runtime = remember { createMapRuntime { resourceProvider = MapResources(client) } }
+    val resources = remember { MapResources(client) }
+    val runtime = remember { createMapRuntime { resourceProvider = resources } }
     DisposableEffect(runtime) { onDispose { runtime.close() } }
     val language = Locale.current.language
     val style = remember(dark, language, baseMap) { BaseStyle.Json(MapStyle.json(dark, language, baseMap)) }
@@ -214,7 +215,7 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, palette, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(loaded, shown, palette, resources, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
