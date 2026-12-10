@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · Radar von vor %1$d min</string>
     <string name="map_retry">Erneut versuchen</string>
     <string name="map_layers">Kartenebenen</string>
-    <string name="map_share">Teilen</string>
     <string name="map_share_title">Kartenausschnitt teilen</string>
     <string name="map_product_title">Radarprodukt</string>
     <string name="map_product_hx">Unterster Scan: nationale Komposite</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Gewitterzelle mit Hagel</string>
     <string name="map_legend_mesocyclone">Mesozyklone</string>
     <string name="map_legend_lightning">Blitz, verblasst mit dem Alter</string>
-    <string name="map_archive_open">Früher</string>
     <string name="map_archive_open_description">Das Radar eines früheren Tages zeigen</string>
     <string name="map_archive_pick_date">Radar-Archiv: Tag</string>
     <string name="map_archive_pick_time">Radar-Archiv: Uhrzeit</string>

@@ -5,7 +5,6 @@
     <string name="map_offline">Izvan mreže · radar od prije %1$d min</string>
     <string name="map_retry">Pokušaj ponovno</string>
     <string name="map_layers">Slojevi karte</string>
-    <string name="map_share">Podijeli</string>
     <string name="map_share_title">Podijeli prikaz karte</string>
     <string name="map_product_title">Radarski proizvod</string>
     <string name="map_product_hx">Najniži sken: nacionalni kompoziti</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Olujna ćelija s tučom</string>
     <string name="map_legend_mesocyclone">Mezociklon</string>
     <string name="map_legend_lightning">Munje, blijede s vremenom</string>
-    <string name="map_archive_open">Ranije</string>
     <string name="map_archive_open_description">Prikaži radar s ranijeg dana</string>
     <string name="map_archive_pick_date">Arhiva radara: dan</string>
     <string name="map_archive_pick_time">Arhiva radara: vrijeme (UTC)</string>

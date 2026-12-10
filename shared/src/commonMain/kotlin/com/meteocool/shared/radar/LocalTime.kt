@@ -13,14 +13,21 @@ object LocalTime {
     /** Minutes since local midnight of [seconds]. */
     fun minuteOfDay(seconds: Long, offset: Long): Int = ((seconds + offset).mod(DAY) / 60).toInt()
 
-    /** The moment [hour]:[minute] local time on the local day that starts at [dayStart]. */
-    fun at(dayStart: Long, hour: Int, minute: Int): Long = dayStart + hour * 3600L + minute * 60L
+    /**
+     * The moment [hour]:[minute] local time on the calendar date [pickerDate]
+     * (its UTC midnight, as a date picker gives it). [offsetAt] is the time
+     * zone's offset at a moment, so a daylight saving change that day is
+     * respected: the wall time is converted with the offset in force then,
+     * not the one at midnight.
+     */
+    fun at(pickerDate: Long, hour: Int, minute: Int, offsetAt: (Long) -> Long): Long {
+        val wall = pickerDate + hour * 3600L + minute * 60L
+        return wall - offsetAt(wall - offsetAt(wall))
+    }
 
     /**
      * A local day as UTC midnight of the same calendar date, which is how a
-     * date picker counts days, and back.
+     * date picker counts days.
      */
     fun toPickerDate(dayStart: Long, offset: Long): Long = dayStart + offset
-
-    fun fromPickerDate(utcMidnight: Long, offset: Long): Long = utcMidnight - offset
 }

@@ -32,6 +32,7 @@ import com.meteocool.app.resources.map_show
 import com.meteocool.app.alerts.formatDateTime
 import com.meteocool.app.map.MapViewModel
 import com.meteocool.app.map.sheet.clockTime
+import com.meteocool.app.map.sheet.is24HourClock
 import com.meteocool.app.map.sheet.utcOffsetSeconds
 import com.meteocool.shared.radar.LocalTime
 import com.meteocool.shared.radar.RadarArchive
@@ -59,7 +60,9 @@ fun ArchivePicker(coverage: RadarArchive.Coverage, onPick: (Long) -> Unit, onDis
         val lastDay = pickerDate(coverage.until)
         val state = rememberDatePickerState(
             initialSelectedDateMillis = lastDay,
-            yearRange = (MapLink.frameLink(coverage.since).take(4).toInt())..(MapLink.frameLink(coverage.until).take(4).toInt() + 1),
+            // The picker dates are UTC midnights of local dates, so their UTC year is the local year
+            // (the archive's own UTC times can be a year off around New Year).
+            yearRange = MapLink.frameLink(firstDay / 1000).take(4).toInt()..MapLink.frameLink(lastDay / 1000).take(4).toInt(),
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in firstDay..lastDay
             },
@@ -70,7 +73,7 @@ fun ArchivePicker(coverage: RadarArchive.Coverage, onPick: (Long) -> Unit, onDis
                 TextButton(
                     onClick = {
                         val utcMidnight = state.selectedDateMillis?.div(1000) ?: return@TextButton
-                        day = LocalTime.fromPickerDate(utcMidnight, utcOffsetSeconds(utcMidnight))
+                        day = utcMidnight
                     },
                     enabled = state.selectedDateMillis != null,
                 ) {
@@ -90,7 +93,7 @@ fun ArchivePicker(coverage: RadarArchive.Coverage, onPick: (Long) -> Unit, onDis
             title = { Text(stringResource(Res.string.map_archive_pick_time)) },
             text = { TimePicker(state) },
             confirmButton = {
-                TextButton(onClick = { onPick(LocalTime.at(pickedDay, state.hour, state.minute)) }) {
+                TextButton(onClick = { onPick(LocalTime.at(pickedDay, state.hour, state.minute, ::utcOffsetSeconds)) }) {
                     Text(stringResource(Res.string.map_show))
                 }
             },
@@ -98,9 +101,6 @@ fun ArchivePicker(coverage: RadarArchive.Coverage, onPick: (Long) -> Unit, onDis
         )
     }
 }
-
-/** Whether the device's clock shows 24 hours, read off its own short time format. */
-private fun is24HourClock(): Boolean = clockTime(13 * 3600L - utcOffsetSeconds(13 * 3600L)).contains("13")
 
 /** A moment of the archive in the device's time zone: day and time, or only the clock. */
 internal fun archiveLabel(seconds: Long, withDay: Boolean = true): String =

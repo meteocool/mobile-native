@@ -5,7 +5,6 @@
     <string name="map_offline">Võrguühenduseta · radar %1$d min tagasi</string>
     <string name="map_retry">Proovi uuesti</string>
     <string name="map_layers">Kaardikihid</string>
-    <string name="map_share">Jaga</string>
     <string name="map_share_title">Jaga kaardivaadet</string>
     <string name="map_product_title">Radaritoode</string>
     <string name="map_product_hx">Madalaim skaneering: riiklikud komposiidid</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Äikeserakk rahega</string>
     <string name="map_legend_mesocyclone">Mesotsüklon</string>
     <string name="map_legend_lightning">Välgud, tuhmuvad aja jooksul</string>
-    <string name="map_archive_open">Varem</string>
     <string name="map_archive_open_description">Näita varasema päeva radarit</string>
     <string name="map_archive_pick_date">Radariarhiiv: päev</string>
     <string name="map_archive_pick_time">Radariarhiiv: aeg (UTC)</string>

@@ -46,9 +46,9 @@ fun FeatureSheet(detail: FeatureDetail, now: Long, onDismiss: () -> Unit) {
                     Line(stringResource(Res.string.map_detail_severity, detail.severity))
                     if (detail.hail) Line(stringResource(Res.string.map_detail_hail))
                     detail.peakDbz?.let { Line(stringResource(Res.string.map_detail_peak, it)) }
-                    if (detail.headingDeg != null && detail.speedKmh != null) {
-                        Line(stringResource(Res.string.map_detail_motion, detail.headingDeg!!, detail.speedKmh!!))
-                    }
+                    val heading = detail.headingDeg
+                    val speed = detail.speedKmh
+                    if (heading != null && speed != null) Line(stringResource(Res.string.map_detail_motion, heading, speed))
                     detail.lastSeen?.let { Line(stringResource(Res.string.map_detail_seen, seen(it, now))) }
                 }
                 is FeatureDetail.Station -> {

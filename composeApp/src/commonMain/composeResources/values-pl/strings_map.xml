@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · radar sprzed %1$d min</string>
     <string name="map_retry">Spróbuj ponownie</string>
     <string name="map_layers">Warstwy mapy</string>
-    <string name="map_share">Udostępnij</string>
     <string name="map_share_title">Udostępnij widok mapy</string>
     <string name="map_product_title">Produkt radarowy</string>
     <string name="map_product_hx">Najniższy skan: kompozyty krajowe</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Komórka burzowa z gradem</string>
     <string name="map_legend_mesocyclone">Mezocyklon</string>
     <string name="map_legend_lightning">Wyładowania, blednące z czasem</string>
-    <string name="map_archive_open">Wcześniej</string>
     <string name="map_archive_open_description">Pokaż radar z wcześniejszego dnia</string>
     <string name="map_archive_pick_date">Archiwum radaru: dzień</string>
     <string name="map_archive_pick_time">Archiwum radaru: godzina (UTC)</string>

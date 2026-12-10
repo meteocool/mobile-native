@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · radar fra for %1$d min. siden</string>
     <string name="map_retry">Prøv igen</string>
     <string name="map_layers">Kortlag</string>
-    <string name="map_share">Del</string>
     <string name="map_share_title">Del kortudsnit</string>
     <string name="map_product_title">Radarprodukt</string>
     <string name="map_product_hx">Laveste scan: nationale kompositter</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Tordenbygecelle med hagl</string>
     <string name="map_legend_mesocyclone">Mesocyklon</string>
     <string name="map_legend_lightning">Lyn, falmer med alderen</string>
-    <string name="map_archive_open">Tidligere</string>
     <string name="map_archive_open_description">Vis radaren fra en tidligere dag</string>
     <string name="map_archive_pick_date">Radararkiv: dag</string>
     <string name="map_archive_pick_time">Radararkiv: tidspunkt (UTC)</string>

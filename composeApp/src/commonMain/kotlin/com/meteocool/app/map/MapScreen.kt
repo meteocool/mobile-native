@@ -112,9 +112,10 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val onScreen = visible && lifecycle.isAtLeast(Lifecycle.State.STARTED)
     LaunchedEffect(onScreen) { viewModel.setActive(onScreen) }
-    DisposableEffect(viewModel.location) {
-        viewModel.location.start()
-        onDispose { viewModel.location.stop() }
+    // Location too, so the GPS rests with the map; coming back starts it again for a fresh fix.
+    DisposableEffect(viewModel.location, onScreen) {
+        if (onScreen) viewModel.location.start()
+        onDispose { if (onScreen) viewModel.location.stop() }
     }
 
     val storms by viewModel.settings.observe(MapSettings.STORMS).collectAsState()
@@ -131,6 +132,10 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
     val frames by timeline.frames.collectAsState()
     var locate by rememberSaveable { mutableStateOf(Locate.initial(permitted)) }
     var pendingLocate by remember { mutableStateOf(false) }
+    // A press into tracking zooms in once, on the tracking effect's first focus.
+    var zoomOnTrack by remember { mutableStateOf(false) }
+    // Whether the permission was granted already, so a rotation is not taken for a new grant.
+    var wasPermitted by rememberSaveable { mutableStateOf(permitted) }
     var detail by remember { mutableStateOf<FeatureDetail?>(null) }
     val product by viewModel.timeline.product.collectAsState()
     var layersOpen by remember { mutableStateOf(false) }
@@ -204,16 +209,21 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
     }
     // The permission came after a press of the locate button: finish what it asked for.
     LaunchedEffect(permitted) {
+        val granted = permitted && !wasPermitted
+        wasPermitted = permitted
         if (!permitted) return@LaunchedEffect
         // Granted from the button: show and focus. Granted at the first start: show, as Android does.
         val pressed = pendingLocate
         pendingLocate = false
-        if (pressed || locate == LocateState.OFF && !flown) locate = LocateState.ACTIVE
+        if (pressed || granted && locate == LocateState.OFF && !flown) locate = LocateState.ACTIVE
         if (pressed) focus(zoomIn = false)
     }
     // Tracking follows every fix; moving the map by hand stops following.
     LaunchedEffect(location, locate) {
-        if (locate == LocateState.TRACKING) focus(zoomIn = false)
+        if (locate != LocateState.TRACKING) return@LaunchedEffect
+        // Cleared only once the camera got there: a fix that cuts the zoom short zooms in again.
+        focus(zoomIn = zoomOnTrack)
+        zoomOnTrack = false
     }
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.cameraMoveReason }
@@ -271,8 +281,10 @@ fun MapScreen(modifier: Modifier = Modifier, visible: Boolean = true, viewModel:
                     pendingLocate = true
                     requestPermission()
                 }
+                // Into tracking, the tracking effect moves the camera: one animation per press.
+                if (step.state == LocateState.TRACKING) zoomOnTrack = step.zoom
+                else if (step.focus) scope.launch { focus(zoomIn = step.zoom) }
                 locate = step.state
-                if (step.focus) scope.launch { focus(zoomIn = step.zoom) }
             },
             muted = mute?.takeIf { it.isActive(MapViewModel.nowSeconds()) }.let { if (alertsEnabled) it != null else null },
             onMute = {

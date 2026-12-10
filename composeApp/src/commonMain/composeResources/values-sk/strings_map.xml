@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · radar spred %1$d min</string>
     <string name="map_retry">Skúsiť znova</string>
     <string name="map_layers">Mapové vrstvy</string>
-    <string name="map_share">Zdieľať</string>
     <string name="map_share_title">Zdieľať výrez mapy</string>
     <string name="map_product_title">Radarový produkt</string>
     <string name="map_product_hx">Najnižší sken: národné kompozity</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Búrková bunka s krupobitím</string>
     <string name="map_legend_mesocyclone">Mezocyklóna</string>
     <string name="map_legend_lightning">Blesky, časom blednú</string>
-    <string name="map_archive_open">Skôr</string>
     <string name="map_archive_open_description">Zobraziť radar zo skoršieho dňa</string>
     <string name="map_archive_pick_date">Archív radaru: deň</string>
     <string name="map_archive_pick_time">Archív radaru: čas (UTC)</string>

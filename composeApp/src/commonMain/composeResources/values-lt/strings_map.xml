@@ -5,7 +5,6 @@
     <string name="map_offline">Neprisijungta · radaras prieš %1$d min.</string>
     <string name="map_retry">Bandyti dar kartą</string>
     <string name="map_layers">Žemėlapio sluoksniai</string>
-    <string name="map_share">Bendrinti</string>
     <string name="map_share_title">Bendrinti žemėlapio vaizdą</string>
     <string name="map_product_title">Radaro produktas</string>
     <string name="map_product_hx">Žemiausias skenavimas: nacionaliniai kompozitai</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Audros ląstelė su kruša</string>
     <string name="map_legend_mesocyclone">Mezociklonas</string>
     <string name="map_legend_lightning">Žaibai, blunka laikui bėgant</string>
-    <string name="map_archive_open">Anksčiau</string>
     <string name="map_archive_open_description">Rodyti ankstesnės dienos radarą</string>
     <string name="map_archive_pick_date">Radaro archyvas: diena</string>
     <string name="map_archive_pick_time">Radaro archyvas: laikas (UTC)</string>

@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · tutka %1$d min takaa</string>
     <string name="map_retry">Yritä uudelleen</string>
     <string name="map_layers">Karttatasot</string>
-    <string name="map_share">Jaa</string>
     <string name="map_share_title">Jaa karttanäkymä</string>
     <string name="map_product_title">Tutkatuote</string>
     <string name="map_product_hx">Alin keilaus: kansalliset yhdistelmät</string>
@@ -46,7 +45,6 @@
     <string name="map_legend_storm_hail">Ukkossolu ja rae</string>
     <string name="map_legend_mesocyclone">Mesosykloni</string>
     <string name="map_legend_lightning">Salamat, haalistuvat iän myötä</string>
-    <string name="map_archive_open">Aiemmin</string>
     <string name="map_archive_open_description">Näytä aiemman päivän tutka</string>
     <string name="map_archive_pick_date">Tutka-arkisto: päivä</string>
     <string name="map_archive_pick_time">Tutka-arkisto: aika (UTC)</string>
