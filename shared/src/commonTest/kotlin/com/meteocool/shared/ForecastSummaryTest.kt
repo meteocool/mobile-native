@@ -106,7 +106,7 @@ class ForecastSummaryTest {
         assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, true, ForecastState.Locating))
         assertEquals(loaded, ForecastState.forLocation(true, true, true, loaded))
 
-        // A new place drops the old place's forecast, offline or not.
+        // A place far away drops the old place's forecast, offline or not.
         assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, false, loaded))
         assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, false, loaded.failed(now)))
 
@@ -116,6 +116,21 @@ class ForecastSummaryTest {
         assertEquals(loaded.forecast, offline.shownForecast)
         assertEquals(ForecastState.Offline(null, now), ForecastState.Loading.failed(now))
         assertEquals(ForecastState.Loaded(loaded.forecast, now + 180), offline.loaded(loaded.forecast, now + 180))
+    }
+
+    @Test
+    fun `a short move keeps the chart while the new place loads`() {
+        val loaded = ForecastState.Loaded(forecast(0.0, 0.0, 0.0), now)
+        // A GPS fix drifting across the 100 m rounding grid used to drop to Loading: no summary, the plain slider.
+        val drift = ForecastState.isNearby(53.550, 9.990, 53.5515, 9.992)
+        assertTrue(drift)
+        val state = ForecastState.forLocation(true, true, drift, loaded)
+        assertEquals(loaded, state)
+        assertNotNull(state.summary(now))
+        // Still within a few kilometres, both ways; a city further it is not.
+        assertTrue(ForecastState.isNearby(48.137, 11.575, 48.137, 11.640))
+        assertTrue(ForecastState.isNearby(48.137, 11.575, 48.180, 11.575))
+        assertTrue(!ForecastState.isNearby(48.137, 11.575, 48.537, 12.152))
     }
 
     @Test

@@ -83,8 +83,10 @@ class ForecastSheetViewModel(
             }
                 .distinctUntilChanged()
                 .collectLatest { (allowed, at) ->
-                    val samePlace = at != null && at == forecastPlace
-                    state = ForecastState.forLocation(allowed, at != null, samePlace, state)
+                    // A short move keeps the forecast on screen until the new place's arrives.
+                    val from = forecastPlace
+                    val nearby = at != null && from != null && ForecastState.isNearby(from.lat, from.lon, at.lat, at.lon)
+                    state = ForecastState.forLocation(allowed, at != null, nearby, state)
                     forecastPlace = at
                     if (at == null) return@collectLatest
                     while (true) {
