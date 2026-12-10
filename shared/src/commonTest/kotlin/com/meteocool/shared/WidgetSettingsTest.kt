@@ -2,19 +2,20 @@ package com.meteocool.shared
 
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.forecast.RainForecast
+import com.meteocool.shared.settings.StoredAppSettings
 import com.meteocool.shared.widget.NowcastLoader
 import com.meteocool.shared.widget.WidgetNowcast
+import com.meteocool.shared.widget.WidgetSettings
+import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
-import com.meteocool.shared.settings.StoredAppSettings
-import com.meteocool.shared.widget.WidgetSettings
-import com.russhwolf.settings.MapSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class WidgetSettingsTest {
     private val now = 1_800_000_000L
@@ -70,7 +71,7 @@ class WidgetSettingsTest {
         assertNull(loader(settings).cached(48.1, 11.6, end))
     }
 
-    @Test fun `an offline load without a usable cache is unavailable with no time`() = kotlinx.coroutines.test.runTest {
+    @Test fun `an offline load without a usable cache is unavailable with no time`() = runTest {
         val settings = StoredAppSettings(MapSettings())
         WidgetSettings.cache(settings, 48.1, 11.6, now, twoHours())
         val n = loader(settings).load(48.1, 11.6, end)

@@ -76,7 +76,7 @@ struct NowcastWidgetView: View {
             if let nowcast = entry.nowcast, !nowcast.bars.isEmpty {
                 bars(nowcast)
                 HStack {
-                    // A cached nowcast starts in the past: label its first bar with its clock time, not "now".
+                    // The first bar is the latest observation, which can be a few steps old: label it with its clock time then, not "now".
                     if Date().timeIntervalSince1970 - Double(nowcast.start) > Double(nowcast.interval) {
                         Text(Date(timeIntervalSince1970: TimeInterval(nowcast.start)).formatted(date: .omitted, time: .shortened))
                     } else {

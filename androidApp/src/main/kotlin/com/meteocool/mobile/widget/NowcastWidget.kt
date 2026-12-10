@@ -102,7 +102,7 @@ private fun Content(state: WidgetState) {
             Spacer(GlanceModifier.height(8.dp))
             Bars(nowcast, state.colours)
             Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
-                // A cached nowcast starts in the past: label its first bar with its clock time, not "now".
+                // The first bar is the latest observation, which can be a few steps old: label it with its clock time then, not "now".
                 val first = if (System.currentTimeMillis() / 1000 - nowcast.start > nowcast.interval) {
                     clock(context, nowcast.start)
                 } else {
