@@ -23,6 +23,8 @@ data class RadarFrame(
     val networkTileIds: List<String> = emptyList(),
     /** The encoding of the tiles' bytes ([ProductKind.encoding]). */
     val encoding: String = RadarLut.ENCODING,
+    /** Which tiles exist, by tile id, for [tileId] and each of [networkTileIds] that publishes an index. */
+    val indexes: Map<String, TileIndex> = emptyMap(),
 ) {
     /** Where the frame's tiles are: the nowcast has its own bucket, as in core's `ss.urlOf`. */
     val bucket: String get() = if (forecast) TileUrls.NOWCAST_BUCKET else TileUrls.RADAR_BUCKET
@@ -80,7 +82,10 @@ data class RadarFrames(val frames: List<RadarFrame>) {
                 val networks = root.obj("networks")?.values?.map { frameMap(it.asObjectOrNull(), forecast = false) }.orEmpty()
                 frameMap(root.obj("frames"), forecast = true)
                     .filterValues { !it.forecast }
-                    .mapValues { (step, frame) -> frame.copy(networkTileIds = networks.mapNotNull { it[step]?.tileId }) }
+                    .mapValues { (step, frame) ->
+                        val atStep = networks.mapNotNull { it[step] }
+                        frame.copy(networkTileIds = atStep.map { it.tileId }, indexes = frame.indexes + atStep.flatMap { it.indexes.entries }.associate { it.toPair() })
+                    }
             } else {
                 frameMap(root.obj("products")?.obj(info.id), forecast = false, encoding = info.kind.encoding)
             }
@@ -108,7 +113,11 @@ data class RadarFrames(val frames: List<RadarFrame>) {
                 val source = frame.string("source")
                 // In the timeseries' own frames, observations are DWD's alone; only its nowcast is wanted there.
                 val isForecast = forecast && source != null && source != "observation"
-                step to RadarFrame(step, tileId, frame.long("upstream_time") ?: step, isForecast, encoding = encoding)
+                val index = TileIndex.parse(frame.obj("tiles"))
+                step to RadarFrame(
+                    step, tileId, frame.long("upstream_time") ?: step, isForecast, encoding = encoding,
+                    indexes = if (index == null) emptyMap() else mapOf(tileId to index),
+                )
             }.toMap()
         }
     }

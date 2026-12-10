@@ -2,6 +2,7 @@ package com.meteocool.app.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,6 +28,7 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.compose.sources.rememberVectorTileSource
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.spatialk.geojson.BoundingBox
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -40,14 +42,26 @@ import kotlin.time.Duration.Companion.milliseconds
  * ([RadarProducts.paletteFor]).
  */
 @Composable
-fun RadarLayers(loaded: List<RadarFrame>, shown: RadarFrame?, palette: String, opacity: Double = 0.9) {
+fun RadarLayers(
+    loaded: List<RadarFrame>,
+    shown: RadarFrame?,
+    palette: String,
+    resources: MapResources,
+    opacity: Double = 0.9,
+) {
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
     RadarLayerPlan.layers(loaded, shown, palette).forEach { layer ->
         key(layer.id) {
+            val index = layer.index
+            // Registered before the source exists, so not even its first tile is asked for in vain.
+            remember(layer.tileId, index) { if (index != null) resources.register(layer.tileId, index) }
             val source = rememberRasterTileSource(listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket)), tileSize = 512) {
                 scheme = TileScheme.Tms
-                minZoom = 3
-                maxZoom = 9
+                // From the frame's own index: past its deepest zoom MapLibre overzooms instead of asking,
+                // and outside its rectangle it asks for nothing (a network covers one country).
+                minZoom = index?.minZoom ?: 3
+                maxZoom = index?.maxZoom ?: 9
+                index?.bounds()?.let { boundingBox = BoundingBox(it.west, it.south, it.east, it.north) }
             }
             Layer(id = layer.id, type = "raster", source = source) {
                 paint("raster-opacity", js(if (layer.visible) opacity else 0.0))

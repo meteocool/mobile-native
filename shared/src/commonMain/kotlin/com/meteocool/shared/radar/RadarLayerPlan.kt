@@ -14,7 +14,14 @@ import com.meteocool.shared.api.TileUrls
  * earlier frame's layers are below that one.
  */
 object RadarLayerPlan {
-    data class TileLayer(val tileId: String, val palette: String, val bucket: String, val visible: Boolean) {
+    data class TileLayer(
+        val tileId: String,
+        val palette: String,
+        val bucket: String,
+        val visible: Boolean,
+        /** Which of its tiles exist ([TileIndex]); null when the frame carries no index. */
+        val index: TileIndex? = null,
+    ) {
         val id: String get() = layerId(palette, tileId)
     }
 
@@ -30,8 +37,8 @@ object RadarLayerPlan {
         loaded.forEach { frame ->
             val colours = RadarProducts.paletteFor(frame.encoding, palette)
             val visible = frame.tileId == shown?.tileId
-            frame.networkTileIds.forEach { add(TileLayer(it, colours, TileUrls.RADAR_BUCKET, visible)) }
-            add(TileLayer(frame.tileId, colours, frame.bucket, visible))
+            frame.networkTileIds.forEach { add(TileLayer(it, colours, TileUrls.RADAR_BUCKET, visible, frame.indexes[it])) }
+            add(TileLayer(frame.tileId, colours, frame.bucket, visible, frame.indexes[frame.tileId]))
         }
         return byId.values.toList()
     }
