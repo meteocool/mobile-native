@@ -130,7 +130,7 @@ fun MapScreen(
     val requestPermission = rememberLocationPermissionRequest(viewModel.location)
     val permitted = permission == LocationPermission.GRANTED
     // Entering the map asks for nothing: the locate button and the sheet ask on a tap.
-    val entry = remember { Locate.enter(permitted, undecided = permission == LocationPermission.UNDECIDED) }
+    val entry = remember { Locate.enter(permitted) }
     var locate by rememberSaveable { mutableStateOf(entry.state) }
     val locationSwitch = koinInject<LocationSwitch>()
     LaunchedEffect(locate) { locationSwitch.set(locate != LocateState.OFF) }
@@ -273,8 +273,9 @@ fun MapScreen(
         } else {
             withTimeoutOrNull(FRESH_FIX_WAIT) { fixes.drop(1).filterNotNull().first() } ?: held
         }
-        focusOnNextFix = false
+        // Cleared only once the camera got there: clearing it first would cancel this effect mid-flight.
         focus(zoomIn = false, at = fresh)
+        focusOnNextFix = false
     }
     LaunchedEffect(locate) { if (locate == LocateState.OFF) focusOnNextFix = false }
     // Tracking follows every fix; moving the map by hand stops following.
@@ -287,7 +288,11 @@ fun MapScreen(
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.cameraMoveReason }
             .filter { it == CameraMoveReason.Gesture }
-            .collect { locate = Locate.gesture(locate) }
+            .collect {
+                locate = Locate.gesture(locate)
+                // The reader moved the map while waiting for a fix: a late focus must not take it away.
+                focusOnNextFix = false
+            }
     }
 
     // A link or a tapped notification: its place first, then its product, overlays and moment.

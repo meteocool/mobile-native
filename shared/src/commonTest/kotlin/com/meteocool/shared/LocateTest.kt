@@ -22,12 +22,11 @@ class LocateTest {
 
     @Test
     fun `entering the map asks for nothing`() {
-        // Undecided: onboarding's "Not now", or never asked.
-        assertEquals(LocateStep(LocateState.OFF), Locate.enter(permitted = false, undecided = true))
-        // Denied.
-        assertEquals(LocateStep(LocateState.OFF), Locate.enter(permitted = false, undecided = false))
+        // Not permitted covers both undecided (onboarding's "Not now", or never asked) and denied:
+        // neither asks for the permission on entering; only a tap on the locate button does.
+        assertEquals(LocateStep(LocateState.OFF), Locate.enter(permitted = false))
         // Granted: location is on, still without a request.
-        assertEquals(LocateStep(LocateState.ACTIVE), Locate.enter(permitted = true, undecided = false))
+        assertEquals(LocateStep(LocateState.ACTIVE), Locate.enter(permitted = true))
     }
 
     @Test

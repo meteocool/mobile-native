@@ -34,10 +34,9 @@ object Locate {
 
     /**
      * Entering the map: on when the app may already read the location, else off. It never asks
-     * for the permission, not even while the reader has not answered yet ([undecided]): only a
-     * tap on the locate button or the sheet does, so "Not now" in onboarding holds.
+     * for the permission, not even while the reader has not answered yet: only a tap on the
+     * locate button or the sheet does, so "Not now" in onboarding holds.
      */
-    @Suppress("UNUSED_PARAMETER")
-    fun enter(permitted: Boolean, undecided: Boolean): LocateStep =
+    fun enter(permitted: Boolean): LocateStep =
         LocateStep(if (permitted) LocateState.ACTIVE else LocateState.OFF)
 }

@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.flatMapLatest
  *
  * Rain Status and rain alerts do not follow it: each is an opt-in of its own, so they
  * keep using the location while the map's switch is off. Rain Status starts the
- * provider itself while it is open; alerts use the platform's last known place.
+ * provider itself while it is open. Alerts use the fix the provider holds (whoever
+ * started it), falling back to the platform's last known place.
  */
 class LocationSwitch {
     private val _on = MutableStateFlow(false)
