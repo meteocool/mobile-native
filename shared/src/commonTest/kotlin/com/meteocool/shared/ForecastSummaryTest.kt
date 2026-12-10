@@ -101,10 +101,14 @@ class ForecastSummaryTest {
     @Test
     fun `forecast state follows the location and the requests`() {
         val loaded = ForecastState.Loaded(forecast(0.0, 0.0, 0.0), now)
-        assertEquals(ForecastState.NoLocation, ForecastState.forLocation(false, true, loaded))
-        assertEquals(ForecastState.Locating, ForecastState.forLocation(true, false, loaded))
-        assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, ForecastState.Locating))
-        assertEquals(loaded, ForecastState.forLocation(true, true, loaded))
+        assertEquals(ForecastState.NoLocation, ForecastState.forLocation(false, true, true, loaded))
+        assertEquals(ForecastState.Locating, ForecastState.forLocation(true, false, true, loaded))
+        assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, true, ForecastState.Locating))
+        assertEquals(loaded, ForecastState.forLocation(true, true, true, loaded))
+
+        // A new place drops the old place's forecast, offline or not.
+        assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, false, loaded))
+        assertEquals(ForecastState.Loading, ForecastState.forLocation(true, true, false, loaded.failed(now)))
 
         val offline = loaded.failed(now + 60)
         assertEquals(ForecastState.Offline(loaded, now + 60), offline)

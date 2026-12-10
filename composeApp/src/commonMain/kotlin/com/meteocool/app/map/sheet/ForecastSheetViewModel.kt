@@ -44,6 +44,9 @@ class ForecastSheetViewModel(
 
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
+    /** The rounded place [state] is about, to tell a move from a permission change. */
+    private var forecastPlace: LatLon? = null
+
     init {
         viewModelScope.launch {
             while (true) {
@@ -56,7 +59,9 @@ class ForecastSheetViewModel(
             combine(location.permission, location.location) { permission, at -> permission to at?.rounded() }
                 .distinctUntilChanged()
                 .collectLatest { (permission, at) ->
-                    state = ForecastState.forLocation(permission == LocationPermission.GRANTED, at != null, state)
+                    val samePlace = at != null && at == forecastPlace
+                    state = ForecastState.forLocation(permission == LocationPermission.GRANTED, at != null, samePlace, state)
+                    forecastPlace = at
                     if (at == null || permission != LocationPermission.GRANTED) return@collectLatest
                     while (true) {
                         val forecast = api.forecast(at.lat, at.lon)

@@ -51,14 +51,16 @@ sealed interface ForecastState {
 
     companion object {
         /**
-         * The state for the location as it stands: [allowed] and [located]. A
-         * place that is known keeps [current] when it already has a forecast or
-         * is fetching one; a new place starts [Loading].
+         * The state for the location as it stands: [allowed] and [located].
+         * [samePlace] says the place is the one [current] is about: then it
+         * keeps [current] when that has a forecast or is fetching one. A new
+         * place starts [Loading], as the old place's forecast says nothing
+         * about it.
          */
-        fun forLocation(allowed: Boolean, located: Boolean, current: ForecastState): ForecastState = when {
+        fun forLocation(allowed: Boolean, located: Boolean, samePlace: Boolean, current: ForecastState): ForecastState = when {
             !allowed -> NoLocation
             !located -> Locating
-            current is Loaded || current is Offline || current is Loading -> current
+            samePlace && (current is Loaded || current is Offline || current is Loading) -> current
             else -> Loading
         }
     }
