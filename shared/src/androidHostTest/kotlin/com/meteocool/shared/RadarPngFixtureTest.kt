@@ -14,6 +14,11 @@ import kotlin.test.assertNotNull
  * (gray `PLTE`, no `tRNS`). Neither carries ancillary chunks such as gAMA, sRGB or iCCP;
  * none of the 55 tiles checked did. The palette path must colour each pixel exactly as the
  * old path did: decode to ARGB, then [RadarLut.paint].
+ *
+ * The decoding is done by [decode], a reference decoder in this test, not by the app's
+ * `PngCodec`: on Android that uses `BitmapFactory`, which host tests don't have. A decoder
+ * this small is enough because the real tiles are 8-bit, non-interlaced and carry no gAMA,
+ * sRGB, iCCP or tRNS that a platform decoder would apply; the test asserts the first two.
  */
 class RadarPngFixtureTest {
     @Test
@@ -57,6 +62,7 @@ class RadarPngFixtureTest {
                     height = readInt(data, 4)
                     assertEquals(8, data[8].toInt(), "bit depth")
                     colourType = data[9].toInt()
+                    assertEquals(0, data[12].toInt(), "interlace method: the tiles are not interlaced")
                 }
                 "PLTE" -> plte = data
                 "tRNS" -> trns = data
