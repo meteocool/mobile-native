@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +25,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -32,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.core.location.rememberLocationPermissionRequest
 import com.meteocool.app.core.share.rememberShare
-import com.meteocool.app.map.layers.ArchiveBanner
 import com.meteocool.app.map.layers.ArchivePicker
 import com.meteocool.app.map.layers.Attribution
 import com.meteocool.app.map.layers.LayersSheet
@@ -40,6 +42,7 @@ import com.meteocool.app.map.layers.MapButtons
 import com.meteocool.app.map.layers.ProductChip
 import com.meteocool.app.map.sheet.ForecastSheet
 import com.meteocool.app.resources.Res
+import com.meteocool.app.resources.map_archive_unavailable
 import com.meteocool.app.resources.map_error
 import com.meteocool.app.resources.map_loading
 import com.meteocool.app.resources.map_offline
@@ -95,11 +98,12 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
     val rotateEnabled by viewModel.settings.observe(MapSettings.ROTATE).collectAsState()
     val baseMap by viewModel.settings.observe(MapSettings.BASE_MAP).collectAsState()
     val product by viewModel.timeline.product.collectAsState()
-    val archive by viewModel.timeline.archive.collectAsState()
     var layersOpen by remember { mutableStateOf(false) }
     var archiveOpen by remember { mutableStateOf(false) }
     val share = rememberShare()
     val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val unavailable = stringResource(Res.string.map_archive_unavailable)
 
     val shown by timeline.shown.collectAsState()
     val loaded = remember { mutableStateListOf<RadarFrame>() }
@@ -144,7 +148,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             .debounce(1_000)
             .collect { (_, at) -> viewModel.saveCamera(at.center.latitude, at.center.longitude, at.zoom) }
     }
-    var flown by remember { mutableStateOf(false) }
+    var flown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(location != null) {
         val at = location ?: return@LaunchedEffect
         if (flown) return@LaunchedEffect
@@ -179,10 +183,12 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
         )
         StatusBanner(viewModel.status, viewModel.now, viewModel::retry, Modifier.align(Alignment.TopCenter))
-        archive?.let { window ->
-            ArchiveBanner(window, onLive = viewModel::goLive, modifier = Modifier.align(Alignment.Center))
-        }
-        ForecastSheet(onRequestPermission = requestPermission, modifier = Modifier.align(Alignment.BottomCenter))
+        ForecastSheet(
+            onRequestPermission = requestPermission,
+            onGoLive = viewModel::goLive,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        SnackbarHost(snackbar, Modifier.align(Alignment.Center))
         if (layersOpen) LayersSheet(viewModel.settings, viewModel::selectProduct, onDismiss = { layersOpen = false })
         val coverage = viewModel.archiveCoverage
         if (archiveOpen && coverage != null) {
@@ -190,7 +196,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
                 coverage = coverage,
                 onPick = { picked ->
                     archiveOpen = false
-                    scope.launch { viewModel.openArchive(picked) }
+                    if (!viewModel.openArchive(picked)) scope.launch { snackbar.showSnackbar(unavailable) }
                 },
                 onDismiss = { archiveOpen = false },
             )

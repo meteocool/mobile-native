@@ -41,4 +41,6 @@
     <string name="sheet_offline">offline seit %1$s</string>
     <string name="sheet_retry">Erneut versuchen</string>
     <string name="sheet_reflectivity_note">Die Grafik zeigt die Regen-Reflektivität (dBZ), nicht das Produkt der Karte</string>
+    <string name="sheet_archive_title">Radar-Archiv</string>
+    <string name="sheet_archive_span">%1$s – %2$s</string>
 </resources>

@@ -17,14 +17,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteocool.app.map.MapStyle
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.map_archive_open
+import com.meteocool.app.resources.map_archive_open_description
 import com.meteocool.app.resources.map_layers
 import com.meteocool.app.resources.map_share
+import com.meteocool.app.resources.map_share_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,14 +42,19 @@ fun MapButtons(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
         MapButton(Res.string.map_layers, onLayers)
-        if (onArchive != null) MapButton(Res.string.map_archive_open, onArchive)
-        MapButton(Res.string.map_share, onShare)
+        if (onArchive != null) MapButton(Res.string.map_archive_open, onArchive, Res.string.map_archive_open_description)
+        MapButton(Res.string.map_share, onShare, Res.string.map_share_title)
     }
 }
 
+/** A button with a short [label]; [description], when given, is what a screen reader says instead. */
 @Composable
-private fun MapButton(label: StringResource, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) { Text(stringResource(label)) }
+private fun MapButton(label: StringResource, onClick: () -> Unit, description: StringResource? = null) {
+    val spoken = description?.let { stringResource(it) }
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier,
+    ) { Text(stringResource(label)) }
 }
 
 /** The radar product on show, top left; a tap opens the layers. */
@@ -61,7 +70,7 @@ fun ProductChip(product: String, onClick: () -> Unit, modifier: Modifier = Modif
         Text(
             stringResource(productName(product)),
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )

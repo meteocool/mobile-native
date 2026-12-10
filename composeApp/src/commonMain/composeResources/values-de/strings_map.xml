@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · Radar von vor %1$d min</string>
     <string name="map_retry">Erneut versuchen</string>
     <string name="map_layers">Kartenebenen</string>
-    <string name="map_close">Schließen</string>
     <string name="map_share">Teilen</string>
     <string name="map_share_title">Kartenausschnitt teilen</string>
     <string name="map_product_title">Radarprodukt</string>
@@ -48,12 +47,10 @@
     <string name="map_legend_mesocyclone">Mesozyklone</string>
     <string name="map_legend_lightning">Blitz, verblasst mit dem Alter</string>
     <string name="map_archive_open">Früher</string>
-    <string name="map_archive_leave">Live</string>
     <string name="map_archive_open_description">Das Radar eines früheren Tages zeigen</string>
     <string name="map_archive_pick_date">Radar-Archiv: Tag</string>
     <string name="map_archive_pick_time">Radar-Archiv: Uhrzeit (UTC)</string>
     <string name="map_archive_unavailable">Das Radar-Archiv ist gerade nicht erreichbar</string>
-    <string name="map_archive_span">Archiv · %1$s – %2$s</string>
     <string name="map_next">Weiter</string>
     <string name="map_show">Zeigen</string>
     <string name="map_cancel">Abbrechen</string>

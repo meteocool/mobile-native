@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.meteocool.app.map.MapSettings
+import com.meteocool.app.map.layers.utcLabel
 import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_collapse
 import com.meteocool.app.resources.sheet_expand
@@ -48,6 +49,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ForecastSheet(
     onRequestPermission: () -> Unit,
+    /** Closes a past window for the live radar. */
+    onGoLive: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ForecastSheetViewModel = koinViewModel(),
 ) {
@@ -58,6 +61,7 @@ fun ForecastSheet(
     val playing by timeline.playing.collectAsState()
     val selected by timeline.selectedStep.collectAsState()
     val product by timeline.product.collectAsState()
+    val archive by timeline.archive.collectAsState()
     val permission by viewModel.location.permission.collectAsState()
     val collapsed by settings.observe(SheetSettings.COLLAPSED).collectAsState()
     val palette by settings.observe(MapSettings.RADAR_PALETTE).collectAsState()
@@ -95,14 +99,26 @@ fun ForecastSheet(
             ) {
                 DragHandle()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeadlineBlock(state, summary, permission, onRequestPermission, viewModel::retry, Modifier.weight(1f))
-                    LivePill(live, offsetMinutes, onBackToLive = { timeline.select(null) })
+                    val window = archive
+                    if (window == null) {
+                        HeadlineBlock(state, summary, permission, onRequestPermission, viewModel::retry, Modifier.weight(1f))
+                        LivePill(live, offsetMinutes, onBackToLive = { timeline.select(null) })
+                    } else {
+                        // A past window: the nowcast and the "+30 min" axis would speak of now, so neither shows.
+                        ArchiveHeadline(window, Modifier.weight(1f))
+                        LivePill(
+                            live = false,
+                            offsetMinutes = null,
+                            onBackToLive = onGoLive,
+                            label = shown?.step?.let { utcLabel(it, withDay = false) },
+                        )
+                    }
                     PlayButton(playing, enabled = frames.frames.size > 1, onToggle = timeline::toggle)
                 }
             }
             AnimatedVisibility(visible = !collapsed, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (summary != null) {
+                    if (summary != null && archive == null) {
                         RainChart(summary, frames, shown?.step, live, palette, onSelect = timeline::select)
                     } else {
                         FrameSlider(frames, shown?.step, onSelect = timeline::select)

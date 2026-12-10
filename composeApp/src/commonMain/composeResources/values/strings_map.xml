@@ -5,7 +5,6 @@
     <string name="map_offline">Offline · radar from %1$d min ago</string>
     <string name="map_retry">Retry</string>
     <string name="map_layers">Map layers</string>
-    <string name="map_close">Close</string>
     <string name="map_share">Share</string>
     <string name="map_share_title">Share map view</string>
     <string name="map_product_title">Radar product</string>
@@ -48,12 +47,10 @@
     <string name="map_legend_mesocyclone">Mesocyclone</string>
     <string name="map_legend_lightning">Lightning, fading with age</string>
     <string name="map_archive_open">Earlier</string>
-    <string name="map_archive_leave">Live</string>
     <string name="map_archive_open_description">Show the radar of an earlier day</string>
     <string name="map_archive_pick_date">Radar archive: day</string>
     <string name="map_archive_pick_time">Radar archive: time (UTC)</string>
     <string name="map_archive_unavailable">The radar archive can\'t be reached right now</string>
-    <string name="map_archive_span">Archive · %1$s – %2$s</string>
     <string name="map_next">Next</string>
     <string name="map_show">Show</string>
     <string name="map_cancel">Cancel</string>

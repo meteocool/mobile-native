@@ -24,10 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.meteocool.app.resources.Res
-import com.meteocool.app.resources.map_archive_leave
 import com.meteocool.app.resources.map_archive_pick_date
 import com.meteocool.app.resources.map_archive_pick_time
-import com.meteocool.app.resources.map_archive_span
 import com.meteocool.app.resources.map_cancel
 import com.meteocool.app.resources.map_next
 import com.meteocool.app.resources.map_show
@@ -80,25 +78,6 @@ fun ArchivePicker(coverage: RadarArchive.Coverage, onPick: (Long) -> Unit, onDis
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.map_cancel)) } },
         )
-    }
-}
-
-/** "Archive · from – to" over the map while a past window shows, with the way back to live. */
-@Composable
-fun ArchiveBanner(window: RadarArchive.Window, onLive: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        shadowElevation = 4.dp,
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(Res.string.map_archive_span, utcLabel(window.start), utcLabel(window.end, withDay = false)),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            TextButton(onClick = onLive) { Text(stringResource(Res.string.map_archive_leave)) }
-        }
     }
 }
 

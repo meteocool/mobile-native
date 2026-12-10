@@ -24,7 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteocool.app.core.location.LocationPermission
 import com.meteocool.app.resources.Res
+import com.meteocool.app.map.layers.utcLabel
 import com.meteocool.app.resources.sheet_allow_location
+import com.meteocool.app.resources.sheet_archive_span
+import com.meteocool.app.resources.sheet_archive_title
 import com.meteocool.app.resources.sheet_checking
 import com.meteocool.app.resources.sheet_location_pending
 import com.meteocool.app.resources.sheet_no_location
@@ -34,6 +37,7 @@ import com.meteocool.app.resources.sheet_unavailable
 import com.meteocool.app.resources.sheet_your_location
 import com.meteocool.shared.forecast.ForecastState
 import com.meteocool.shared.forecast.ForecastSummary
+import com.meteocool.shared.radar.RadarArchive
 import org.jetbrains.compose.resources.stringResource
 
 /** The grip at the top of the sheet. */
@@ -87,6 +91,19 @@ internal fun HeadlineBlock(
                 if (since != null) SubLine(stringResource(Res.string.sheet_offline, clockTime(since)), retry = onRetry)
             }
         }
+    }
+}
+
+/**
+ * The headline while a past [window] is open: the nowcast speaks of now, so the
+ * sheet names the archive and the span it shows instead.
+ */
+@Composable
+internal fun ArchiveHeadline(window: RadarArchive.Window, modifier: Modifier = Modifier) {
+    val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Title(stringResource(Res.string.sheet_archive_title), titleStyle)
+        SubLine(stringResource(Res.string.sheet_archive_span, utcLabel(window.start), utcLabel(window.end, withDay = false)), retry = null)
     }
 }
 

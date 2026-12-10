@@ -80,7 +80,7 @@ class MapViewModel(
     private val retries = MutableStateFlow(0)
 
     init {
-        timeline.selectProduct(RadarProduct(settings[MapSettings.PRODUCT]))
+        timeline.selectProduct(RadarProduct(RadarProducts.of(settings[MapSettings.PRODUCT]).id))
         viewModelScope.run {
             launch {
                 settings.observe(MapSettings.PRODUCT).collect { timeline.selectProduct(RadarProduct(RadarProducts.of(it).id)) }
@@ -172,10 +172,12 @@ class MapViewModel(
         val frames = api.radarFrames(product, window)
         if (frames != null) {
             timeline.setFrames(frames)
-            lastRadarAt = nowSeconds()
+            if (window == null) lastRadarAt = nowSeconds()
             status = MapStatus.Ready
         } else {
-            status = lastRadarAt?.let { MapStatus.Offline(it) } ?: MapStatus.Error
+            // "Updated n min ago" is about the live radar. When a past window fails to load, show an error.
+            val since = lastRadarAt.takeIf { window == null }
+            status = since?.let { MapStatus.Offline(it) } ?: MapStatus.Error
         }
         return frames != null
     }

@@ -1,6 +1,5 @@
 package com.meteocool.app.map.layers
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -150,11 +150,13 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun Toggle(label: StringResource, key: SettingKey<Boolean>, settings: AppSettings) {
     val on by settings.observe(key).collectAsState()
     Row(
-        Modifier.fillMaxWidth().clickable { settings[key] = !on }.padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = { settings[key] = it })
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = on, onCheckedChange = { settings[key] = it })
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 
