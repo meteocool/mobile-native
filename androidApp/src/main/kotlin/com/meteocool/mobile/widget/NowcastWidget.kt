@@ -1,0 +1,168 @@
+package com.meteocool.mobile.widget
+
+import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.meteocool.mobile.MainActivity
+import com.meteocool.mobile.R
+import com.meteocool.shared.SharedServices
+import com.meteocool.shared.forecast.RainIntensity
+import com.meteocool.shared.settings.GeneralSettings
+import com.meteocool.shared.units.RainRate
+import com.meteocool.shared.widget.WidgetNowcast
+import java.util.Date
+
+/** What the widget shows: the nowcast, or that there is no position to show one for. */
+private class WidgetState(val nowcast: WidgetNowcast?, val peak: String?)
+
+private val Background = ColorProvider(day = Color(0xFFFDFBFF), night = Color(0xFF1A1C20))
+private val OnBackground = ColorProvider(day = Color(0xFF1A1C20), night = Color(0xFFE3E2E6))
+private val Muted = ColorProvider(day = Color(0xFF5D626C), night = Color(0xFFC2C7D0))
+private val Track = ColorProvider(day = Color(0xFFE1E3EA), night = Color(0xFF43474E))
+private val Accent = ColorProvider(day = Color(0xFF2A6FC4), night = Color(0xFFA9C7FF))
+
+/** Bar colours per [RainIntensity] level, light rain to extreme. */
+private val LevelColours = listOf(0xFF8BB8E8, 0xFF2A6FC4, 0xFF1C4580, 0xFF7B2FBF, 0xFFC0262D).map {
+    ColorProvider(day = Color(it), night = Color(it))
+}
+
+private const val BAR_AREA_DP = 48
+private const val BARS_PER_GROUP = 6
+
+/** The home-screen nowcast: when rain starts or stops at the user's location, over the next two hours. */
+class NowcastWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val state = load(context)
+        provideContent { Content(state) }
+    }
+
+    private suspend fun load(context: Context): WidgetState {
+        val settings = SharedServices.appSettings()
+        val position = WidgetLocation.current(context, settings) ?: return WidgetState(null, null)
+        val nowcast = SharedServices.nowcastLoader().load(position.first, position.second)
+        return WidgetState(nowcast, RainRate.ofDbz(nowcast.peakDbz, settings[GeneralSettings.UNITS]))
+    }
+}
+
+@Composable
+private fun Content(state: WidgetState) {
+    val context = LocalContext.current
+    Column(
+        GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(20.dp).background(Background)
+            .padding(12.dp).clickable(actionStartActivity<MainActivity>()),
+    ) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                headline(context, state.nowcast),
+                style = TextStyle(color = OnBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                maxLines = 2,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            Image(
+                ImageProvider(R.drawable.ic_widget_refresh),
+                contentDescription = context.getString(R.string.widget_refresh),
+                colorFilter = ColorFilter.tint(Accent),
+                modifier = GlanceModifier.size(28.dp).padding(4.dp).clickable(actionRunCallback<RefreshAction>()),
+            )
+        }
+        val nowcast = state.nowcast
+        if (nowcast != null && nowcast.bars.isNotEmpty()) {
+            Spacer(GlanceModifier.height(8.dp))
+            Bars(nowcast)
+            Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
+                Text(context.getString(R.string.widget_now), style = TextStyle(color = Muted, fontSize = 11.sp))
+                Spacer(GlanceModifier.defaultWeight())
+                val minutes = nowcast.bars.size * nowcast.interval / 60
+                Text(context.getString(R.string.widget_in_minutes, minutes), style = TextStyle(color = Muted, fontSize = 11.sp))
+            }
+        }
+        Spacer(GlanceModifier.defaultWeight())
+        val footer = listOfNotNull(
+            state.peak?.let { context.getString(R.string.widget_peak, it) },
+            nowcast?.let { context.getString(R.string.widget_updated, DateFormat.getTimeFormat(context).format(Date(it.updated * 1000))) },
+        ).joinToString(" · ")
+        if (footer.isNotEmpty()) Text(footer, style = TextStyle(color = Muted, fontSize = 11.sp), maxLines = 1)
+    }
+}
+
+/** Glance allows at most ten children per row, so the bars are laid out in nested rows of [BARS_PER_GROUP]. */
+@Composable
+private fun Bars(nowcast: WidgetNowcast) {
+    Row(GlanceModifier.fillMaxWidth().height(BAR_AREA_DP.dp), verticalAlignment = Alignment.Bottom) {
+        nowcast.bars.chunked(BARS_PER_GROUP).forEach { group ->
+            Row(GlanceModifier.defaultWeight().height(BAR_AREA_DP.dp), verticalAlignment = Alignment.Bottom) {
+                group.forEach { bar ->
+                    val height = (bar.height * BAR_AREA_DP).coerceAtLeast(2f).dp
+                    val colour = bar.level?.let { LevelColours[it.coerceIn(0, LevelColours.lastIndex)] } ?: Track
+                    Box(
+                        GlanceModifier.defaultWeight().height(BAR_AREA_DP.dp).padding(horizontal = 1.dp),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Box(GlanceModifier.fillMaxWidth().height(height).background(colour)) {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun headline(context: Context, nowcast: WidgetNowcast?): String {
+    if (nowcast == null) return context.getString(R.string.widget_no_location)
+    val level = if (nowcast.level >= 0) levelName(context, nowcast.level) else ""
+    return when (nowcast.kind) {
+        "STARTS_IN" -> if (nowcast.minutes <= 0) context.getString(R.string.widget_starts_now, level)
+            else context.getString(R.string.widget_starts_in, level, nowcast.minutes)
+        "RAINING_NOW" -> context.getString(R.string.widget_raining, level)
+        "DRY" -> context.getString(R.string.widget_dry)
+        else -> context.getString(R.string.widget_unavailable)
+    }
+}
+
+private fun levelName(context: Context, level: Int): String = context.getString(
+    when (level) {
+        RainIntensity.LIGHT -> R.string.widget_level_light
+        RainIntensity.RAIN -> R.string.widget_level_rain
+        RainIntensity.HEAVY -> R.string.widget_level_heavy
+        else -> R.string.widget_level_intense
+    },
+)
+
+/** The refresh button: fetch again now. */
+class RefreshAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        NowcastWidget().update(context, glanceId)
+    }
+}

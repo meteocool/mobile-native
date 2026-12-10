@@ -2,12 +2,9 @@ package com.meteocool.app.di
 
 import com.meteocool.app.map.mapModule
 import com.meteocool.app.map.sheet.sheetModule
-import com.meteocool.shared.api.MeteocoolApi
+import com.meteocool.shared.SharedServices
 import com.meteocool.shared.settings.AppSettings
-import com.meteocool.shared.settings.StoredAppSettings
 import com.meteocool.shared.timeline.TimelineState
-import com.russhwolf.settings.Settings
-import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,9 +15,10 @@ import org.koin.mp.KoinPlatform
 
 /** What every feature can inject: HTTP, the backend API, settings, the shared timeline. */
 val coreModule = module {
-    single { HttpClient() }
-    single { MeteocoolApi(get()) }
-    single<AppSettings> { StoredAppSettings(Settings()) }
+    single { SharedServices.httpClient() }
+    single { SharedServices.api(get()) }
+    // The shared store: on iOS it is the App Group suite, so the widget reads it too.
+    single<AppSettings> { SharedServices.appSettings() }
     single { TimelineState(CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 }
 

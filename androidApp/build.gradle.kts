@@ -37,4 +37,8 @@ kotlin {
 dependencies {
     implementation(project(":composeApp"))
     implementation(libs.androidx.activity.compose)
+    // The home-screen widget: Glance, fed by the shared nowcast code.
+    implementation(project(":shared"))
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.kotlinx.coroutines.android)
 }

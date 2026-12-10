@@ -16,7 +16,7 @@ bundled with the app or linked into it, and stays under its authors' licences.
 |---|---|
 | [MapLibre Native](https://github.com/maplibre/maplibre-native), through [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi) (OpenGL runtime on Android, Metal runtime on iOS) | BSD 2-Clause |
 | [MapLibre Compose](https://github.com/maplibre/maplibre-compose) | BSD 3-Clause |
-| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Activity and Lifecycle | Apache 2.0 |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), AndroidX Activity, Lifecycle and Glance | Apache 2.0 |
 | [Kotlin standard library, kotlinx.coroutines, kotlinx.serialization](https://github.com/Kotlin) | Apache 2.0 |
 | [Ktor client](https://github.com/ktorio/ktor), with OkHttp on Android | Apache 2.0 |
 | [Koin](https://github.com/InsertKoinIO/koin) | Apache 2.0 |
