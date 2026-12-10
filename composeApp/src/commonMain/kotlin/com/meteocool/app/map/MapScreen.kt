@@ -105,16 +105,7 @@ fun MapScreen(modifier: Modifier = Modifier, viewModel: MapViewModel = koinViewM
             cameraConstraints = CameraConstraints { minZoom = 2.0; maxZoom = 14.0 },
         )
         StatusBanner(viewModel.status, viewModel.now, viewModel::retry, Modifier.align(Alignment.TopCenter))
-        ForecastSheet(
-            timeline = timeline,
-            forecast = viewModel.forecast,
-            now = viewModel.now,
-            permission = permission,
-            hasLocation = location != null,
-            onRequestPermission = requestPermission,
-            settings = viewModel.settings,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        ForecastSheet(onRequestPermission = requestPermission, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
