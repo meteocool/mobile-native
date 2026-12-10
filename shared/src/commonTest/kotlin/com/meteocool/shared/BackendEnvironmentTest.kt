@@ -112,5 +112,24 @@ class BackendEnvironmentTest {
         assertNull(api.lightning())
     }
 
+    @Test fun `a cached forecast from the other environment is ignored`() {
+        // The iOS app and its widget extension share the cache but may run on different environments.
+        val settings = settings()
+        Backend.start(settings)
+        WidgetSettings.cache(settings, 52.5, 13.4, 1000, forecast())
+        Backend.reset()
+        Backend.start(settings(BackendEnvironment.EXPERIMENTAL))
+        assertNull(WidgetSettings.cached(settings, 52.5, 13.4, 1100))
+        Backend.reset()
+        Backend.start(settings())
+        assertNotNull(WidgetSettings.cached(settings, 52.5, 13.4, 1100))
+    }
+
+    @Test fun `an unknown stored backend falls back to production`() {
+        val raw = MapSettings()
+        raw.putString("settings.backend", "STAGING_OLD")
+        assertEquals(BackendEnvironment.PRODUCTION, Backend.start(StoredAppSettings(raw)))
+    }
+
     private fun forecast() = RainForecast(1000, 300, List(18) { 30.0 }, observed = 1, threshold = 20.0)
 }

@@ -3,6 +3,7 @@ package com.meteocool.shared.api
 import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.SettingKey
 import com.meteocool.shared.widget.WidgetSettings
+import kotlin.concurrent.Volatile
 
 /**
  * The meteocool backend the app reads from: [api] for the JSON endpoints,
@@ -33,9 +34,13 @@ object Backend {
     internal val ACTIVE = SettingKey.enum("settings.backend.active", BackendEnvironment.PRODUCTION)
 
     /** The environment in use. Production until [start] runs. */
+    @Volatile
     var current: BackendEnvironment = BackendEnvironment.PRODUCTION
         private set
 
+    // Two threads starting at once read the same setting and reach the same result,
+    // so visibility is all that needs guarding.
+    @Volatile
     private var started = false
 
     /**
@@ -45,13 +50,13 @@ object Backend {
      */
     fun start(settings: AppSettings): BackendEnvironment {
         if (started) return current
-        started = true
         val chosen = settings[SETTING]
         if (settings[ACTIVE] != chosen) {
             WidgetSettings.clearCache(settings)
             settings[ACTIVE] = chosen
         }
         current = chosen
+        started = true
         return chosen
     }
 

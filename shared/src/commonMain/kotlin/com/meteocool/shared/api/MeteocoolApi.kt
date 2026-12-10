@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
  */
 class MeteocoolApi(
     private val client: HttpClient,
+    // Read once, when the object is built: an instance keeps its hosts even if Backend.current changes.
     private val api: String = Backend.current.api,
     private val data: String = Backend.current.data,
 ) {

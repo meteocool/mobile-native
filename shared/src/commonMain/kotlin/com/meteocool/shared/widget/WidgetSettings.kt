@@ -2,6 +2,8 @@ package com.meteocool.shared.widget
 
 import com.meteocool.shared.forecast.RainForecast
 import com.meteocool.shared.settings.AppSettings
+import com.meteocool.shared.api.Backend
+import com.meteocool.shared.api.BackendEnvironment
 import com.meteocool.shared.settings.SettingKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -46,21 +48,33 @@ object WidgetSettings {
     const val CACHE_MAX_AGE_SECONDS = 2 * 60 * 60L
 
     @Serializable
-    internal data class CachedForecast(val lat: Double, val lon: Double, val fetched: Long, val forecast: RainForecast)
+    internal data class CachedForecast(
+        val lat: Double,
+        val lon: Double,
+        val fetched: Long,
+        val forecast: RainForecast,
+        /** The [BackendEnvironment] it came from; entries from before the tag came from production. */
+        val backend: String = BackendEnvironment.PRODUCTION.name,
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
 
     fun cache(settings: AppSettings, lat: Double, lon: Double, fetched: Long, forecast: RainForecast) {
-        settings[CACHE] = json.encodeToString(CachedForecast.serializer(), CachedForecast(lat, lon, fetched, forecast))
+        settings[CACHE] = json.encodeToString(CachedForecast.serializer(), CachedForecast(lat, lon, fetched, forecast, Backend.current.name))
     }
 
     /** Drops the cached forecast, as when the app switches its backend environment. */
     fun clearCache(settings: AppSettings) = settings.reset(CACHE)
 
-    /** The cached forecast for [lat], [lon] and the time it was fetched, or null when there is none that fits. */
+    /**
+     * The cached forecast for [lat], [lon] and the time it was fetched, or null when there is none that fits.
+     * An entry from another [BackendEnvironment] never fits: the iOS app and its widget extension share
+     * this cache from separate processes, which can run on different environments for a while.
+     */
     fun cached(settings: AppSettings, lat: Double, lon: Double, nowSeconds: Long): Pair<RainForecast, Long>? {
         val cached = runCatching { json.decodeFromString(CachedForecast.serializer(), settings[CACHE]) }.getOrNull()
             ?: return null
+        if (cached.backend != Backend.current.name) return null
         if (abs(cached.lat - lat) > CACHE_RADIUS_DEGREES || abs(cached.lon - lon) > CACHE_RADIUS_DEGREES) return null
         if (nowSeconds - cached.fetched !in 0..CACHE_MAX_AGE_SECONDS) return null
         return cached.forecast to cached.fetched
