@@ -1,5 +1,6 @@
 package com.meteocool.shared
 
+import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.RadarFrames
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -66,5 +67,35 @@ class RadarFramesTest {
         assertTrue(RadarFrames.parse("not json").frames.isEmpty())
         assertTrue(RadarFrames.parse("[]").frames.isEmpty())
         assertNull(RadarFrames.parse("{}").newestObservation)
+    }
+
+    @Test
+    fun `a chart time snaps to the nearest frame within the frames`() {
+        val frames = RadarFrames.parse(json)
+        assertEquals(1000L, frames.snap(0))
+        assertEquals(1000L, frames.snap(1149))
+        assertEquals(1000L, frames.snap(1150))
+        assertEquals(1300L, frames.snap(1151))
+        assertEquals(1600L, frames.snap(1600))
+        assertEquals(1900L, frames.snap(9999))
+        assertNull(RadarFrames.EMPTY.snap(1000))
+    }
+
+    @Test
+    fun `only times within the frames are drawable`() {
+        val frames = RadarFrames.parse(json)
+        assertTrue(frames.covers(1000) && frames.covers(1450) && frames.covers(1900))
+        assertTrue(!frames.covers(999) && !frames.covers(1901))
+        assertTrue(!RadarFrames.EMPTY.covers(1000))
+    }
+
+    @Test
+    fun `nowcast tiles come from their own bucket`() {
+        val frames = RadarFrames.parse(json).frames
+        assertEquals(listOf("meteoradar", "meteoradar", "meteonowcast", "meteonowcast"), frames.map { it.bucket })
+        assertEquals(
+            "https://assets.meteocool.com/meteonowcast/wn-1600/{z}/{x}/{y}.png?mc_palette=classic",
+            TileUrls.radar(frames[2].tileId, "classic", frames[2].bucket),
+        )
     }
 }

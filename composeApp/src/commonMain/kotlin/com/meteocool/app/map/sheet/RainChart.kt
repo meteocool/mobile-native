@@ -33,19 +33,24 @@ import com.meteocool.app.resources.Res
 import com.meteocool.app.resources.sheet_chart
 import com.meteocool.shared.forecast.ForecastChart
 import com.meteocool.shared.forecast.ForecastSummary
+import com.meteocool.shared.radar.RadarFrames
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
  * The rain at the reader's place as bars, one per frame, in the map's radar
  * colours: the observed look-back opaque, the nowcast fainter. It is also the
- * scrubber: a tap or a horizontal drag selects the frame under the finger. The
- * needle marks the frame the map shows; while live it is a knob, otherwise a
- * pill with the clock time.
+ * scrubber: a tap or a horizontal drag selects the radar frame nearest the
+ * finger, so the map always has something to draw. Bars past the radar frames
+ * (the point forecast can reach further than the map's nowcast) are drawn
+ * dimmed and select the nearest frame instead. The needle marks the frame the
+ * map shows; while live it is a knob, otherwise a pill with the clock time.
  */
 @Composable
 internal fun RainChart(
     summary: ForecastSummary,
+    /** The frames the map can draw, which every selection snaps to. */
+    frames: RadarFrames,
     /** The step the map shows, or null with no frames yet. */
     shownStep: Long?,
     live: Boolean,
@@ -53,7 +58,7 @@ internal fun RainChart(
     modifier: Modifier = Modifier,
 ) {
     val bars = summary.bars
-    val select by rememberUpdatedState(onSelect)
+    val select by rememberUpdatedState { time: Long -> frames.snap(time)?.let(onSelect) }
     val colours = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val pillStyle = MaterialTheme.typography.labelSmall.copy(color = colours.onPrimary)
@@ -67,10 +72,10 @@ internal fun RainChart(
             Modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .pointerInput(bars) {
+                .pointerInput(bars, frames) {
                     detectTapGestures { select(bars[ForecastChart.barAt(it.x, size.width.toFloat(), bars.size)].time) }
                 }
-                .pointerInput(bars) {
+                .pointerInput(bars, frames) {
                     detectHorizontalDragGestures { change, _ ->
                         change.consume()
                         select(bars[ForecastChart.barAt(change.position.x, size.width.toFloat(), bars.size)].time)
@@ -95,7 +100,9 @@ internal fun RainChart(
             bars.forEachIndexed { i, bar ->
                 val forecast = i >= summary.firstForecastBar
                 val argb = ForecastChart.barColour(bar.dbz, RADAR_PALETTE, forecast)
-                val colour = argb?.let(::Color) ?: colours.outlineVariant
+                val drawable = frames.covers(bar.time)
+                val colour = (argb?.let(::Color) ?: colours.outlineVariant)
+                    .let { if (drawable) it else it.copy(alpha = it.alpha * UNDRAWABLE_ALPHA) }
                 val h = (ForecastChart.barHeight(bar.dbz) * chartHeight).coerceAtLeast(minBar)
                 drawRoundRect(
                     colour,
@@ -152,3 +159,6 @@ internal fun RainChart(
         }
     }
 }
+
+/** How much a bar the map has no frame for keeps of its colour. */
+private const val UNDRAWABLE_ALPHA = 0.3f

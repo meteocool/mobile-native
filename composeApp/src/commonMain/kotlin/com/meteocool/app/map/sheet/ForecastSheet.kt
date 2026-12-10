@@ -102,7 +102,7 @@ fun ForecastSheet(
             AnimatedVisibility(visible = !collapsed, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (summary != null) {
-                        RainChart(summary, shown?.step, live, onSelect = timeline::select)
+                        RainChart(summary, frames, shown?.step, live, onSelect = timeline::select)
                     } else {
                         FrameSlider(frames, shown?.step, onSelect = timeline::select)
                     }
