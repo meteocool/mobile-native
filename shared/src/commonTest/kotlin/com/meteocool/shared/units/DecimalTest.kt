@@ -1,6 +1,5 @@
-package com.meteocool.shared
+package com.meteocool.shared.units
 
-import com.meteocool.shared.units.Decimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,13 +9,13 @@ class DecimalTest {
     @Test
     fun commaLanguagesWriteAComma() {
         for (language in listOf("de", "fr", "pl", "nl")) {
-            assertEquals("2,9", Decimal.one(2.94, language), language)
+            assertEquals("2,9", Decimal.format(2.94, language), language)
         }
     }
 
     @Test
     fun englishWritesADot() {
-        assertEquals("2.9", Decimal.one(2.94, "en"))
+        assertEquals("2.9", Decimal.format(2.94, "en"))
     }
 
     @Test
@@ -36,8 +35,16 @@ class DecimalTest {
 
     @Test
     fun roundsToOneDecimalWithoutNegativeZero() {
-        assertEquals("0,0", Decimal.one(-0.04, "fr"))
-        assertEquals("-3.5", Decimal.one(-3.46, "en"))
-        assertEquals("10,0", Decimal.one(9.96, "pl"))
+        assertEquals("0,0", Decimal.format(-0.04, "fr"))
+        assertEquals("-3.5", Decimal.format(-3.46, "en"))
+        assertEquals("10,0", Decimal.format(9.96, "pl"))
+    }
+
+    @Test
+    fun placesSetTheNumberOfDecimals() {
+        assertEquals("0,17", Decimal.format(0.166, "de", places = 2))
+        assertEquals("0.05", Decimal.format(0.049, "en", places = 2))
+        assertEquals("-1,00", Decimal.format(-0.996, "fr", places = 2))
+        assertEquals("0.00", Decimal.format(-0.001, "en", places = 2))
     }
 }

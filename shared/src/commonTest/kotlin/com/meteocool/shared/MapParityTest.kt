@@ -182,7 +182,7 @@ class StationObservationsTest {
 
     @Test
     fun `numbers follow the reader's decimal separator and never read minus zero`() {
-        assertEquals("-3,5", StationObservations.oneDecimal(-3.46, decimalComma = true))
+        assertEquals("-3,5°", StationObservations.label(StationParameter.TEMPERATURE, -3.46, decimalComma = true))
         assertEquals("1013.2", StationObservations.label(StationParameter.PRESSURE, 1013.24))
         assertEquals("87 %", StationObservations.label(StationParameter.HUMIDITY, 86.6))
     }
