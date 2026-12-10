@@ -18,8 +18,15 @@ class LocateTest {
     @Test
     fun `without permission the press asks for it first`() {
         assertEquals(LocateStep(LocateState.OFF, requestPermission = true), Locate.press(LocateState.OFF, permitted = false))
-        assertEquals(LocateState.OFF, Locate.initial(permitted = false))
-        assertEquals(LocateState.ACTIVE, Locate.initial(permitted = true))
+    }
+
+    @Test
+    fun `entering the map asks for nothing`() {
+        // Not permitted covers both undecided (onboarding's "Not now", or never asked) and denied:
+        // neither asks for the permission on entering; only a tap on the locate button does.
+        assertEquals(LocateStep(LocateState.OFF), Locate.enter(permitted = false))
+        // Granted: location is on, still without a request.
+        assertEquals(LocateStep(LocateState.ACTIVE), Locate.enter(permitted = true))
     }
 
     @Test
