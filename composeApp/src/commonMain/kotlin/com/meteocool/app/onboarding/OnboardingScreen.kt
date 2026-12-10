@@ -103,7 +103,6 @@ fun OnboardingScreen() {
     val viewModel = koinViewModel<AlertsViewModel>()
     val location by viewModel.location.permission.collectAsStateWithLifecycle()
     val notifications by viewModel.platform.notificationsAllowed.collectAsStateWithLifecycle()
-    val background by viewModel.platform.backgroundLocation.collectAsStateWithLifecycle()
     val requestLocation = rememberLocationPermissionRequest(viewModel.location)
     val requestNotifications = rememberNotificationPermissionRequest(viewModel.platform)
     val requestBackground = rememberBackgroundLocationRequest(viewModel.platform)
@@ -112,7 +111,6 @@ fun OnboardingScreen() {
     // The page whose system dialog is open: its answer, or the return to the app, moves on.
     var asking by rememberSaveable { mutableStateOf<Page?>(null) }
     var rationale by rememberSaveable { mutableStateOf(false) }
-    var askedBackground by rememberSaveable { mutableStateOf(false) }
     // Set here rather than read back from the settings, which update a frame later.
     var alertsOn by rememberSaveable { mutableStateOf(false) }
     // Answers are read from the flows, not the composed values: on the return from a
@@ -148,10 +146,8 @@ fun OnboardingScreen() {
 
     LaunchedEffect(location) { if (location != LocationPermission.UNDECIDED) answered(Page.LOCATION) }
     LaunchedEffect(notifications) { if (notifications != null) answered(Page.ALERTS) }
-    LaunchedEffect(background) { if (askedBackground && background) complete() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshPermissions()
-        if (askedBackground) complete()
         asking?.let(::answered)
     }
     SystemBack(enabled = index > 0) { index--; asking = null }
@@ -215,10 +211,13 @@ fun OnboardingScreen() {
             title = { Text(stringResource(Res.string.alerts_background_title)) },
             text = { Text(stringResource(Res.string.alerts_background_rationale, stringResource(viewModel.platform.backgroundOptionName))) },
             confirmButton = {
+                // The choice is made here: the system may show no prompt (iOS asks for Always
+                // once, and may defer it), so waiting for its answer would keep onboarding open.
+                // Whatever it answers is read again on the next resume.
                 TextButton(onClick = {
                     rationale = false
-                    askedBackground = true
                     requestBackground()
+                    complete()
                 }) { Text(stringResource(Res.string.onboarding_continue)) }
             },
             dismissButton = {
