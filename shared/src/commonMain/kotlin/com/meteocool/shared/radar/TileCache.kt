@@ -18,6 +18,9 @@ class TileCache(private val maxBytes: Int) {
         return tile
     }
 
+    /** Whether the tile is kept, without counting it as used. */
+    operator fun contains(url: String): Boolean = url in entries
+
     fun put(url: String, tile: ByteArray) {
         if (tile.size > maxBytes) return
         entries.remove(url)?.let { bytes -= it.size }

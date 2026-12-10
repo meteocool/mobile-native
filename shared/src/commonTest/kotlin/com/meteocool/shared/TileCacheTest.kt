@@ -3,8 +3,10 @@ package com.meteocool.shared
 import com.meteocool.shared.radar.TileCache
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TileCacheTest {
     @Test
@@ -39,5 +41,15 @@ class TileCacheTest {
         cache.put("big", ByteArray(11))
         assertNull(cache.hit("big"))
         assertNotNull(cache.hit("a"))
+    }
+
+    @Test
+    fun containsDoesNotRefreshATile() {
+        val cache = TileCache(maxBytes = 20)
+        cache.put("a", ByteArray(10))
+        cache.put("b", ByteArray(10))
+        assertTrue("a" in cache)
+        cache.put("c", ByteArray(10))
+        assertFalse("a" in cache, "a is still the least recently used")
     }
 }

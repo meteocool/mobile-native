@@ -216,7 +216,12 @@ fun MapScreen(
         loaded.add(frame)
         // The held frame stays loaded: dropping its layers would blank the map it covers.
         while (loaded.size > LOADED_FRAMES) loaded.remove(loaded.first { it.tileId != held?.tileId })
-        if (held == null) {
+        val before = held
+        // A frame whose tiles are all cached (playback had them prefetched) is drawn at once: the
+        // two frames crossfade instead of both standing at full opacity, one doubling the other.
+        if (before == null ||
+            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette), before.networkTileIds + before.tileId)
+        ) {
             held = frame
             return@LaunchedEffect
         }

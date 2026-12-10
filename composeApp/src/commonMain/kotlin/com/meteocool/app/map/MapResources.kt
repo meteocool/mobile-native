@@ -79,14 +79,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * without one, every place another network covers would be a request in vain.
      */
     suspend fun prefetch(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>) {
-        val places = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() }.toSet() }
-        val urls = layers.flatMap { layer ->
-            val index = layer.index ?: return@flatMap emptyList()
-            places.filter { (z, x, y) -> index.has(z, x, y) }.map { (z, x, y) ->
-                TileUrls.radar(layer.tileId, layer.palette, layer.bucket)
-                    .replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
-            }
-        }
+        val urls = layers.flatMap { layer -> layer.index?.let { urlsAt(layer, it, likeIds) }.orEmpty() }
         val gate = Semaphore(PREFETCH_PARALLEL)
         coroutineScope {
             urls.forEach { url -> launch { gate.withPermit { radar(url, remember = false) } } }
@@ -96,6 +89,24 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     /** Suspends until none of [tileIds]' tiles is being fetched any more. */
     suspend fun awaitSettled(tileIds: Collection<String>) {
         val ids = tileIds.toSet()
+    /**
+     * Whether every tile of [layers] at the places the map asked for [likeIds]' tiles is cached,
+     * so the map can draw them at once. False when that is not known: a layer without an index,
+     * or no place asked for yet.
+     */
+    fun cached(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>): Boolean {
+        val urls = layers.flatMap { layer -> urlsAt(layer, layer.index ?: return false, likeIds) }
+        return urls.isNotEmpty() && synchronized(lock) { urls.all { it in cache } }
+    }
+
+    private fun urlsAt(layer: RadarLayerPlan.TileLayer, index: TileIndex, likeIds: Collection<String>): List<String> {
+        val places = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() }.toSet() }
+        return places.filter { (z, x, y) -> index.has(z, x, y) }.map { (z, x, y) ->
+            TileUrls.radar(layer.tileId, layer.palette, layer.bucket)
+                .replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
+        }
+    }
+
         while (synchronized(lock) { inFlight.values.any { it.first in ids } }) delay(SETTLE_POLL)
     }
 
