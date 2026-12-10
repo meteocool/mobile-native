@@ -25,9 +25,8 @@ import com.meteocool.app.resources.sheet_unavailable
 import com.meteocool.shared.forecast.ForecastSummary.Duration
 import com.meteocool.shared.forecast.ForecastSummary.Headline
 import com.meteocool.shared.forecast.RainIntensity
+import com.meteocool.shared.units.Decimal
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** The words for the sheet's data, from the string resources. Wording follows the redesigned Android app. */
 internal object SheetTexts {
@@ -80,11 +79,7 @@ internal object SheetTexts {
         else -> stringResource(Res.string.sheet_minutes_ago, -minutes)
     }
 
-    /** One decimal, with the locale's separator for the languages the app ships. */
+    /** One decimal, with the separator of the reader's language. */
     @Composable
-    private fun decimal(value: Double): String {
-        val tenths = (value * 10).roundToInt()
-        val separator = if (Locale.current.language == "de") "," else "."
-        return "${tenths / 10}$separator${abs(tenths % 10)}"
-    }
+    private fun decimal(value: Double): String = Decimal.one(value, Locale.current.language)
 }

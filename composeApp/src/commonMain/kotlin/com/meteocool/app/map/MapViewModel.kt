@@ -274,7 +274,7 @@ class MapViewModel(
     }
 
     /** Whether the reader's language writes 1,5 rather than 1.5. */
-    private fun decimalComma(): Boolean = androidx.compose.ui.text.intl.Locale.current.language in COMMA_LANGUAGES
+    private fun decimalComma(): Boolean = com.meteocool.shared.units.Decimal.usesComma(androidx.compose.ui.text.intl.Locale.current.language)
 
     /** Runs [block] every [period] while the map is on screen, and at once when it comes back after a pause. */
     private fun CoroutineScope.every(period: Duration, block: suspend () -> Unit) = launch {
@@ -309,9 +309,5 @@ class MapViewModel(
 
         /** How long a link waits for the radar to place its moment. */
         private val LINK_WAIT = 10.seconds
-
-        private val COMMA_LANGUAGES = setOf(
-            "de", "fr", "it", "es", "pt", "nl", "pl", "cs", "sk", "da", "sv", "nb", "no", "fi", "ru", "uk", "tr", "hu", "ro",
-        )
     }
 }

@@ -30,14 +30,14 @@
     <string name="settings_sources">Sources de données et licences</string>
     <string name="settings_licences">Licences open source</string>
     <string name="settings_version">Version : %1$s</string>
-    <string name="settings_sources_footer">Les fournisseurs ne cautionnent pas meteocool et n\'offrent aucune garantie. Touchez une source pour voir sa licence.</string>
+    <string name="settings_sources_footer">Les fournisseurs ne cautionnent pas meteocool et n'offrent aucune garantie. Touchez une source pour voir sa licence.</string>
     <string name="settings_licences_footer">Les licences de meteocool et des logiciels et contenus sur lesquels il repose. Touchez-en une pour la lire.</string>
     <string name="settings_licence_app">Application meteocool</string>
     <string name="settings_source_dwd">Radar Allemagne, cellules orageuses, mésocyclones · CC BY 4.0, modifié</string>
     <string name="settings_source_meteoswiss">Radar Suisse · CC BY 4.0, modifié</string>
     <string name="settings_source_meteofrance">Radar France · Licence Ouverte 2.0 (Etalab), modifié</string>
     <string name="settings_source_chmi">Radar Tchéquie · CC BY 4.0, modifié</string>
-    <string name="settings_source_imgw">Radar Pologne · CC BY 4.0. Les données proviennent de l\'Institut de météorologie et de gestion de l\'eau – Institut national de recherche (IMGW-PIB). Elles ont été traitées par meteocool.</string>
+    <string name="settings_source_imgw">Radar Pologne · CC BY 4.0. Les données proviennent de l'Institut de météorologie et de gestion de l'eau – Institut national de recherche (IMGW-PIB). Elles ont été traitées par meteocool.</string>
     <string name="settings_source_rmi">Radar Belgique (Jabbeke, Wideumont) · CC BY 4.0, modifié</string>
     <string name="settings_source_vmm">Radar Belgique (Helchteren) · CC BY 4.0 / Modellicentie Gratis Hergebruik v1.0, modifié</string>
     <string name="settings_source_shmu">Radar Slovaquie · CC BY 4.0, modifié</string>

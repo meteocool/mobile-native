@@ -5,12 +5,12 @@ import com.meteocool.shared.asObjectOrNull
 import com.meteocool.shared.double
 import com.meteocool.shared.obj
 import com.meteocool.shared.parseJsonOrNull
+import com.meteocool.shared.units.Decimal
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -115,11 +115,5 @@ object StationObservations {
     }
 
     /** One decimal, never `-0.0`, with a comma where the reader's language writes one. */
-    internal fun oneDecimal(value: Double, decimalComma: Boolean): String {
-        val tenths = (value * 10).roundToLong()
-        if (tenths == 0L) return if (decimalComma) "0,0" else "0.0"
-        val sign = if (tenths < 0) "-" else ""
-        val abs = abs(tenths)
-        return "$sign${abs / 10}${if (decimalComma) ',' else '.'}${abs % 10}"
-    }
+    internal fun oneDecimal(value: Double, decimalComma: Boolean): String = Decimal.one(value, decimalComma)
 }
