@@ -218,4 +218,43 @@ class FrameComposerTest {
         // Far from every network only DWD draws.
         assertEquals(listOf("dwd"), plan.recipe(5, 0, 16)?.parts?.map { it.input.tileId })
     }
+
+    @Test
+    fun aSmallerPartIsEnlargedToTheLargestPartsSize() {
+        val plan = FramePlan.of(frame, "classic")
+        val at = tileAt(7, 6.08, 50.78) // Aachen
+        val recipe = assertNotNull(plan.recipe(at.z, at.x, at.tmsY))
+        // DWD at 512 px, the networks at 256 px, as their servers send them.
+        val mixed = recipe.parts.map { tileOf(it.input.tileId, it.from, if (it.input.code == null) 512 else 256) }
+        val composed = FrameComposer.composeAll(recipe, mixed, ::mask)
+        assertEquals(0, composed.skipped)
+        assertEquals(512, composed.tile.size)
+        // The same as composing with each small tile enlarged beforehand.
+        val enlarged = mixed.map { tile ->
+            if (tile.size == 512) tile else ValueTile(512, ByteArray(512 * 512) { tile.values[(it / 512 / 2) * 256 + it % 512 / 2] })
+        }
+        assertContentEquals(FrameComposer.compose(recipe, enlarged, ::mask).values, composed.tile.values)
+    }
+
+    @Test
+    fun aPartThatCantBeSizedIsLeftOutNotThrown() {
+        val plan = FramePlan.of(frame, "classic")
+        val at = tileAt(7, 6.08, 50.78)
+        val recipe = assertNotNull(plan.recipe(at.z, at.x, at.tmsY))
+        // 300 px doesn't divide 512 px: that part is left out, the others are composed.
+        val odd = recipe.parts.mapIndexed { i, it -> tileOf(it.input.tileId, it.from, if (i == 0) 512 else 300) }
+        val composed = FrameComposer.composeAll(recipe, odd, ::mask)
+        assertEquals(recipe.parts.size - 1, composed.skipped)
+        val alone = FrameComposer.compose(recipe, odd.mapIndexed { i, it -> if (i == 0) it else null }, ::mask)
+        assertContentEquals(alone.values, composed.tile.values)
+
+        // An ancestor of 2 px can't be enlarged 4x: left out, and the tile is empty rather than an exception.
+        val live = FramePlan.of(frame, "classic", capNetworks = true)
+        val basel = tileAt(9, 7.62, 47.55)
+        val deep = assertNotNull(live.recipe(basel.z, basel.x, basel.tmsY))
+        val tiny = deep.parts.map { if (it.from.z < basel.z) ValueTile(1, byteArrayOf(9)) else null }
+        val result = FrameComposer.composeAll(deep, tiny, ::mask)
+        assertTrue(result.skipped >= 1)
+        assertTrue(result.tile.values.all { it.toInt() == 0 })
+    }
 }

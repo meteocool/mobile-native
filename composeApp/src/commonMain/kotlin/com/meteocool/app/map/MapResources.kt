@@ -1,8 +1,10 @@
 package com.meteocool.app.map
 
+import com.meteocool.app.map.tiles.ComposedTileStore
 import com.meteocool.app.map.tiles.ValueTileStore
 import com.meteocool.app.resources.Res
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.LayerAsks
 import com.meteocool.shared.radar.NetworkCoverage
@@ -15,6 +17,7 @@ import com.meteocool.shared.radar.ValuePng
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.TileCache
+import com.meteocool.shared.radar.TileAddress
 import com.meteocool.shared.radar.TileIndex
 import com.meteocool.shared.radar.tileZoomOf
 import io.ktor.client.HttpClient
@@ -57,15 +60,122 @@ import kotlin.time.TimeSource
  *   colours from the same tested table. How a tile is fetched (one fetch per tile, cancelled
  *   when nobody waits for it any more unless a [prefetch] started or joined it, retried when
  *   it fails to connect) is the store's; at most [PREFETCH_PARALLEL] are open per prefetch;
+ * - composed radar tiles ([TileUrls.composed]): one tile per frame and place, made from the
+ *   frame's parts by the [ComposedTileStore] on top of the same value tiles. The frame must be
+ *   [register]ed first; its signature is what the map mounts and what [progress] counts;
  * - glyphs, from the Noto Sans ranges bundled as Compose resources.
  */
 class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     override fun accepts(request: MapResourceRequest): Boolean =
-        request.url.startsWith(GLYPH_PREFIX) || TileUrls.paletteOf(request.url) != null
+        request.url.startsWith(GLYPH_PREFIX) || TileUrls.paletteOf(request.url) != null || TileUrls.composedOf(request.url) != null
 
-    override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad =
-        if (request.url.startsWith(GLYPH_PREFIX)) glyphs(request.url) else radar(request.url)
+    override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad = when {
+        request.url.startsWith(GLYPH_PREFIX) -> glyphs(request.url)
+        request.url.startsWith(TileUrls.COMPOSED_PREFIX) -> composed(request.url)
+        else -> radar(request.url)
+    }
+
+    /** Tells the provider about a composed [frame], so its tiles ([TileUrls.composed]) can be made. Keeps the most recent [MAX_INDEXES]. */
+    fun register(frame: ComposedFrame) = synchronized(lock) {
+        frames.remove(frame.signature)
+        frames[frame.signature] = frame
+        while (frames.size > MAX_INDEXES) frames.remove(frames.keys.first())
+    }
+
+    /**
+     * [prefetch] for a composed [frame]: composes its tiles at the places the map asked for [likeSignatures]' tiles,
+     * so the next playback step finds them kept.
+     */
+    suspend fun prefetch(frame: ComposedFrame, likeSignatures: Collection<String>) {
+        register(frame)
+        val places = composedPlaces(frame, likeSignatures)
+        val gate = Semaphore(PREFETCH_PARALLEL)
+        coroutineScope {
+            places.forEach { place -> launch { gate.withPermit { composed(place.url, remember = false) } } }
+        }
+        RadarTrace.line { "prefetch-end composed=${places.size}" }
+    }
+
+    /** [progress] for a composed [frame], mounted under its signature, at the places the map asked for [likeSignatures]' tiles. */
+    fun progress(frame: ComposedFrame, likeSignatures: Collection<String>): FrameReadiness.Progress {
+        val expected = composedPlaces(frame, likeSignatures)
+        return synchronized(lock) { LayerAsks.progress(listOf(LayerAsks.Layer(progress[frame.signature], expected))) }
+    }
+
+    /** Suspends until no composed tile is being made any more. */
+    suspend fun awaitComposed() = composer.awaitSettled()
+
+    /**
+     * [frame]'s tiles at the places the map asked for [likeSignatures]' tiles, a place deeper than the frame goes
+     * becoming its tile there; only places the frame has a tile at.
+     */
+    private fun composedPlaces(frame: ComposedFrame, likeSignatures: Collection<String>): List<LayerAsks.Place> {
+        val asked = synchronized(lock) { likeSignatures.flatMap { requested[it].orEmpty() } }
+        val template = TileUrls.composed(frame.signature)
+        return asked.map { (z, x, y) ->
+            val up = (z - frame.maxZoom).coerceAtLeast(0)
+            Triple(z - up, x shr up, y shr up)
+        }.toSet().filter { (z, x, y) -> frame.recipe(z, x, y) != null }
+            .map { (z, x, y) -> LayerAsks.Place(template.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y"), z) }
+    }
+
+    /** A composed tile: recorded for [progress] like [radar]'s, then [ComposedTileStore.get]. Never throws. */
+    internal suspend fun composed(url: String, remember: Boolean = true): MapResourceLoad {
+        val (signature, at) = TileUrls.composedOf(url) ?: return failed(MapResourceError.NotFound, url)
+        val (z, x, y) = at
+        val frame = synchronized(lock) { frames[signature] }
+            ?: return MapResourceLoad.NoContent(expires = Clock.System.now() + ValueTileStore.MISSING_LIFETIME)
+        if (!remember) return composedAnswer(frame, z, x, y, preload = true)
+        rememberPlace(signature, at)
+        val asks = synchronized(lock) { progress[signature]?.also { it.asked(url, z) } }
+        var answered = false
+        try {
+            return composedAnswer(frame, z, x, y, preload = false).also { answered = true }
+        } finally {
+            if (asks != null) synchronized(lock) { if (answered) asks.answered(url) else asks.dropped(url) }
+        }
+    }
+
+    /**
+     * [composedLoad], with whatever it throws turned into a failed load: this answers MapLibre's native callback,
+     * which on iOS can't take an exception.
+     */
+    private suspend fun composedAnswer(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad =
+        try {
+            composedLoad(frame, z, x, y, preload)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(MapResourceError.Server, e.message ?: "composed/$z/$x/$y")
+        }
+
+    private suspend fun composedLoad(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad {
+        val lasting = Clock.System.now() + TILE_LIFETIME
+        // No part has a tile here: the frame's indexes and cuts rule it out, with no request.
+        val r = !preload
+        val recipe = frame.recipe(z, x, y) ?: run {
+            RadarTrace.line { "local r=$r composed/$z/$x/$y" }
+            return MapResourceLoad.NoContent(expires = lasting)
+        }
+        // The same ask/hit/got lines as the old path's, so one trace analysis reads both.
+        val asked = if (RadarTrace.enabled) {
+            if (composer.cached(recipe) != null) RadarTrace.line { "hit r=$r ${recipe.key}" } else RadarTrace.line { "ask r=$r ${recipe.key}" }
+            TimeSource.Monotonic.markNow()
+        } else {
+            null
+        }
+        val load = when (val got = composer.get(recipe, preload)) {
+            is ComposedTileStore.Result.Bytes -> MapResourceLoad.Bytes(got.bytes, expires = got.expires ?: lasting)
+            is ComposedTileStore.Result.Empty -> MapResourceLoad.NoContent(expires = got.expires ?: lasting)
+            is ComposedTileStore.Result.Missing -> MapResourceLoad.NoContent(expires = got.expires)
+            is ComposedTileStore.Result.Failed -> failed(got.reason, got.message)
+        }
+        if (asked != null) {
+            RadarTrace.line { "got r=$r ms=${asked.elapsedNow().inWholeMilliseconds} ${load::class.simpleName} ${recipe.key}" }
+        }
+        return load
+    }
 
     /**
      * Tells the provider which tiles [tileId] has ([index]) and where its network may draw ([keep]), so the
@@ -315,12 +425,15 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     /**
      * How the tile at [url] is left by its [TileCut] ([TileUrls.cutOf]), from the polygons alone, without a pixel
-     * ([TileCut.shape]); [WHOLE] when it has no cut or its place can't be read. Cheap enough for any thread.
+     * ([TileCut.shape]); [WHOLE] when it has no cut, or its place or its shape can't be read: drawn uncut rather than
+     * throwing into MapLibre's callback. Cheap enough for any thread.
      */
-    private fun shapeAt(url: String, upstream: String): TileCut.Shape {
-        val cut = TileCut.parse(TileUrls.cutOf(url)) ?: return WHOLE
-        val (_, at) = place(upstream) ?: return WHOLE
-        return shapeOf(cut, at.first, at.second, at.third)
+    private fun shapeAt(url: String, upstream: String): TileCut.Shape = try {
+        val cut = TileCut.parse(TileUrls.cutOf(url))
+        val at = place(upstream)?.second
+        if (cut == null || at == null) WHOLE else shapeOf(cut, at.first, at.second, at.third)
+    } catch (e: Exception) {
+        WHOLE
     }
 
     private fun blank(cut: TileCut?, z: Int, x: Int, y: Int): Boolean = cut != null && shapeOf(cut, z, x, y) == EMPTY
@@ -472,6 +585,10 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private val cache = TileCache(CACHE_BYTES)
     private val fetches = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val values = ValueTileStore(client, fetches)
+    private val composer = ComposedTileStore(values, fetches, { piece, at: TileAddress, size -> insideOf(piece, at.z, at.x, at.tmsY, size) })
+
+    /** The composed frames [register]ed, by signature. */
+    private val frames = LinkedHashMap<String, ComposedFrame>()
 
     /** The colourings running ([colouring]), by coloured URL. */
     private val colourings = HashMap<String, Deferred<MapResourceLoad>>()

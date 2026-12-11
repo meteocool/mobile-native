@@ -89,6 +89,23 @@ object TileUrls {
         return (if (rest.isEmpty()) base else base + "?" + rest.joinToString("&")) to palette
     }
 
+    /** The scheme and host of a composed radar frame's tiles; the app's tile provider answers them. */
+    const val COMPOSED_PREFIX = "app://radar/"
+
+    /** The tile URL template of the composed frame with this signature (`ComposedFrame.signature`). */
+    fun composed(signature: String): String = "$COMPOSED_PREFIX$signature/{z}/{x}/{y}"
+
+    /** The signature and z, x, TMS y of a composed tile URL; null for any other URL. */
+    fun composedOf(url: String): Pair<String, Triple<Int, Int, Int>>? {
+        if (!url.startsWith(COMPOSED_PREFIX)) return null
+        val parts = url.substring(COMPOSED_PREFIX.length).substringBefore('?').split('/')
+        if (parts.size != 4 || parts[0].isEmpty()) return null
+        val z = parts[1].toIntOrNull() ?: return null
+        val x = parts[2].toIntOrNull() ?: return null
+        val y = parts[3].toIntOrNull() ?: return null
+        return parts[0] to Triple(z, x, y)
+    }
+
     /** The [CUT_PARAM] value of a marked radar tile URL, or null without one. */
     fun cutOf(url: String): String? {
         val query = url.indexOf('?').takeIf { it >= 0 } ?: return null

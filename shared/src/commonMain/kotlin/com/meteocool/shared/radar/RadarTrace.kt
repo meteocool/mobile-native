@@ -16,6 +16,9 @@ import kotlin.concurrent.Volatile
  * - `net status= head= body= in= out= slow= procUs= decUs= cutUs= paintUs= encUs= cut= <url>`: a download and
  *   the CPU spent on it (`dec` read, `cut` mask and cut, `enc` write; `paint` is part of `enc` now);
  * - `prefetch-end`: a prefetch finished.
+ * - `comp parts= partial= fetch= ms= workUs= in= out= <key>`: a composed tile made (setting `map.radar.composer`):
+ *   the wait for its parts, the whole time, and the CPU spent reading, composing and writing it; `comp none`: none
+ *   of its parts arrived. On that path `ask`, `hit` and `got` name the composed tile's key instead of a URL.
  *
  * The setting has no switch in the app. On a debug build for Android, with the app stopped:
  * `adb shell run-as com.meteocool.mobile` and add `<boolean name="map.debug.radar_trace" value="true" />` to

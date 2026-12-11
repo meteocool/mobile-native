@@ -1,0 +1,283 @@
+package com.meteocool.app.map
+
+import com.meteocool.app.map.tiles.ComposedTileStore
+import com.meteocool.app.map.tiles.ValueTileStore
+import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.ComposedFrame
+import com.meteocool.shared.radar.FrameComposer
+import com.meteocool.shared.radar.FramePlan
+import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarLut
+import com.meteocool.shared.radar.RadarPng
+import com.meteocool.shared.radar.TileAddress
+import com.meteocool.shared.radar.ValuePng
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.maplibre.compose.resource.MapResourceLoad
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.tan
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** The composed path of [MapResources] ([TileUrls.composed]) and its [ComposedTileStore]. */
+class ComposedTilesTest {
+    private val codes = mapOf("nl-1" to "nl", "be-1" to "be")
+    private val hx = RadarFrame(1, "dwd", 1, false, codes.keys.toList(), networkCodes = codes)
+    private val dwdOnly = RadarFrame(2, "dwd2", 2, false)
+    private val lut = RadarLut.forPalette("classic")
+
+    private fun tileAt(z: Int, lon: Double, lat: Double): TileAddress {
+        val n = 1 shl z
+        val x = floor((lon / 180.0 + 1) / 2 * n).toInt()
+        val y = floor((ln(tan(PI / 4 + lat * PI / 360.0)) / PI + 1) / 2 * n).toInt()
+        return TileAddress(z, x, y)
+    }
+
+    private val aachen = tileAt(7, 6.08, 50.78) // the Netherlands, Belgium and Germany
+    private val hamburg = tileAt(7, 10.0, 53.55) // DWD alone
+
+    private fun url(frame: ComposedFrame, at: TileAddress) =
+        TileUrls.composed(frame.signature).replace("{z}", "${at.z}").replace("{x}", "${at.x}").replace("{y}", "${at.tmsY}")
+
+    /**
+     * A server answering each tile id's tiles by [answer] (a PNG, or null for 404), counting requests per tile id. The
+     * tile ids in [gated] wait for [release] first, counting cancellations.
+     */
+    private class Server(
+        private val gated: Set<String> = emptySet(),
+        private val answer: (String) -> ByteArray? = { grayPng(512) { 100 } },
+    ) {
+        val calls = ConcurrentHashMap<String, AtomicInteger>()
+        val cancelled = AtomicInteger()
+        val cancelledOnce = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+
+        fun calls(tileId: String) = calls[tileId]?.get() ?: 0
+        val total get() = calls.values.sumOf { it.get() }
+
+        val client = HttpClient(
+            MockEngine { request ->
+                val tileId = ValueTileStore.tileIdOf(request.url.toString())
+                calls.getOrPut(tileId) { AtomicInteger() }.incrementAndGet()
+                if (tileId in gated) {
+                    started.complete(Unit)
+                    try {
+                        release.await()
+                    } catch (e: CancellationException) {
+                        cancelled.incrementAndGet()
+                        cancelledOnce.complete(Unit)
+                        throw e
+                    }
+                }
+                val png = answer(tileId)
+                if (png != null) respond(png) else respondError(HttpStatusCode.NotFound)
+            },
+        )
+        val tiles = MapResources(client)
+    }
+
+    /** The width in a PNG's IHDR chunk. */
+    private fun pngWidth(png: ByteArray) = (16..19).fold(0) { width, i -> (width shl 8) or (png[i].toInt() and 0xff) }
+
+    private fun MapResources.frame(frame: RadarFrame) = FramePlan.of(frame, "classic").also { register(it) }
+
+    @Test
+    fun `a tile of one uncut part is the value tile recoloured, and kept`() = runBlocking {
+        val png = grayPng(512) { it % 200 }
+        val server = Server(answer = { png })
+        val frame = server.tiles.frame(dwdOnly)
+        assertTrue(assertNotNull(frame.recipe(hamburg.z, hamburg.x, hamburg.tmsY)).passThrough)
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, hamburg)) })
+        assertContentEquals(assertNotNull(RadarPng.colour(png, lut)), got.bytes)
+        assertTrue(assertNotNull(got.expires) > Clock.System.now() + 30.minutes)
+        // A hit: no second request.
+        assertContentEquals(got.bytes, assertIs<MapResourceLoad.Bytes>(server.tiles.composed(url(frame, hamburg))).bytes)
+        assertEquals(1, server.total)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a border tile is composed from all its parts with one request each`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        val recipe = assertNotNull(frame.recipe(aachen.z, aachen.x, aachen.tmsY))
+        assertEquals(listOf("dwd", "nl-1", "be-1"), recipe.parts.map { it.input.tileId })
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertTrue(assertNotNull(got.expires) > Clock.System.now() + 30.minutes, "complete: kept as long as the timeline")
+        // What the composer makes of the parts, painted.
+        val parts = recipe.parts.map { ValuePng.read(grayPng(512) { 100 }) }
+        val composed = FrameComposer.compose(recipe, parts) { piece, at, size -> piece.inside(at.z, at.x, at.tmsY, size) }
+        assertContentEquals(ValuePng.write(composed, lut), got.bytes)
+        assertIs<MapResourceLoad.Bytes>(server.tiles.composed(url(frame, aachen)))
+        assertEquals(listOf(1, 1, 1), listOf("dwd", "nl-1", "be-1").map(server::calls))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a place no part has a tile at gets no content and no request`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        // Past the frame's max zoom, and a place the Benelux networks' boxes miss with DWD ruled out by a cut... the
+        // first suffices: the recipe is null, so nothing is asked.
+        val deep = tileAt(frame.maxZoom + 1, 6.08, 50.78)
+        assertNull(frame.recipe(deep.z, deep.x, deep.tmsY))
+        assertIs<MapResourceLoad.NoContent>(server.tiles.composed(url(frame, deep)))
+        // A frame the provider was never told about: no content for now, asked again soon.
+        val unknown = TileUrls.composed("classic-z9-0").replace("{z}/{x}/{y}", "7/66/85")
+        val none = assertIs<MapResourceLoad.NoContent>(server.tiles.composed(unknown))
+        assertTrue(assertNotNull(none.expires) <= Clock.System.now() + ValueTileStore.MISSING_LIFETIME)
+        assertEquals(0, server.total)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a tile missing a part is answered for a minute and not kept under its key`() = runBlocking {
+        val server = Server(answer = { if (it == "nl-1") null else grayPng(512) { 100 } })
+        val frame = server.tiles.frame(hx)
+        val before = Clock.System.now()
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertTrue(assertNotNull(got.expires) >= before + ValueTileStore.MISSING_LIFETIME && assertNotNull(got.expires) <= Clock.System.now() + 1.minutes)
+        // Asked again within the minute, the partial tile is answered as it is.
+        assertIs<MapResourceLoad.Bytes>(server.tiles.composed(url(frame, aachen)))
+        assertEquals(1, server.calls("nl-1"))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a partial tile is kept apart from its key and composed again once it expires`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        var missing = true
+        val server = Server(answer = { if (it == "nl-1" && missing) null else grayPng(512) { 100 } })
+        var now = Clock.System.now()
+        val store = ComposedTileStore(
+            ValueTileStore(server.client, scope), scope, { piece, at, size -> piece.inside(at.z, at.x, at.tmsY, size) }, now = { now },
+        )
+        val recipe = assertNotNull(FramePlan.of(hx, "classic").recipe(aachen.z, aachen.x, aachen.tmsY))
+        val partial = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
+        assertEquals(now + ValueTileStore.MISSING_LIFETIME, partial.expires)
+        // The Dutch tile is uploaded. Within the minute the partial tile is still answered as it is.
+        missing = false
+        assertEquals(partial.expires, assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        // Once it is up, the partial tile is gone, and asked again, the whole one is composed and kept under its key.
+        now += ValueTileStore.MISSING_LIFETIME
+        assertNull(store.cached(recipe))
+        val whole = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
+        assertNull(whole.expires)
+        assertNull(assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(2, server.calls("nl-1"))
+        scope.cancel()
+    }
+
+    @Test
+    fun `a tile none of whose parts are on the server is no content for a minute`() = runBlocking {
+        val server = Server(answer = { null })
+        val frame = server.tiles.frame(hx)
+        val got = assertIs<MapResourceLoad.NoContent>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertTrue(assertNotNull(got.expires) <= Clock.System.now() + ValueTileStore.MISSING_LIFETIME)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a network tile at half the size is enlarged, not a failure`() = runBlocking {
+        val server = Server(answer = { if (it == "dwd") grayPng(512) { 100 } else grayPng(256) { 120 } })
+        val frame = server.tiles.frame(hx)
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertTrue(assertNotNull(got.expires) > Clock.System.now() + 30.minutes, "nothing left out")
+        assertEquals(512, pngWidth(got.bytes))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a tile whose parts can't be read is a failed tile, not an exception`() = runBlocking {
+        val server = Server(answer = { byteArrayOf(1, 2, 3) })
+        val frame = server.tiles.frame(hx)
+        assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { server.tiles.composed(url(server.tiles.frame(dwdOnly), hamburg)) })
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a slow part holds up its own tile and no other`() = runBlocking {
+        val server = Server(gated = setOf("nl-1"))
+        val frame = server.tiles.frame(hx)
+        val slow = async { server.tiles.composed(url(frame, aachen)) }
+        withTimeout(5.seconds) { server.started.await() }
+        // Meanwhile a DWD-only tile of the same frame is made at once.
+        assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, hamburg)) })
+        assertTrue(slow.isActive)
+        server.release.complete(Unit)
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { slow.await() })
+        assertTrue(assertNotNull(got.expires) > Clock.System.now() + 30.minutes)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a tile nobody waits for any more is not composed on, and its parts not fetched on`() = runBlocking {
+        val server = Server(gated = setOf("nl-1"))
+        val frame = server.tiles.frame(hx)
+        val load = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.composed(url(frame, aachen)) }
+        withTimeout(5.seconds) { server.started.await() }
+        load.cancelAndJoin()
+        withTimeout(5.seconds) { server.tiles.awaitComposed() }
+        withTimeout(5.seconds) { server.cancelledOnce.await() }
+        assertEquals(1, server.cancelled.get())
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a composition a prefetch started runs on when the prefetch gives up`() = runBlocking {
+        val server = Server(gated = setOf("nl-1"))
+        val frame = server.tiles.frame(hx)
+        val prefetch = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.composed(url(frame, aachen), remember = false) }
+        withTimeout(5.seconds) { server.started.await() }
+        prefetch.cancelAndJoin()
+        val map = async(start = CoroutineStart.UNDISPATCHED) { server.tiles.composed(url(frame, aachen)) }
+        server.release.complete(Unit)
+        assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { map.await() })
+        assertEquals(1, server.calls("nl-1"))
+        assertEquals(0, server.cancelled.get())
+        server.tiles.close()
+    }
+
+    @Test
+    fun `the map's asks for a composed frame count towards its readiness`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        val asks = server.tiles.mounted(frame.signature)
+        withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) }
+        val progress = server.tiles.progress(frame, listOf(frame.signature))
+        assertEquals(setOf(url(frame, aachen)), progress.expected)
+        assertEquals(progress.expected, progress.delivered)
+        assertEquals(0, progress.waiting)
+        server.tiles.unmounted(frame.signature, asks)
+        server.tiles.close()
+    }
+}

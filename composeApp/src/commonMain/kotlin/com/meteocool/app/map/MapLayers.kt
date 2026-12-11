@@ -16,6 +16,7 @@ import com.meteocool.shared.api.LightningLayer
 import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.overlays.OverlayGeoJson
+import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
@@ -100,6 +101,54 @@ fun RadarLayers(
                 paint("raster-fade-duration", js(RADAR_FADE_MS))
                 // As long as a tile's fade-in. A frame coming in fades in over the one going out, which fades
                 // out only once it is in, so the map never shows through between them.
+                paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
+            }
+        }
+    }
+}
+
+/**
+ * [RadarLayers] with one source per frame instead of one per network: each frame's tiles are composed by
+ * [MapResources] from DWD's and the networks' ([ComposedFrame], [composedOf]), so a step mounts one source and the
+ * map asks for one tile per place. Visible, held and ahead frames are drawn as [RadarLayers] draws them.
+ */
+@Composable
+fun ComposedRadarLayers(
+    loaded: List<RadarFrame>,
+    shown: RadarFrame?,
+    held: RadarFrame?,
+    resources: MapResources,
+    ahead: List<RadarFrame>,
+    composedOf: (RadarFrame) -> ComposedFrame,
+    opacity: Double = 0.9,
+) {
+    val aheadIds = ahead.mapTo(HashSet()) { it.tileId }
+    val frames = LinkedHashMap<String, Triple<ComposedFrame, Boolean, Boolean>>()
+    loaded.forEach { frame ->
+        val composed = composedOf(frame)
+        val visible = shown != null && (frame.tileId == shown.tileId || frame.tileId == held?.tileId)
+        val early = !visible && frame.tileId in aheadIds
+        val earlier = frames[composed.signature]
+        frames[composed.signature] = if (earlier == null) Triple(composed, visible, early) else {
+            val both = earlier.second || visible
+            Triple(composed, both, !both && (earlier.third || early))
+        }
+    }
+    frames.values.forEach { (frame, visible, early) ->
+        key(frame.signature) {
+            remember(frame.signature) { resources.register(frame) }
+            val active = visible || early
+            val asks = remember(frame.signature, active) { resources.mounted(frame.signature) }
+            DisposableEffect(asks) { onDispose { resources.unmounted(frame.signature, asks) } }
+            val source = rememberRasterTileSource(listOf(TileUrls.composed(frame.signature)), tileSize = 512) {
+                scheme = TileScheme.Tms
+                maxZoom = frame.maxZoom
+                // As [RadarLayers]: an input whose index names no min zoom is drawn from z3.
+                minZoom = minOf(frame.inputs.minOfOrNull { it.index?.minZoom ?: 3 } ?: 3, frame.maxZoom)
+            }
+            Layer(id = "radar-c-${frame.signature}", type = "raster", source = source) {
+                paint("raster-opacity", js(if (visible) opacity else if (early) AHEAD_OPACITY else 0.0))
+                paint("raster-fade-duration", js(RADAR_FADE_MS))
                 paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
             }
         }

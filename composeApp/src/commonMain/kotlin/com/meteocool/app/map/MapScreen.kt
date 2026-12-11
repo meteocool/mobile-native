@@ -72,6 +72,8 @@ import com.meteocool.shared.map.LocateState
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.ComposedFrame
+import com.meteocool.shared.radar.FramePlan
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarTrace
@@ -113,6 +115,9 @@ private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels",
 
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
+
+/** Composed frames remembered per frame, palette and cap ([ComposedFrames]); a long session starts over past this. */
+private const val MAX_COMPOSED_FRAMES = 256
 
 /** The longest the drawn frame stays on show for a newly shown frame whose tiles don't come. */
 private val SETTLE_LIMIT = 1500.milliseconds
@@ -226,10 +231,8 @@ fun MapScreen(
         RadarTrace.enabled = viewModel.settings[MapSettings.RADAR_TRACE]
         MapResources(client)
     }
-    // L1.2 measurement: composes one past frame's tiles off screen, only with the radar trace on.
-    LaunchedEffect(frames) {
-        if (RadarTrace.enabled) frames?.let { ComposerProbe.runOnce(client, it, palette) }
-    }
+    // One composed source per frame instead of one per network ([ComposedRadarLayers]); read once, like the trace.
+    val composer = remember { viewModel.settings[MapSettings.RADAR_COMPOSER] }
     // The frame drawn on top. A newly shown frame takes its place once the map has its tiles.
     var drawn by remember { mutableStateOf<RadarFrame?>(null) }
     // The frame drawn before, kept visible under the drawn one while that fades in.
@@ -241,22 +244,34 @@ fun MapScreen(
     val currentInView by rememberUpdatedState(networksInView)
     fun layersOf(frame: RadarFrame) =
         RadarLayerPlan.layers(listOf(frame), frame, currentPalette, capNetworks = currentCap, networksInView = currentInView)
-    // Adds [frame]'s layers on top, unless they are there already, and drops the oldest frames past
-    // LOADED_FRAMES, never one that is drawn, shown or mounted ahead: that would blank or reload it.
+    // A frame as one composed source. Every network is an input whether in view or not: leaving one out would change
+    // the frame's signature, and with it the source, on a pan. Out of view it costs nothing: no tile asks for it.
+    val composedFrames = remember {
+        ComposedFrames(MAX_COMPOSED_FRAMES) { frame, palette, cap ->
+            FramePlan.of(frame, palette, capNetworks = cap).also { resources.register(it) }
+        }
+    }
+    fun composedOf(frame: RadarFrame): ComposedFrame = composedFrames.of(frame, currentPalette, currentCap)
+    // What readiness and prefetching compare against: the places the map asked for these frames' tiles.
+    fun likeOf(frames: List<RadarFrame>): List<String> =
+        if (composer) frames.map { composedOf(it).signature } else frames.flatMap { it.networkTileIds + it.tileId }
+    // Adds [frame]'s layers on top, or in place of an older copy of it ([mountFrame]), and drops the oldest frames
+    // past LOADED_FRAMES, never one that is drawn, shown or mounted ahead.
     fun mount(frame: RadarFrame) {
-        if (loaded.none { it.tileId == frame.tileId }) loaded.add(frame)
         val keep = setOfNotNull(drawn?.tileId, held?.tileId, timeline.shown.value?.tileId, next?.tileId, frame.tileId)
-        while (loaded.size > LOADED_FRAMES) loaded.remove(loaded.firstOrNull { it.tileId !in keep } ?: break)
+        mountFrame(loaded, frame, keep, LOADED_FRAMES)
     }
     // Until the map holds [frame]'s tiles at the places it draws now ([FrameReadiness]).
     suspend fun awaitReady(frame: RadarFrame) {
         while (true) {
-            val likeIds = (listOfNotNull(drawn) + frame).flatMap { it.networkTileIds + it.tileId }
-            if (FrameReadiness.ready(resources.progress(layersOf(frame), likeIds))) return
+            val likeIds = likeOf(listOfNotNull(drawn) + frame)
+            val progress = if (composer) resources.progress(composedOf(frame), likeIds) else resources.progress(layersOf(frame), likeIds)
+            if (FrameReadiness.ready(progress)) return
             delay(READY_POLL)
         }
     }
-    LaunchedEffect(shown?.tileId) {
+    // Keyed on the whole frame: one that comes again with a late network is mounted and drawn in its old one's place.
+    LaunchedEffect(shown) {
         val frame = shown ?: run {
             // Nothing to show (an archive loading, or empty): the last frame must not linger.
             drawn = null
@@ -275,7 +290,7 @@ fun MapScreen(
             // before C was ready) would otherwise stay drawn under the frame. A run cut short while it waits keeps
             // what it holds until the next run decides, so a frame fading in is not left without the one under it.
             held = null
-            if (before == null) drawn = frame
+            drawn = frame
             RadarTrace.line { "step-held cached=true ms=0 tile=${frame.tileId} forecast=${frame.forecast}" }
             return@LaunchedEffect
         }
@@ -301,13 +316,16 @@ fun MapScreen(
         }
         delay(PRELOAD_DELAY)
         resources.awaitSettled(frame.networkTileIds + frame.tileId)
+        if (composer) resources.awaitComposed()
         val steps = frames.frames
         next = steps.getOrNull(steps.indexOfFirst { it.step == frame.step } + 1)?.also { mount(it) }
-        val likeIds = frame.networkTileIds + frame.tileId
+        val likeIds = likeOf(listOf(frame))
         TimelineState.preloadOrder(steps, frame.step)
             .filter { it.tileId != frame.tileId }
             .take(PRELOAD_NEIGHBOURS)
-            .forEach { neighbour -> resources.prefetch(layersOf(neighbour), likeIds) }
+            .forEach { neighbour ->
+                if (composer) resources.prefetch(composedOf(neighbour), likeIds) else resources.prefetch(layersOf(neighbour), likeIds)
+            }
     }
     DisposableEffect(timeline, resources) {
         // Playback mounts the following frame ahead and steps on once the map holds its tiles, or after
@@ -317,9 +335,9 @@ fun MapScreen(
         timeline.setLoader { frame ->
             next = frame
             mount(frame)
-            val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
+            val likeIds = likeOf(loaded.toList())
             withTimeoutOrNull(PREFETCH_LIMIT) {
-                resources.prefetch(layersOf(frame), likeIds)
+                if (composer) resources.prefetch(composedOf(frame), likeIds) else resources.prefetch(layersOf(frame), likeIds)
                 // A prefetch of cached tiles returns at once: let the layer compose as ahead first, so readiness
                 // reads its new record, not the one from when the frame was last shown.
                 delay(READY_POLL)
@@ -353,7 +371,12 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, drawn, held, palette, resources, cap, networksInView, ahead = listOfNotNull(next, shown), opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            val radarOpacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9
+            if (composer) {
+                ComposedRadarLayers(loaded, drawn, held, resources, ahead = listOfNotNull(next, shown), composedOf = ::composedOf, opacity = radarOpacity)
+            } else {
+                RadarLayers(loaded, drawn, held, palette, resources, cap, networksInView, ahead = listOfNotNull(next, shown), opacity = radarOpacity)
+            }
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
