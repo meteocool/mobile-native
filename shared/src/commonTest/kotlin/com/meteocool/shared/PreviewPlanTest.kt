@@ -2,9 +2,13 @@ package com.meteocool.shared
 
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameInput
+import com.meteocool.shared.radar.FramePlan
+import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.TileIndex
 import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.PreviewPlan.View
 import com.meteocool.shared.radar.TileAddress
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -27,31 +31,54 @@ class PreviewPlanTest {
     )
 
     @Test
-    fun germanyAtZ6KeepsOneZ3Tile() {
+    fun germanyAtZ6KeepsTheZ3TileAndItsWesternNeighbour() {
         assertEquals(3, PreviewPlan.zoomFor(germany, frame()))
-        assertEquals(listOf(TileAddress(3, 4, 5)), PreviewPlan.places(germany, frame()))
+        // The margin (half the diagonal each way) reaches over the tile's west edge, 1.16 Mm west of the centre.
+        assertEquals(listOf(TileAddress(3, 4, 5), TileAddress(3, 3, 5)), PreviewPlan.places(germany, frame()).map { it.at })
     }
 
     @Test
     fun cologneAtZ9IsCappedByThePlaybackZoom() {
         // Shown at z9, but frames are composed to z7: the previews are 3 above that.
         assertEquals(4, PreviewPlan.zoomFor(cologne, frame()))
-        assertEquals(listOf(TileAddress(4, 8, 10)), PreviewPlan.places(cologne, frame()))
+        assertEquals(listOf(TileAddress(4, 8, 10)), PreviewPlan.places(cologne, frame()).map { it.at })
     }
 
     @Test
     fun aachenAtZ7KeepsOneZ4Tile() {
-        assertEquals(listOf(TileAddress(4, 8, 10)), PreviewPlan.places(aachen, frame()))
+        assertEquals(listOf(TileAddress(4, 8, 10)), PreviewPlan.places(aachen, frame()).map { it.at })
+    }
+
+    /** DWD, unindexed, plus the Dutch network indexed from z3; built the way the app builds it. */
+    private fun realFrame(): ComposedFrame {
+        // One z3 tile, (3,4,5): the Netherlands' and Germany's.
+        val index = TileIndex(mapOf(3 to TileIndex.Rows(4, 5, 1, 1, "gA==")))
+        val radar = RadarFrame(
+            1, "dwd", 1, false, listOf("nl-1"),
+            indexes = mapOf("nl-1" to index), networkCodes = mapOf("nl-1" to "nl"),
+        )
+        return FramePlan.of(radar, "classic")
     }
 
     @Test
-    fun zoomIsClampedAtTheSourcesMinimum() {
-        // Tiles start at z5: z3 has none to ask for.
-        assertEquals(5, PreviewPlan.zoomFor(germany, frame(minZoom = 5)))
-        assertTrue(PreviewPlan.places(germany, frame(minZoom = 5)).all { it.z == 5 })
-        // Never above the zoom the frame is composed at.
-        assertNull(PreviewPlan.zoomFor(germany, frame(minZoom = 9, maxZoom = 7)))
-        assertEquals(emptyList(), PreviewPlan.places(germany, frame(minZoom = 9, maxZoom = 7)))
+    fun zoomIsClampedAtTheDeepestMinimumOfTheInputsInView() {
+        val frame = realFrame()
+        // The frame's own minimum is DWD's 0, which would let the network drop out of the preview.
+        assertEquals(0, frame.minZoom)
+        val nl = View(5.0, 52.0, 5.0, width, height)
+        assertEquals(3, PreviewPlan.zoomFor(nl, frame))
+        val place = PreviewPlan.places(nl, frame).first()
+        assertEquals(TileAddress(3, 4, 5), place.at)
+        assertTrue(place.recipe.parts.any { it.input.code == "nl" })
+        // Far from the network it doesn't count: DWD alone reaches the view.
+        assertEquals(2, PreviewPlan.zoomFor(View(-100.0, 40.0, 5.0, width, height), frame))
+    }
+
+    @Test
+    fun noPreviewWhenTheMinimumIsDeeperThanTheFrame() {
+        assertNull(PreviewPlan.zoomFor(germany, frame(minZoom = 9, maxZoom = 7).let {
+            it.copy(inputs = it.inputs.map { input -> input.copy(index = TileIndex(mapOf(9 to TileIndex.Rows(0, 0, 1, 1, "gA==")))) })
+        }))
     }
 
     @Test
@@ -68,18 +95,18 @@ class PreviewPlanTest {
     @Test
     fun aViewOnATileCornerKeepsAllFourNearestFirst() {
         val corner = View(0.0, 0.0, 5.0, width, height)
-        val places = PreviewPlan.places(corner, frame())
+        val places = PreviewPlan.places(corner, frame()).map { it.at }
         assertEquals(setOf(TileAddress(2, 1, 1), TileAddress(2, 2, 1), TileAddress(2, 1, 2), TileAddress(2, 2, 2)), places.toSet())
         assertEquals(4, places.size)
         // Off the corner towards the south east: that tile (x 2, TMS row 1) comes first.
-        val shifted = PreviewPlan.places(View(5.0, -5.0, 5.0, width, height), frame())
+        val shifted = PreviewPlan.places(View(5.0, -5.0, 5.0, width, height), frame()).map { it.at }
         assertEquals(TileAddress(2, 2, 1), shifted.first())
     }
 
     @Test
     fun theMarginReachesNeighbours() {
         // A wide margin reaches the neighbouring z3 tiles; the one the view is in stays first.
-        val wide = PreviewPlan.places(germany, frame(), margin = 3.0)
+        val wide = PreviewPlan.places(germany, frame(), margin = 3.0).map { it.at }
         assertTrue(wide.size > 1)
         assertEquals(TileAddress(3, 4, 5), wide.first())
     }
@@ -119,6 +146,21 @@ class PreviewPlanTest {
         assertEquals(height * perDp / tile * 512, crop.source.height, 1e-6)
         // The view is inside the tile, so all of it is filled.
         assertRect(0.0, 0.0, width, height, crop.dest)
+    }
+
+    @Test
+    fun cropAtAFractionalZoomAndASmallerTileSize() {
+        val view = View(10.4, 51.2, 6.4, width, height)
+        val at = TileAddress(3, 4, 5)
+        val big = assertNotNull(PreviewPlan.crop(view, at))
+        val small = assertNotNull(PreviewPlan.crop(view, at, size = 256))
+        val perDp = 40075016.68557849 / (512 * 2.0.pow(6.4))
+        assertEquals(width, big.dest.width, 1e-6)
+        assertEquals(height, big.dest.height, 1e-6)
+        assertEquals(width * perDp / (40075016.68557849 / 8) * 512, big.source.width, 1e-6)
+        // Half the pixels per tile: every source number halves, the dest is the same.
+        assertRect(big.source.left / 2, big.source.top / 2, big.source.width / 2, big.source.height / 2, small.source)
+        assertRect(big.dest.left, big.dest.top, big.dest.width, big.dest.height, small.dest)
     }
 
     @Test
