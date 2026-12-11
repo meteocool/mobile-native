@@ -176,16 +176,23 @@ class ComposedTilesTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         var missing = true
         val server = Server(answer = { if (it == "nl-1" && missing) null else grayPng(512) { 100 } })
-        val store = ComposedTileStore(ValueTileStore(server.client, scope), scope, { piece, at, size -> piece.inside(at.z, at.x, at.tmsY, size) })
+        var now = Clock.System.now()
+        val store = ComposedTileStore(
+            ValueTileStore(server.client, scope), scope, { piece, at, size -> piece.inside(at.z, at.x, at.tmsY, size) }, now = { now },
+        )
         val recipe = assertNotNull(FramePlan.of(hx, "classic").recipe(aachen.z, aachen.x, aachen.tmsY))
         val partial = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
-        assertNotNull(partial.expires)
-        assertNotNull(assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
-        // The Dutch tile is uploaded. A partial tile never stands in for the whole one: asked again, it would be
-        // composed afresh once the minute is up (here, forgetting it stands in for the clock).
+        assertEquals(now + ValueTileStore.MISSING_LIFETIME, partial.expires)
+        // The Dutch tile is uploaded. Within the minute the partial tile is still answered as it is.
         missing = false
-        val whole = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { ComposedTileStore(ValueTileStore(server.client, scope), scope, { piece, at, size -> piece.inside(at.z, at.x, at.tmsY, size) }).get(recipe, preload = false) })
+        assertEquals(partial.expires, assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        // Once it is up, the partial tile is gone, and asked again, the whole one is composed and kept under its key.
+        now += ValueTileStore.MISSING_LIFETIME
+        assertNull(store.cached(recipe))
+        val whole = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
         assertNull(whole.expires)
+        assertNull(assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(2, server.calls("nl-1"))
         scope.cancel()
     }
 

@@ -43,15 +43,19 @@ import kotlin.time.TimeSource
  *   it is answered with what arrived, kept only until [ValueTileStore.MISSING_LIFETIME] from now, and composed again
  *   when asked for after that. Only a tile that had all its parts goes into the [TileCache].
  * - A tile with nothing in it is kept as an empty array and answered as [Result.Empty].
+ * - Both the whole tiles and the partial ones are bounded in bytes ([maxBytes], [PARTIAL_BYTES]), each tile counted
+ *   with its key and [ENTRY_BYTES] on top, so even empty tiles fill them.
  *
  * [mask] gives a crossing piece's pixels (`piece, address, size`); the caller caches them. The compositions run in
- * [scope]. Nothing here throws for what a server sends: a tile that can't be made is [Result.Failed].
+ * [scope]; [now] is the clock partial tiles expire by. Nothing here throws for what a server sends: a tile that
+ * can't be made is [Result.Failed].
  */
 class ComposedTileStore(
     private val values: ValueTileStore,
     private val scope: CoroutineScope,
     private val mask: (TileCut.Piece, TileAddress, Int) -> TileMask,
     maxBytes: Int = CACHE_BYTES,
+    private val now: () -> Instant = { Clock.System.now() },
 ) {
     sealed interface Result {
         /** A coloured PNG; [expires] is set when the tile is partial and should be asked for again then. */
@@ -113,8 +117,8 @@ class ComposedTileStore(
     private fun kept(key: String): Result? {
         cache.hit(key)?.let { return if (it.isEmpty()) Result.Empty() else Result.Bytes(it) }
         val partial = partials[key] ?: return null
-        if (Clock.System.now() >= partial.expires) {
-            partials.remove(key)
+        if (now() >= partial.expires) {
+            forget(key)
             return null
         }
         return if (partial.bytes.isEmpty()) Result.Empty(partial.expires) else Result.Bytes(partial.bytes, partial.expires)
@@ -153,8 +157,10 @@ class ComposedTileStore(
             if (expires == null) {
                 cache.put(recipe.key, png)
             } else {
+                forget(recipe.key)
                 partials[recipe.key] = Partial(png, expires)
-                while (partials.size > MAX_PARTIALS) partials.remove(partials.keys.first())
+                partialBytes += costOf(recipe.key, png)
+                while (partials.size > MAX_PARTIALS || partialBytes > PARTIAL_BYTES) forget(partials.keys.first())
             }
         }
         if (start != null && fetched != null) {
@@ -188,7 +194,12 @@ class ComposedTileStore(
     private fun encode(tile: ValueTile, lut: IntArray): ByteArray =
         if (tile.values.all { it.toInt() == 0 }) EMPTY else ValuePng.write(tile, lut)
 
-    private fun shortly(): Instant = Clock.System.now() + ValueTileStore.MISSING_LIFETIME
+    private fun shortly(): Instant = now() + ValueTileStore.MISSING_LIFETIME
+
+    /** Drops the partial tile kept for [key], if any. Guarded by [lock]. */
+    private fun forget(key: String) {
+        partials.remove(key)?.let { partialBytes -= costOf(key, it.bytes) }
+    }
 
     /** A composition running, with its callers and whether a preload started or joined it. Guarded by [lock]. */
     private class Composition(val job: Deferred<Result>, var preload: Boolean, var awaiters: Int = 1)
@@ -196,8 +207,9 @@ class ComposedTileStore(
     private class Partial(val bytes: ByteArray, val expires: Instant)
 
     private val lock = SynchronizedObject()
-    private val cache = TileCache(maxBytes)
+    private val cache = TileCache(maxBytes, ::costOf)
     private val partials = LinkedHashMap<String, Partial>()
+    private var partialBytes = 0
     private val inFlight = HashMap<String, Composition>()
     private val gate = Semaphore(COMPOSE_PARALLEL)
 
@@ -210,6 +222,15 @@ class ComposedTileStore(
 
         /** Partial tiles kept until they expire; they are few, and each is asked for again a minute later. */
         const val MAX_PARTIALS = 256
+
+        /** The partial tiles' bytes, counted as in the cache: a few screens of them. */
+        const val PARTIAL_BYTES = 4 * 1024 * 1024
+
+        /** What a kept tile costs beyond its bytes and its key: the entry itself. An empty tile costs this and its key. */
+        const val ENTRY_BYTES = 64
+
+        /** A kept tile's cost against its budget: its bytes, its key (two bytes a character) and [ENTRY_BYTES]. */
+        private fun costOf(key: String, tile: ByteArray): Int = tile.size + 2 * key.length + ENTRY_BYTES
 
         private val EMPTY = ByteArray(0)
 

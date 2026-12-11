@@ -137,7 +137,20 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
-    private suspend fun composedAnswer(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad {
+    /**
+     * [composedLoad], with whatever it throws turned into a failed load: this answers MapLibre's native callback,
+     * which on iOS can't take an exception.
+     */
+    private suspend fun composedAnswer(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad =
+        try {
+            composedLoad(frame, z, x, y, preload)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(MapResourceError.Server, e.message ?: "composed/$z/$x/$y")
+        }
+
+    private suspend fun composedLoad(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad {
         val lasting = Clock.System.now() + TILE_LIFETIME
         // No part has a tile here: the frame's indexes and cuts rule it out, with no request.
         val r = !preload
@@ -412,12 +425,15 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     /**
      * How the tile at [url] is left by its [TileCut] ([TileUrls.cutOf]), from the polygons alone, without a pixel
-     * ([TileCut.shape]); [WHOLE] when it has no cut or its place can't be read. Cheap enough for any thread.
+     * ([TileCut.shape]); [WHOLE] when it has no cut, or its place or its shape can't be read: drawn uncut rather than
+     * throwing into MapLibre's callback. Cheap enough for any thread.
      */
-    private fun shapeAt(url: String, upstream: String): TileCut.Shape {
-        val cut = TileCut.parse(TileUrls.cutOf(url)) ?: return WHOLE
-        val (_, at) = place(upstream) ?: return WHOLE
-        return shapeOf(cut, at.first, at.second, at.third)
+    private fun shapeAt(url: String, upstream: String): TileCut.Shape = try {
+        val cut = TileCut.parse(TileUrls.cutOf(url))
+        val at = place(upstream)?.second
+        if (cut == null || at == null) WHOLE else shapeOf(cut, at.first, at.second, at.third)
+    } catch (e: Exception) {
+        WHOLE
     }
 
     private fun blank(cut: TileCut?, z: Int, x: Int, y: Int): Boolean = cut != null && shapeOf(cut, z, x, y) == EMPTY

@@ -52,4 +52,16 @@ class TileCacheTest {
         cache.put("c", ByteArray(10))
         assertFalse("a" in cache, "a is still the least recently used")
     }
+
+    @Test
+    fun countsEachTileAsItsCostSays() {
+        val cache = TileCache(maxBytes = 30) { url, tile -> tile.size + url.length + 4 }
+        cache.put("a", ByteArray(0))
+        cache.put("b", ByteArray(0))
+        assertEquals(10, cache.bytes, "empty tiles cost their key and the constant")
+        cache.put("c", ByteArray(20))
+        assertEquals(30, cache.bytes, "b and c")
+        assertNull(cache.hit("a"), "pushed out by c")
+        assertNotNull(cache.hit("b"))
+    }
 }
