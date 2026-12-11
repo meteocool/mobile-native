@@ -140,13 +140,28 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private suspend fun composedAnswer(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad {
         val lasting = Clock.System.now() + TILE_LIFETIME
         // No part has a tile here: the frame's indexes and cuts rule it out, with no request.
-        val recipe = frame.recipe(z, x, y) ?: return MapResourceLoad.NoContent(expires = lasting)
-        return when (val got = composer.get(recipe, preload)) {
+        val r = !preload
+        val recipe = frame.recipe(z, x, y) ?: run {
+            RadarTrace.line { "local r=$r composed/$z/$x/$y" }
+            return MapResourceLoad.NoContent(expires = lasting)
+        }
+        // The same ask/hit/got lines as the old path's, so one trace analysis reads both.
+        val asked = if (RadarTrace.enabled) {
+            if (composer.cached(recipe) != null) RadarTrace.line { "hit r=$r ${recipe.key}" } else RadarTrace.line { "ask r=$r ${recipe.key}" }
+            TimeSource.Monotonic.markNow()
+        } else {
+            null
+        }
+        val load = when (val got = composer.get(recipe, preload)) {
             is ComposedTileStore.Result.Bytes -> MapResourceLoad.Bytes(got.bytes, expires = got.expires ?: lasting)
             is ComposedTileStore.Result.Empty -> MapResourceLoad.NoContent(expires = got.expires ?: lasting)
             is ComposedTileStore.Result.Missing -> MapResourceLoad.NoContent(expires = got.expires)
             is ComposedTileStore.Result.Failed -> failed(got.reason, got.message)
         }
+        if (asked != null) {
+            RadarTrace.line { "got r=$r ms=${asked.elapsedNow().inWholeMilliseconds} ${load::class.simpleName} ${recipe.key}" }
+        }
+        return load
     }
 
     /**

@@ -143,21 +143,10 @@ class ComposedTileStore(
             return result
         }
         val lut = RadarLut.forPalette(recipe.palette)
+        var workUs = 0L
         val (png, partial) = gate.withPermit {
-            if (recipe.passThrough) {
-                val body = (got.single() as ValueTileStore.Result.Bytes).bytes
-                // The shortcut: only the palette is rewritten. A value tile it can't recolour is decoded and written.
-                val coloured = RadarPng.colour(body, lut) ?: ValuePng.read(body)?.let { encode(it, lut) }
-                (coloured ?: return@withPermit null) to false
-            } else {
-                val tiles = got.map { (it as? ValueTileStore.Result.Bytes)?.bytes?.let(ValuePng::read) }
-                val unread = got.indices.count { got[it] is ValueTileStore.Result.Bytes && tiles[it] == null }
-                // Nothing arrived that is a value tile: a failure, not a transparent tile.
-                if (tiles.all { it == null }) return@withPermit null
-                val composed = FrameComposer.composeAll(recipe, tiles, mask)
-                val lacking = got.count { it !is ValueTileStore.Result.Bytes } + unread + composed.skipped
-                encode(composed.tile, lut) to (lacking > 0)
-            }
+            val work = if (start != null) TimeSource.Monotonic.markNow() else null
+            paint(recipe, got, lut).also { if (work != null) workUs = work.elapsedNow().inWholeMicroseconds }
         } ?: return Result.Failed(MapResourceError.Server, "no value tile among the parts of ${recipe.key}")
         val expires = if (partial) shortly() else null
         synchronized(lock) {
@@ -171,10 +160,28 @@ class ComposedTileStore(
         if (start != null && fetched != null) {
             RadarTrace.line {
                 "comp parts=${recipe.parts.size} partial=$partial fetch=${fetched.inWholeMilliseconds} " +
-                    "ms=${start.elapsedNow().inWholeMilliseconds} ${recipe.key}"
+                    "ms=${start.elapsedNow().inWholeMilliseconds} workUs=$workUs in=${bytes.sumOf { it.bytes.size }} " +
+                    "out=${png.size} ${recipe.key}"
             }
         }
         return if (png.isEmpty()) Result.Empty(expires) else Result.Bytes(png, expires)
+    }
+
+    /** The coloured PNG for [recipe] from what [got] holds, and whether it is partial; null when no part is a value tile. */
+    private fun paint(recipe: TileRecipe, got: List<ValueTileStore.Result>, lut: IntArray): Pair<ByteArray, Boolean>? {
+        if (recipe.passThrough) {
+            val body = (got.single() as ValueTileStore.Result.Bytes).bytes
+            // The shortcut: only the palette is rewritten. A value tile it can't recolour is decoded and written.
+            val coloured = RadarPng.colour(body, lut) ?: ValuePng.read(body)?.let { encode(it, lut) }
+            return coloured?.let { it to false }
+        }
+        val tiles = got.map { (it as? ValueTileStore.Result.Bytes)?.bytes?.let(ValuePng::read) }
+        val unread = got.indices.count { got[it] is ValueTileStore.Result.Bytes && tiles[it] == null }
+        // Nothing arrived that is a value tile: a failure, not a transparent tile.
+        if (tiles.all { it == null }) return null
+        val composed = FrameComposer.composeAll(recipe, tiles, mask)
+        val lacking = got.count { it !is ValueTileStore.Result.Bytes } + unread + composed.skipped
+        return encode(composed.tile, lut) to (lacking > 0)
     }
 
     /** [tile] as a coloured PNG, or an empty array when it has nothing in it. */
