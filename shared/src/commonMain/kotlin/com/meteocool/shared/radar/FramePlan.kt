@@ -73,19 +73,13 @@ data class ComposedFrame(
 }
 
 object FramePlan {
-    /**
-     * The deepest zoom a frame is composed at during playback; deeper, the map enlarges the z7 tiles. One constant
-     * so that it can become a setting later (L2).
-     */
-    const val PLAYBACK_MAX_ZOOM = 7
-
     /** How deep an input without an index or a cap is read: the observations are tiled to z9. */
     private const val UNINDEXED_MAX_ZOOM = 9
 
     /**
      * [frame] as a composed frame. Which networks draw, their caps and DWD's holes come from
      * [RadarLayerPlan.layers], as for the per-network layers, so the rules stay in one place. [maxZoom], when given,
-     * caps the frame and every input (for playback, [PLAYBACK_MAX_ZOOM]).
+     * caps the frame and every input (for playback, [ZoomPolicy.PLAYBACK_MAX_ZOOM]).
      */
     fun of(
         frame: RadarFrame,
@@ -113,7 +107,8 @@ object FramePlan {
             inputs = inputs,
             // An input without an index, or whose index names no min zoom, may have tiles at any zoom: DWD's from z0.
             minZoom = inputs.minOfOrNull { it.index?.minZoom ?: 0 } ?: 0,
-            maxZoom = maxZoom ?: inputs.maxOfOrNull { it.maxZoom } ?: UNINDEXED_MAX_ZOOM,
+            // Never deeper than the deepest input: a frame shallower than the cap is the same source capped or not.
+            maxZoom = minOf(maxZoom ?: Int.MAX_VALUE, inputs.maxOfOrNull { it.maxZoom } ?: UNINDEXED_MAX_ZOOM),
         )
     }
 }
