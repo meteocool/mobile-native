@@ -2,7 +2,10 @@ package com.meteocool.app.map
 
 import com.meteocool.app.resources.Res
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.FrameReadiness
+import com.meteocool.shared.radar.LayerAsks
 import com.meteocool.shared.radar.NetworkCoverage
+import com.meteocool.shared.radar.NetworkPolygons
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
@@ -36,6 +39,11 @@ import org.maplibre.compose.resource.MapResourceLoadRequest
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.resource.MapResourceRequest
 import org.jetbrains.compose.resources.ExperimentalResourceApi
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.tan
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -102,20 +110,14 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
-     * Whether every tile of [layers] at the places the map asked for [likeIds]' tiles is cached,
-     * so the map can draw them at once. False when that is not known: a layer without an index,
-     * or no place asked for yet.
-     */
-    fun cached(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>): Boolean {
-        val urls = layers.flatMap { layer -> if (layer.index == null) return false else urlsAt(layer, likeIds) }
-        return urls.isNotEmpty() && synchronized(lock) { urls.all { it in cache } }
-    }
-
-    /**
      * [layer]'s tiles at the places the map asked for [likeIds]' tiles: a place deeper than the layer goes
      * (its [RadarLayerPlan.TileLayer.maxZoom]) becomes the tile covering it there, as the map overzooms it.
      */
-    private fun urlsAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<String> {
+    private fun urlsAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<String> =
+        placesAt(layer, likeIds).map { it.url }
+
+    /** [urlsAt] with the zoom of each tile. */
+    private fun placesAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<LayerAsks.Place> {
         val requestedPlaces = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() } }
         val deepest = layer.maxZoom
         val places = requestedPlaces.map { (z, x, y) ->
@@ -123,7 +125,39 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             Triple(z - up, x shr up, y shr up)
         }.toSet()
         return places.filter { (z, x, y) -> layer.has(z, x, y) && !blank(layer.cut, z, x, y) }
-            .map { (z, x, y) -> layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y") }
+            .map { (z, x, y) -> LayerAsks.Place(layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y"), z) }
+    }
+
+    /**
+     * Works out, off the main thread, what cutting the tiles of [layers] around [lat]/[lon] at map [zoom] takes: the
+     * network polygons, each tile's cut shape and its pieces' pixel masks. Called at start-up with the first frame
+     * and the saved camera, so the first tiles the map asks for are not held up by that work, which on a cold start
+     * costs more than the tiles themselves.
+     */
+    fun warm(layers: List<RadarLayerPlan.TileLayer>, lat: Double, lon: Double, zoom: Double) {
+        fetches.launch {
+            NetworkPolygons.warm()
+            val z = floor(zoom).toInt().coerceIn(0, MAX_WARM_ZOOM)
+            val n = 1 shl z
+            val rad = lat.coerceIn(-85.0, 85.0) * PI / 180
+            val cx = ((lon + 180) / 360 * n).toInt().coerceIn(0, n - 1)
+            // The radar tiles are TMS: y counts from the south.
+            val cy = n - 1 - ((1 - ln(tan(rad) + 1 / cos(rad)) / PI) / 2 * n).toInt().coerceIn(0, n - 1)
+            val places = (cy - WARM_REACH..cy + WARM_REACH).filter { it in 0 until n }.flatMap { y ->
+                (cx - WARM_REACH..cx + WARM_REACH).map { x -> Triple(z, (x % n + n) % n, y) }
+            }
+            for (layer in layers) {
+                val cut = layer.cut ?: continue
+                val deepest = layer.maxZoom
+                for ((pz, px, py) in places) {
+                    val up = if (deepest == null) 0 else (pz - deepest).coerceAtLeast(0)
+                    val (tz, tx, ty) = Triple(pz - up, px shr up, py shr up)
+                    if (!layer.has(tz, tx, ty)) continue
+                    val shape = shapeOf(cut, tz, tx, ty) as? TileCut.Shape.Crossed ?: continue
+                    maskOf(shape, tz, tx, ty, WARM_TILE_SIZE)
+                }
+            }
+        }
     }
 
     /** Suspends until none of [tileIds]' tiles is being fetched any more. */
@@ -132,11 +166,44 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         while (synchronized(lock) { inFlight.values.any { it.tileId in ids } }) delay(SETTLE_POLL)
     }
 
+    /**
+     * Notes that the map has just mounted a layer of [tileId]: what it asks for from now on is what [progress]
+     * reports. What it got before, for a source since removed, does not count: the new source asks again.
+     */
+    fun mounted(tileId: String) = synchronized(lock) {
+        progress[tileId] = LayerAsks()
+        while (progress.size > MAX_INDEXES) progress.remove(progress.keys.first())
+    }
+
+    /**
+     * What the map did with [layers]' tiles since they were mounted ([mounted]), for [FrameReadiness]: the tiles
+     * expected are those at the places it asked for [likeIds]' tiles, as [prefetch] fetches them.
+     */
+    fun progress(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>): FrameReadiness.Progress {
+        val expected = layers.map { placesAt(it, likeIds) }
+        return synchronized(lock) {
+            LayerAsks.progress(layers.mapIndexed { i, layer -> LayerAsks.Layer(progress[layer.tileId], expected[i]) })
+        }
+    }
+
     /** Stops what is still being fetched. */
     fun close() = fetches.cancel()
 
     internal suspend fun radar(url: String, remember: Boolean = true): MapResourceLoad {
         val (upstream, palette) = TileUrls.paletteOf(url) ?: return failed(MapResourceError.NotFound, url)
+        if (!remember) return answer(url, upstream, palette, remember = false)
+        // The map asks: recorded for [progress] if the tile's layer is mounted.
+        val (tileId, at) = place(upstream) ?: return answer(url, upstream, palette, remember = true)
+        val asks = synchronized(lock) { progress[tileId]?.also { it.asked(url, at.first) } }
+        var answered = false
+        try {
+            return answer(url, upstream, palette, remember = true).also { answered = true }
+        } finally {
+            if (asks != null) synchronized(lock) { if (answered) asks.answered(url) else asks.dropped(url) }
+        }
+    }
+
+    private suspend fun answer(url: String, upstream: String, palette: String, remember: Boolean): MapResourceLoad {
         if (remember) place(upstream)?.let { (tileId, at) -> rememberPlace(tileId, at) }
         // A tile id's tiles never change, so MapLibre may keep what it gets for as long as the timeline does.
         val expires = Clock.System.now() + TILE_LIFETIME
@@ -223,11 +290,13 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             else -> {
                 val body = response.bodyAsBytes()
                 val lut = RadarLut.forPalette(palette)
-                // Value tiles are recoloured through their palette; anything else is decoded.
-                // A cut tile is decoded, so its cut pixels can be cleared before they are coloured.
+                // Value tiles are recoloured through their palette, and a cut one has its cut pixels pointed at a
+                // transparent entry, without decoding it to colours; anything else is decoded.
                 // This runs on [fetches]' Dispatchers.Default: the pixel masks are built here, never on the main thread.
-                val shape = shapeAt(url, upstream)
-                val out = (if (shape is TileCut.Shape.Settled) RadarPng.colour(body, lut) else null) ?: run {
+                val out = when (val shape = shapeAt(url, upstream)) {
+                    is TileCut.Shape.Settled -> RadarPng.colour(body, lut)
+                    is TileCut.Shape.Crossed -> cutIndexed(body, lut, shape, upstream)
+                } ?: run {
                     val image = PngCodec.decode(body)
                         ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
                     cut(image, url, upstream)
@@ -301,6 +370,17 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         return shape
     }
 
+    /** Tile [png] coloured with [lut] and cut to [shape] by [RadarPng.cut]; null when it needs decoding instead. */
+    private fun cutIndexed(png: ByteArray, lut: IntArray, shape: TileCut.Shape.Crossed, upstream: String): ByteArray? {
+        val size = RadarPng.squareSize(png) ?: return null
+        val (_, at) = place(upstream) ?: return null
+        return when (val mask = maskOf(shape, at.first, at.second, at.third, size)) {
+            TileMask.Whole -> RadarPng.colour(png, lut)
+            TileMask.Empty -> null
+            is TileMask.Partial -> RadarPng.cut(png, lut, mask)
+        }
+    }
+
     /**
      * The pixel mask [shape] leaves of tile [z]/[x]/[y], [size] square: each crossing piece's mask, remembered per
      * piece and tile, combined. DWD's tile is holed by another set of networks on each step, but by the same pieces,
@@ -360,6 +440,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private val masks = LinkedHashMap<String, TileMask>()
     private val shapes = LinkedHashMap<String, TileCut.Shape>()
     private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()
+
+    /** What the map asked of a mounted layer's tiles and was answered ([mounted], [progress]). */
+    private val progress = LinkedHashMap<String, LayerAsks>()
     private val cache = TileCache(CACHE_BYTES)
     private val inFlight = HashMap<String, Fetch>()
     private val fetches = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -369,6 +452,12 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val CACHE_BYTES = 24 * 1024 * 1024
         const val MAX_PLACES = 64
         const val PREFETCH_PARALLEL = 6
+        /** [warm] works out the tiles up to two places around the camera's, a phone screen's worth and its border. */
+        const val WARM_REACH = 2
+        /** Deeper than any radar layer goes; past it, [warm]'s tiles are their overzoomed parents anyway. */
+        const val MAX_WARM_ZOOM = 14
+        /** The radar tiles' size, which the masks are computed for. */
+        const val WARM_TILE_SIZE = 512
 
         val WHOLE = TileCut.Shape.Settled(TileMask.Whole)
         val EMPTY = TileCut.Shape.Settled(TileMask.Empty)

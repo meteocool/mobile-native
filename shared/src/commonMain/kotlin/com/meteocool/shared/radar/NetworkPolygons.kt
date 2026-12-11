@@ -95,6 +95,11 @@ object NetworkPolygons {
     /** What network [code] cuts out of DWD; null for one that cuts nothing (no DWD radar reaches it) or is unknown. */
     fun dwdHole(code: String?): Polygon? = code?.let { POLYGONS[it]?.second }
 
+    /** Parses the polygons now, so the first tile cut later finds them ready. A pass over every network: off the main thread. */
+    fun warm() {
+        POLYGONS.size
+    }
+
     private val POLYGONS: Map<String, Pair<Polygon?, Polygon?>> by lazy {
         NetworkPolygonData.DOMAINS.mapValues { (_, encoded) -> parse(encoded.first) to parse(encoded.second) }
     }
