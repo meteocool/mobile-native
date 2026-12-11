@@ -77,13 +77,14 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     /**
      * The URLs of [frame]'s tiles at the places the map asked for [likeSignatures]' tiles at camera tile zoom
-     * [tileZoom] ([tileZoomOf]), each capped at the frame's own zoom. Places asked at another zoom are left out, so a
-     * zoom in or out preloads the tiles the map draws now, not those it drew before.
+     * [tileZoom] ([tileZoomOf]) or coarser, each capped at the frame's own zoom. The coarser ones are the placeholders
+     * the map asks with every frame. Places asked deeper are left out, so after a zoom-out the preloader loads the
+     * tiles the map draws now, not those it drew before.
      */
     fun places(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int): List<String> {
         register(frame)
         val z = tileZoom.coerceIn(0, frame.maxZoom)
-        return composedPlaces(frame, likeSignatures).filter { it.z == z }.map { it.url }
+        return composedPlaces(frame, likeSignatures).filter { it.z <= z }.map { it.url }
     }
 
     /**

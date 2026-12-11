@@ -332,7 +332,7 @@ class ComposedTilesTest {
     }
 
     @Test
-    fun `places are those the map asked for at the zoom it draws now, capped at the frame's zoom`() = runBlocking {
+    fun `places are those the map asked for at the zoom it draws now or coarser, capped at the frame's zoom`() = runBlocking {
         val server = Server()
         val frame = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
         val up = tileAt(6, 6.08, 50.78)
@@ -341,9 +341,10 @@ class ComposedTilesTest {
             server.tiles.composed(url(frame, up))
         }
         val like = listOf(frame.signature)
-        assertEquals(listOf(url(frame, aachen)), server.tiles.places(frame, like, tileZoom = 7))
+        // The coarser tile is a placeholder the map asks with every frame, so it is kept.
+        assertEquals(listOf(url(frame, aachen), url(frame, up)), server.tiles.places(frame, like, tileZoom = 7))
         // Deeper than the frame goes: its tiles at its own zoom.
-        assertEquals(listOf(url(frame, aachen)), server.tiles.places(frame, like, tileZoom = 10))
+        assertEquals(listOf(url(frame, aachen), url(frame, up)), server.tiles.places(frame, like, tileZoom = 10))
         // Zoomed out: the tiles asked at z7 before are not the ones drawn now.
         assertEquals(listOf(url(frame, up)), server.tiles.places(frame, like, tileZoom = 6))
         server.tiles.close()
