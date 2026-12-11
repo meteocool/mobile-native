@@ -22,14 +22,15 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
@@ -151,7 +152,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         }
     }
 
-    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
+    /** Suspends until none of [tileIds]' tiles is being downloaded any more; colouring them is not waited for. */
     suspend fun awaitSettled(tileIds: Collection<String>) = values.awaitSettled(tileIds)
 
     /**
@@ -227,14 +228,39 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         val load = when (val got = values.get(upstream, preload = !remember)) {
             is ValueTileStore.Result.Missing -> MapResourceLoad.NoContent(expires = got.expires)
             is ValueTileStore.Result.Failed -> failed(got.reason, got.message)
-            // The pixel masks are built here, never on the main thread.
-            is ValueTileStore.Result.Bytes -> withContext(Dispatchers.Default) { colour(url, upstream, palette, got) }
+            is ValueTileStore.Result.Bytes -> colouring(url, upstream, palette, got).await()
         }
         if (asked != null) {
             RadarTrace.line { "got r=$remember ms=${asked.elapsedNow().inWholeMilliseconds} ${load::class.simpleName} $upstream" }
         }
         return load
     }
+
+    /**
+     * The one colouring of [url], shared by the map and a prefetch that ask for it at once. It runs in [fetches], off
+     * the main thread (the pixel masks are built there too), and to the end even when its callers leave: it is short,
+     * and its tile is kept.
+     */
+    private fun colouring(url: String, upstream: String, palette: String, got: ValueTileStore.Result.Bytes): Deferred<MapResourceLoad> =
+        synchronized(lock) {
+            colourings[url] ?: fetches.async { colourSafely(url, upstream, palette, got) }.also { job ->
+                colourings[url] = job
+                job.invokeOnCompletion { synchronized(lock) { if (colourings[url] === job) colourings.remove(url) } }
+            }
+        }
+
+    /**
+     * [colour], with a tile that can't be coloured (a corrupt body, an unexpected size, a codec error) failed rather than
+     * thrown: an exception must not reach MapLibre's native callback.
+     */
+    private fun colourSafely(url: String, upstream: String, palette: String, got: ValueTileStore.Result.Bytes): MapResourceLoad =
+        try {
+            colour(url, upstream, palette, got)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(MapResourceError.Server, e.message ?: upstream)
+        }
 
     /**
      * Cuts and colours one downloaded tile and keeps the result. A tile left whole is only recoloured, through its
@@ -356,7 +382,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         return time.encode { ValuePng.write(tile, lut) }
     }
 
-    /** The width of [png] from its IHDR, when it is a PNG as wide as high; null otherwise. */
+    /** The width of [png] from its IHDR, when it is a PNG as wide as high and at most [MAX_TILE_SIZE]; null otherwise. */
     private fun squareSizeOf(png: ByteArray): Int? {
         // 8 bytes signature, then the IHDR chunk: 4 bytes length, 4 bytes type, width and height.
         if (png.size < 24 || png[12] != 'I'.code.toByte() || png[13] != 'H'.code.toByte() ||
@@ -367,7 +393,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         fun int(at: Int) = ((png[at].toInt() and 0xFF) shl 24) or ((png[at + 1].toInt() and 0xFF) shl 16) or
             ((png[at + 2].toInt() and 0xFF) shl 8) or (png[at + 3].toInt() and 0xFF)
         val width = int(16)
-        return width.takeIf { it > 0 && it == int(20) }
+        return width.takeIf { it in 1..MAX_TILE_SIZE && it == int(20) }
     }
 
     /**
@@ -447,6 +473,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private val fetches = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val values = ValueTileStore(client, fetches)
 
+    /** The colourings running ([colouring]), by coloured URL. */
+    private val colourings = HashMap<String, Deferred<MapResourceLoad>>()
+
     private companion object {
         /**
          * About a dozen and a half frames of zoomed-out tiles; a coloured tile is as small as it came. With the
@@ -461,6 +490,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val MAX_WARM_ZOOM = 14
         /** The radar tiles' size, which the masks are computed for. */
         const val WARM_TILE_SIZE = 512
+
+        /** The largest tile a mask is built for, as [ValuePng] reads: a header claiming more is not trusted with one. */
+        const val MAX_TILE_SIZE = 4096
 
         val WHOLE = TileCut.Shape.Settled(TileMask.Whole)
         val EMPTY = TileCut.Shape.Settled(TileMask.Empty)

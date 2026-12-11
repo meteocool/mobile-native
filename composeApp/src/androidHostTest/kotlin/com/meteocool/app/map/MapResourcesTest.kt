@@ -173,6 +173,55 @@ class MapResourcesTest {
         assertContentEquals(ValuePng.write(tile, lut), resources.cutValues(png, lut, half))
     }
 
+    /** [grayPng] of [size] with its IDAT chunk's data cut to [keep] bytes: a valid header over a corrupt body. */
+    private fun truncated(size: Int, keep: Int): ByteArray {
+        val png = grayPng(size) { 100 }
+        // IHDR ends at 33; the IDAT chunk's length is at 33, its data from 41.
+        return png.copyOfRange(0, 41 + keep)
+    }
+
+    @Test
+    fun `a tile that can't be coloured is a failed tile, not an exception`() = runBlocking {
+        // Each falls through to the platform decoder, which throws here (the host has no BitmapFactory), as a codec
+        // can on a device: the exception must become a failed tile, never leave the provider.
+        val bodies = listOf(byteArrayOf(1, 2, 3), truncated(64, 5), truncated(64, 0))
+        for (body in bodies) {
+            val tiles = MapResources(HttpClient(MockEngine { respond(body) }))
+            // Whole, and crossed by Switzerland's border at Zurich.
+            for (url in listOf(tile, cutTile("k-ch", 8.54, 47.37))) {
+                assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { tiles.radar(url) }, "${body.size} bytes, $url")
+            }
+            tiles.close()
+        }
+    }
+
+    @Test
+    fun `a header claiming a huge tile gets no mask`() = runBlocking {
+        val png = grayPng(64) { 100 }
+        // Width and height 65536 in the IHDR, the CRC left as it was: no mask of 2^32 pixels is built.
+        val huge = png.copyOf().also { for (at in listOf(16, 20)) { it[at] = 0; it[at + 1] = 1; it[at + 2] = 0; it[at + 3] = 0 } }
+        val tiles = MapResources(HttpClient(MockEngine { respond(huge) }))
+        // Not taken for a value tile, so it is handed to the decoder, which fails it.
+        assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { tiles.radar(cutTile("k-ch", 8.54, 47.37)) })
+        tiles.close()
+    }
+
+    @Test
+    fun `the map and a prefetch asking at once share one colouring`() = runBlocking {
+        val server = GatedServer(png = grayPng(64) { 100 })
+        val url = cutTile("k-ch", 8.54, 47.37)
+        val map = async { server.tiles.radar(url) }
+        val prefetch = async { server.tiles.radar(url, remember = false) }
+        withTimeout(5.seconds) { server.started.await() }
+        server.release.complete(Unit)
+        val a = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { map.await() })
+        val b = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { prefetch.await() })
+        // One result: the same array, not two equal ones.
+        assertTrue(a.bytes === b.bytes)
+        assertEquals(1, server.calls.get())
+        server.tiles.close()
+    }
+
     @Test
     fun `a tile nobody waits for any more is not fetched on`() = runBlocking {
         val server = GatedServer()

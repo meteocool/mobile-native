@@ -89,7 +89,7 @@ class ValueTileStore(
     /** Whether any of [tileIds]' tiles is being fetched. */
     fun busy(tileIds: Set<String>): Boolean = synchronized(lock) { inFlight.values.any { it.tileId in tileIds } }
 
-    /** Suspends until none of [tileIds]' tiles is being fetched any more. */
+    /** Suspends until none of [tileIds]' tiles is being downloaded any more. */
     suspend fun awaitSettled(tileIds: Collection<String>) {
         val ids = tileIds.toSet()
         while (busy(ids)) delay(SETTLE_POLL)
