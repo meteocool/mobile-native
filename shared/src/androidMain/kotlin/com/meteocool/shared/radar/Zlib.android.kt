@@ -4,8 +4,8 @@ import java.util.zip.DataFormatException
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 
-internal actual object Zlib {
-    actual fun inflate(data: ByteArray, size: Int): ByteArray? {
+internal actual object PlatformZlib : Zlib {
+    actual override fun inflate(data: ByteArray, size: Int): ByteArray? {
         val inflater = Inflater()
         try {
             inflater.setInput(data)
@@ -24,7 +24,7 @@ internal actual object Zlib {
         }
     }
 
-    actual fun deflate(data: ByteArray, level: Int): ByteArray {
+    actual override fun deflate(data: ByteArray, level: Int): ByteArray {
         val deflater = Deflater(level)
         try {
             deflater.setInput(data)

@@ -17,8 +17,8 @@ import platform.zlib.uLongfVar
 import platform.zlib.uncompress
 
 @OptIn(ExperimentalForeignApi::class)
-internal actual object Zlib {
-    actual fun inflate(data: ByteArray, size: Int): ByteArray? {
+internal actual object PlatformZlib : Zlib {
+    actual override fun inflate(data: ByteArray, size: Int): ByteArray? {
         if (data.isEmpty() || size <= 0) return null
         val out = ByteArray(size)
         val ok = memScoped {
@@ -39,7 +39,7 @@ internal actual object Zlib {
         return out.takeIf { ok }
     }
 
-    actual fun deflate(data: ByteArray, level: Int): ByteArray {
+    actual override fun deflate(data: ByteArray, level: Int): ByteArray {
         val out = ByteArray(compressBound(data.size.convert()).toInt())
         val written = memScoped {
             val length = alloc<uLongfVar>()

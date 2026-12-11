@@ -1,6 +1,6 @@
 package com.meteocool.shared
 
-import com.meteocool.shared.radar.Zlib
+import com.meteocool.shared.radar.PlatformZlib as Zlib
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertNull
