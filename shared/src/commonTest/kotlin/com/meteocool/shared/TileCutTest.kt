@@ -2,8 +2,6 @@ package com.meteocool.shared
 
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.NetworkPolygons
-import com.meteocool.shared.radar.RadarFrame
-import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import kotlin.math.PI
@@ -94,48 +92,12 @@ class TileCutTest {
     }
 
     @Test
-    fun aPartialMaskClearsTheCutPixels() {
-        val (x, y) = tileAt(7, zurich.first, zurich.second)
-        val mask = assertIs<TileMask.Partial>(TileCut(keep = "ch").mask(7, x, y, 32))
-        val pixels = IntArray(32 * 32) { -1 }
-        mask.apply(pixels)
-        for (row in 0 until 32) for (column in 0 until 32) {
-            assertEquals(if (mask.keeps(column, row)) -1 else 0, pixels[row * 32 + column])
-        }
-    }
-
-    @Test
     fun aCutNamesItselfInShortText() {
         assertEquals("k-ch", TileCut(keep = "ch").param)
         val holes = TileCut.holes(listOf("nl", "ee", "ch", "nl", "xx"))
         assertEquals(listOf("ch", "nl"), holes.holes)
         assertEquals("h-ch.nl", holes.param)
         assertNull(TileCut().param)
-    }
-
-    @Test
-    fun onlyTheNetworksNearTheViewAreInIt() {
-        val (lon, lat) = cologne
-        val near = NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0)!!
-        assertTrue("nl" in near)
-        assertFalse("ch" in near)
-        assertFalse("pl" in near)
-        val germany = NetworkCoverage.inView(10.4, 51.2, 6.0, 400.0, 800.0)!!
-        assertTrue(setOf("nl", "be", "fr", "ch", "cz", "pl").all { it in germany })
-    }
-
-    @Test
-    fun aTiltedViewKeepsEveryNetworkWhoseHoleDwdDraws() {
-        val (lon, lat) = cologne
-        // Slightly tilted, the margin still covers the far edge.
-        assertEquals(NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0), NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 15.0))
-        // Tilted towards the horizon, Switzerland may be on screen: no network is left out.
-        assertNull(NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 45.0))
-        val frame = RadarFrame(1, "dwd", 1, false, listOf("nl-1", "ch-1"), networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch"))
-        val layers = RadarLayerPlan.layers(listOf(frame), frame, "classic", networksInView = NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 45.0))
-        // Every hole cut in DWD has its network's layer.
-        val holes = layers.first().cut!!.holes
-        assertTrue(holes.all { code -> layers.any { it.cut?.keep == code } }, "holes $holes, layers ${layers.map { it.id }}")
     }
 
     @Test

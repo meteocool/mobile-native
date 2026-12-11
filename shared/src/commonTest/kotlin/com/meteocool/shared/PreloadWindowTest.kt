@@ -78,8 +78,31 @@ class PreloadWindowTest {
         val known = mapOf("t400" to 10L, "t500" to 999L, "t600" to 10L)
         val result = plan(300, list = refreshed, budget = 100) { known[it.tileId] ?: 20 }
         assertEquals(listOf("t400", "t500-new", "t600", "t100", "t200"), result.frames.map { it.tileId })
-        // The old frame's big size does not follow the step: only the new tile id counts.
-        assertEquals(10 + 20 + 10 + 20 + 20, result.frames.sumOf { known[it.tileId] ?: 20 }.toInt())
+        // The old frame is gone from the window: its big size does not follow the step.
+        assertTrue(result.frames.none { it.tileId == "t500" })
+    }
+
+    @Test
+    fun `a single frame has nothing to preload`() {
+        val one = listOf(frame(300))
+        assertTrue(plan(300, list = one).frames.isEmpty())
+        assertTrue(plan(300, playing = false, list = one).frames.isEmpty())
+        // A shown step that is not the one frame still preloads it.
+        assertEquals(listOf(300L), steps(plan(100, list = one).frames))
+    }
+
+    @Test
+    fun `a budget of zero keeps nothing`() {
+        assertTrue(plan(300, budget = 0).frames.isEmpty())
+        assertTrue(plan(300, playing = false, budget = 0).frames.isEmpty())
+        assertEquals(0, PreloadWindow.fit(budgetBytes = 0, frameBytes = 10))
+    }
+
+    @Test
+    fun `frames of zero bytes fit any budget up to the window limit`() {
+        assertEquals(listOf(400L, 500, 600, 100, 200), steps(plan(300, budget = 0) { 0 }.frames))
+        assertEquals(listOf(400L, 200, 500, 100), steps(plan(300, playing = false, budget = 0) { 0 }.frames))
+        assertEquals(Int.MAX_VALUE, PreloadWindow.fit(budgetBytes = 0, frameBytes = 0))
     }
 
     @Test

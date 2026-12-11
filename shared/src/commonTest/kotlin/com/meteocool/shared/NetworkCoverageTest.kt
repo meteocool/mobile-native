@@ -39,6 +39,5 @@ class NetworkCoverageTest {
     fun theUsNetworkStaysInAmerica() {
         val us = NetworkCoverage.keep("us")
         assertFalse(NetworkCoverage.keeps(us, 7, 67, 83))
-        assertEquals(-130.0, NetworkCoverage.extent("us")?.west)
     }
 }

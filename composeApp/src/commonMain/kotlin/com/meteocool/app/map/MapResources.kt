@@ -7,33 +7,22 @@ import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.LayerAsks
-import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.NetworkPolygons
-import com.meteocool.shared.radar.RadarLayerPlan
-import com.meteocool.shared.radar.RadarLut
-import com.meteocool.shared.radar.RadarPng
 import com.meteocool.shared.radar.RadarTrace
-import com.meteocool.shared.radar.ValuePng
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
-import com.meteocool.shared.radar.TileCache
 import com.meteocool.shared.radar.TileAddress
-import com.meteocool.shared.radar.TileIndex
 import com.meteocool.shared.radar.tileZoomOf
 import io.ktor.client.HttpClient
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
@@ -56,8 +45,8 @@ import kotlin.time.TimeSource
  *   [ValueTileStore]'s downloads. The colouring lives in common code, so both platforms draw the same colours from
  *   the same tested table. The frame must be [register]ed first; its signature is what the map mounts and what
  *   [progress] counts. How a value tile is fetched (one fetch per tile, cancelled when nobody waits for it any more
- *   unless a [prefetch] started or joined it, retried when it fails to connect) is the store's; at most
- *   [PREFETCH_PARALLEL] tiles are made at once per prefetch;
+ *   unless a [preload] started or joined it, retried when it fails to connect) is the store's. What is preloaded,
+ *   in which order and how many at once is [FramePreloader]'s;
  * - glyphs, from the Noto Sans ranges bundled as Compose resources.
  */
 class MapResources(private val client: HttpClient) : MapResourceProvider {
@@ -78,45 +67,28 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
-     * Composes [frame]'s tiles before the map asks for them, at the places the map asked for [likeSignatures]' tiles,
-     * so the next playback step finds them kept.
+     * Makes the composed tile at [url] ahead of the map, as a [FramePreloader] asks: kept in the store, not counted
+     * for [progress]. Returns its size in bytes, 0 for a place with no tile. Never throws.
      */
-    suspend fun prefetch(frame: ComposedFrame, likeSignatures: Collection<String>) {
-        register(frame)
-        val places = composedPlaces(frame, likeSignatures)
-        val gate = Semaphore(PREFETCH_PARALLEL)
-        coroutineScope {
-            places.forEach { place -> launch { gate.withPermit { composed(place.url, remember = false) } } }
-        }
-        RadarTrace.line { "prefetch-end composed=${places.size}" }
+    suspend fun preload(url: String): Long = when (val load = composed(url, remember = false)) {
+        is MapResourceLoad.Bytes -> load.bytes.size.toLong()
+        else -> 0L
     }
 
     /**
-     * [prefetch] for every frame of [frames], nearest first: their composed tiles at the places the map asked for
-     * [likeSignatures]' tiles, [PREFETCH_PARALLEL] at a time in all, in frame order. A tile is composed from its parts'
-     * downloads, kept in the stores, so the loop's steps find them. When cancelled (a pause, a stop, or a new view)
-     * it starts no more tiles and cancels those under way ([LoopPrefetch.run]). Returns how many tiles it covered.
+     * The URLs of [frame]'s tiles at the places the map asked for [likeSignatures]' tiles at camera tile zoom
+     * [tileZoom] ([tileZoomOf]), each capped at the frame's own zoom. Places asked at another zoom are left out, so a
+     * zoom in or out preloads the tiles the map draws now, not those it drew before.
      */
-    suspend fun prefetchLoop(frames: List<ComposedFrame>, likeSignatures: Collection<String>): Int {
-        val urls = frames.flatMap { frame ->
-            register(frame)
-            composedPlaces(frame, likeSignatures).map { it.url }
-        }.distinct()
-        val start = TimeSource.Monotonic.markNow()
-        RadarTrace.line { "loop-prefetch start frames=${frames.size} tiles=${urls.size}" }
-        var finished = false
-        try {
-            LoopPrefetch.run(urls, PREFETCH_PARALLEL) { url -> composed(url, remember = false) }
-            finished = true
-        } finally {
-            RadarTrace.line { "loop-prefetch ${if (finished) "done" else "cancelled"} ms=${start.elapsedNow().inWholeMilliseconds}" }
-        }
-        return urls.size
+    fun places(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int): List<String> {
+        register(frame)
+        val z = tileZoom.coerceIn(0, frame.maxZoom)
+        return composedPlaces(frame, likeSignatures).filter { it.z == z }.map { it.url }
     }
 
     /**
      * What the map did with [frame]'s tiles since its source was [mounted] under its signature, for [FrameReadiness]:
-     * the tiles expected are those at the places it asked for [likeSignatures]' tiles, as [prefetch] composes them.
+     * the tiles expected are those at the places it asked for [likeSignatures]' tiles, as [preload] composes them.
      */
     fun progress(frame: ComposedFrame, likeSignatures: Collection<String>): FrameReadiness.Progress {
         val expected = composedPlaces(frame, likeSignatures)
@@ -209,7 +181,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * (no deeper than the frame goes). Called at start-up with the first frame and the saved camera, so the first
      * tiles the map asks for are not held up by that work, which on a cold start costs more than the tiles themselves.
      */
-    fun warm(frame: ComposedFrame, lat: Double, lon: Double, zoom: Double) {
+    fun warm(frame: ComposedFrame, lat: Double, lon: Double, zoom: Double): Job =
         fetches.launch {
             NetworkPolygons.warm()
             val z = tileZoomOf(zoom).coerceIn(0, minOf(frame.maxZoom, MAX_WARM_ZOOM))
@@ -229,6 +201,13 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
                     shape.pieces.forEach { insideOf(it, pz, px, py, WARM_TILE_SIZE) }
                 }
             }
+        }
+
+    /** The tests only: the tiles (z, x, TMS y) the remembered piece masks are for. */
+    internal fun maskedTiles(): Set<Triple<Int, Int, Int>> = synchronized(lock) {
+        masks.keys.mapTo(HashSet()) { key ->
+            val (z, x, y) = key.split('/').takeLast(4).take(3).map(String::toInt)
+            Triple(z, x, y)
         }
     }
 
@@ -323,7 +302,6 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     private companion object {
         const val MAX_PLACES = 64
-        const val PREFETCH_PARALLEL = 6
         /** [warm] works out the tiles up to two places around the camera's, a phone screen's worth and its border. */
         const val WARM_REACH = 2
         /** Deeper than any radar layer goes; past it, [warm]'s tiles are their overzoomed parents anyway. */

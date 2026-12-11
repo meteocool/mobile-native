@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /**
  * [ValuePng] on the two real fixture tiles (see [RadarPngFixtureTest]): read, cut and write must paint every pixel
- * as the path it replaces does (decode, [TileMask.Partial.apply], [RadarLut.paint], encode), for every palette, a
+ * as the path it replaces does (decode, the mask clearing cut pixels, [RadarLut.paint], encode), for every palette, a
  * real network cut and a synthetic one. Written tiles are decoded by [ReferencePng], not by the code under test.
  */
 class ValuePngFixtureTest {
@@ -77,7 +77,7 @@ class ValuePngFixtureTest {
     fun cutTilesPaintLikeTheDecodedPath() {
         for ((name, tile) in tiles) for (mask in listOf(networkMask, diagonalMask)) for (palette in palettes) {
             val lut = RadarLut.forPalette(palette)
-            val old = ReferencePng.decode(tile).also { mask.apply(it); RadarLut.paint(it, lut) }
+            val old = ReferencePng.decode(tile).also { clear(it, mask); RadarLut.paint(it, lut) }
             val new = ReferencePng.decode(ValuePng.write(assertNotNull(ValuePng.read(tile)).also { it.cut(mask) }, lut))
             assertSamePixels(old, new, "$name, $palette")
         }
@@ -104,6 +104,13 @@ class ValuePngFixtureTest {
             val lut = RadarLut.forPalette(palette)
             assertEquals(0, lut[0], "$palette paints 0")
             assertEquals(0, lut[255], "$palette paints 255")
+        }
+    }
+
+    /** The old path's cut: the pixels [mask] cuts made transparent, row by row from the north-west corner. */
+    private fun clear(pixels: IntArray, mask: TileMask.Partial) {
+        for (row in 0 until mask.size) for (column in 0 until mask.size) {
+            if (!mask.keeps(column, row)) pixels[row * mask.size + column] = 0
         }
     }
 

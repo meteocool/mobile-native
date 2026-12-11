@@ -164,8 +164,13 @@ PNG per tile. The map never asks for a value tile itself.
 
 Playback and scrubbing draw every frame capped at
 `ZoomPolicy.PLAYBACK_MAX_ZOOM`; the frame resting on screen sharpens to its full
-depth (`Sharpener`). Playing also prefetches the whole loop at the playback zoom
-(`LoopPrefetch`).
+depth (`Sharpener`). `FramePreloader` fetches the frames around the one on
+screen ahead, at the playback zoom where the map is: the loop after it while
+playing, the nearest frames while paused. `PreloadWindow` in `shared/timeline`
+plans which frames and in what order, cut by a byte budget (a share of the
+composed tile cache), and how many frames stay mounted for the texture budget.
+Every tile fetched ahead shares one concurrency limit; a new frame, view, zoom,
+palette or refresh cancels what has not started and plans again.
 
 ## Strings
 
