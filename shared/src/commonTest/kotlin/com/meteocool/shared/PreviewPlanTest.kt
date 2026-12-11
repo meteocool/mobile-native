@@ -3,11 +3,12 @@ package com.meteocool.shared
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameInput
 import com.meteocool.shared.radar.FramePlan
-import com.meteocool.shared.radar.RadarFrame
-import com.meteocool.shared.radar.TileIndex
 import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.PreviewPlan.View
+import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.TileAddress
+import com.meteocool.shared.radar.TileIndex
+import com.meteocool.shared.radar.ZoomPolicy
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ class PreviewPlanTest {
     private val cologne = View(6.96, 50.94, 9.0, width, height)
     private val aachen = View(6.08, 50.78, 7.0, width, height)
 
-    private fun frame(minZoom: Int = 0, maxZoom: Int = 7, code: String? = null) = ComposedFrame(
+    private fun frame(minZoom: Int = 0, maxZoom: Int = ZoomPolicy.PLAYBACK_MAX_ZOOM, code: String? = null) = ComposedFrame(
         step = 0, forecast = false, palette = "dwd",
         inputs = listOf(FrameInput("hx", "b", code, null, maxZoom, null)),
         minZoom = minZoom, maxZoom = maxZoom,
@@ -75,10 +76,12 @@ class PreviewPlanTest {
     }
 
     @Test
-    fun noPreviewWhenTheMinimumIsDeeperThanTheFrame() {
-        assertNull(PreviewPlan.zoomFor(germany, frame(minZoom = 9, maxZoom = 7).let {
-            it.copy(inputs = it.inputs.map { input -> input.copy(index = TileIndex(mapOf(9 to TileIndex.Rows(0, 0, 1, 1, "gA==")))) })
-        }))
+    fun aPreviewIsNeverFinerThanTheZoomShown() {
+        val frame = realFrame()
+        // The network starts at z3, but at z2 nothing is shown that fine: stay at z2, a handful of tiles.
+        val world = View(5.0, 52.0, 2.0, width, height)
+        assertTrue(assertNotNull(PreviewPlan.zoomFor(world, frame)) <= 2)
+        assertTrue(PreviewPlan.places(world, frame).size <= 4)
     }
 
     @Test

@@ -19,13 +19,11 @@ import kotlin.math.tan
  * [NetworkCoverage.inView]; a rotated view is covered by growing it by half its diagonal each way. Tile columns
  * and rows are clamped to the world, not wrapped: a view across the antimeridian keeps only the tiles on its own side.
  *
- * The Mercator helpers are copied from [NetworkCoverage], where they are private (and its `inView` has the math inline);
- * this lane adds files only, so they stay copies until that file is touched.
+ * The Mercator helpers are copied from [NetworkCoverage], where they are private and its `inView` has the math inline.
  */
 object PreviewPlan {
     /** How many zooms above the shown one a preview is made: each step up is a quarter of the tiles, and of the detail. */
     const val ZOOMS_UP = 3
-
 
     /** How far past the view, as a fraction of its diagonal each way, tiles are kept: a small pan needs no new ones. */
     const val MARGIN = 0.5
@@ -49,16 +47,18 @@ object PreviewPlan {
      * tile zoom, but no deeper than the frame is composed), and no coarser than the inputs that reach the view (grown by
      * [margin]) have tiles. [ComposedFrame.recipe] leaves out an input whose index starts deeper than the zoom asked
      * for, so a coarser preview would drop a network that the sharp frame then pops in; and the frame's own
-     * [ComposedFrame.minZoom] is the lowest over all inputs, DWD's 0 among them, so it can't be used for this. Null
-     * when no input reaches the view, or the deepest minimum is deeper than the frame's maximum.
+     * [ComposedFrame.minZoom] is the lowest over all inputs, DWD's 0 among them, so it can't be used for this. Never
+     * finer than the zoom shown. Null when no input reaches the view.
      */
     fun zoomFor(view: View, frame: ComposedFrame, margin: Double = MARGIN): Int? {
         val grown = grown(view, margin)
         val reaching = frame.inputs.filter { NetworkCoverage.keep(it.code)?.overlaps(grown) ?: true }
         if (reaching.isEmpty()) return null
         val shown = min(tileZoomOf(view.zoom), frame.maxZoom)
-        val zoom = max(max(shown - ZOOMS_UP, reaching.maxOf { it.index?.minZoom ?: 0 }), 0)
-        return if (zoom > frame.maxZoom) null else zoom
+        // An input that starts deeper than the zoom shown doesn't draw there, so it can't hold the preview back.
+        val deepest = reaching.map { it.index?.minZoom ?: 0 }.filter { it <= shown }.maxOrNull() ?: 0
+        // Never finer than the zoom shown: a coarse view must not cost more tiles than the sharp one.
+        return min(max(max(shown - ZOOMS_UP, deepest), 0), shown)
     }
 
     /**
