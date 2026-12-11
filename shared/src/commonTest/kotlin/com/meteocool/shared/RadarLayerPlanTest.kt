@@ -2,7 +2,6 @@ package com.meteocool.shared
 
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ColumnScales
-import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.ProductKind
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
@@ -10,9 +9,7 @@ import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class RadarLayerPlanTest {
     private fun frame(step: Long, tileId: String, networks: List<String> = emptyList(), forecast: Boolean = false, encoding: String? = null) =
@@ -108,26 +105,10 @@ class RadarLayerPlanTest {
         // DWD first and as deep as its index; the network on top, to z8 as core draws it.
         assertEquals(listOf(9, 8), live.map { it.maxZoom })
         assertEquals(listOf("radar-classic-dwd-h-ch", "radar-classic-ch-1-z8-k-ch"), live.map { it.id })
-        assertTrue(live.first().has(9, 0, 0))
-        assertFalse(live.last().has(9, 0, 0))
         // An archive keeps the networks' depth and their plain id.
         val archive = RadarLayerPlan.layers(listOf(frame), frame, "classic")
         assertEquals(listOf(9, null), archive.map { it.maxZoom })
         assertEquals("radar-classic-ch-1-k-ch", archive.last().id)
-    }
-
-    @Test
-    fun aNetworkLayerIsKeptToItsCoverage() {
-        val frame = RadarFrame(1, "dwd", 1, false, listOf("ch-1", "xx-1"), networkCodes = mapOf("ch-1" to "ch", "xx-1" to "xx"))
-        val (dwd, ch, unknown) = RadarLayerPlan.layers(listOf(frame), frame, "classic", capNetworks = true)
-        assertEquals(NetworkCoverage.keep("ch"), ch.keep)
-        assertEquals(NetworkCoverage.extent("ch"), ch.extent)
-        // Zurich's z7 tile is Switzerland's; one over Hamburg is not.
-        assertTrue(ch.has(7, 67, 83))
-        assertFalse(ch.has(7, 67, 86))
-        assertNull(unknown.keep)
-        assertNull(dwd.keep)
-        assertTrue(dwd.has(7, 67, 86))
     }
 
     @Test
@@ -146,28 +127,5 @@ class RadarLayerPlanTest {
         // A forecast frame carries no networks: DWD is drawn whole.
         val forecast = RadarFrame(2, "fc", 2, true, emptyList())
         assertNull(RadarLayerPlan.layers(listOf(forecast), forecast, "classic").single().cut)
-    }
-
-    @Test
-    fun networksOutOfViewAreLeftOutButStillHoleDwd() {
-        val frame = RadarFrame(1, "dwd", 1, false, listOf("nl-1", "ch-1"), networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch"))
-        val layers = RadarLayerPlan.layers(listOf(frame), frame, "classic", networksInView = setOf("nl"))
-        assertEquals(listOf("dwd", "nl-1"), layers.map { it.tileId })
-        assertEquals(TileCut(holes = listOf("ch", "nl")), layers.first().cut)
-    }
-
-    @Test
-    fun aFrameMountedAheadIsFaintUntilShown() {
-        val shown = frame(1, "a", listOf("n"))
-        val next = frame(2, "b", listOf("n", "m"))
-        val layers = RadarLayerPlan.layers(listOf(shown, next), shown = shown, palette = "classic", ahead = listOf(next))
-        assertUnique(layers)
-        assertEquals(setOf("a", "n"), layers.filter { it.visible }.map { it.tileId }.toSet())
-        // The network tile both carry is visible, so not ahead; the next frame's own tiles are.
-        assertEquals(setOf("b", "m"), layers.filter { it.ahead }.map { it.tileId }.toSet())
-        // Once shown, the same layers (same ids, so the same sources) turn visible.
-        val after = RadarLayerPlan.layers(listOf(shown, next), shown = next, palette = "classic")
-        assertEquals(layers.map { it.id }, after.map { it.id })
-        assertTrue(after.none { it.ahead })
     }
 }

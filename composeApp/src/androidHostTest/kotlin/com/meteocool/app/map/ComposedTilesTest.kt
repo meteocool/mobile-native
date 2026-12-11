@@ -319,16 +319,48 @@ class ComposedTilesTest {
     }
 
     @Test
-    fun `when the loop is prefetched then the tiles of its frames are composed and counted`() = runBlocking {
+    fun `a preload composes and keeps a tile and reports its size`() = runBlocking {
         val server = Server()
         val frame = server.tiles.frame(hx)
-        val asks = server.tiles.mounted(frame.signature)
-        withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) }
+        val bytes = withTimeout(5.seconds) { server.tiles.preload(url(frame, aachen)) }
+        assertTrue(bytes > 0)
         val calls = server.calls("nl-1")
-        val count = withTimeout(5.seconds) { server.tiles.prefetchLoop(listOf(frame), listOf(frame.signature)) }
-        assertEquals(1, count)
+        val got = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) })
+        assertEquals(bytes, got.bytes.size.toLong())
         assertEquals(calls, server.calls("nl-1"), "the tile was kept, so no part is fetched again")
-        server.tiles.unmounted(frame.signature, asks)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `places are those the map asked for at the zoom it draws now or coarser, capped at the frame's zoom`() = runBlocking {
+        val server = Server()
+        val frame = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
+        val up = tileAt(6, 6.08, 50.78)
+        withTimeout(5.seconds) {
+            server.tiles.composed(url(frame, aachen))
+            server.tiles.composed(url(frame, up))
+        }
+        val like = listOf(frame.signature)
+        // The coarser tile is a placeholder the map asks with every frame, so it is kept.
+        assertEquals(listOf(url(frame, aachen), url(frame, up)), server.tiles.places(frame, like, tileZoom = 7))
+        // Deeper than the frame goes: its tiles at its own zoom.
+        assertEquals(listOf(url(frame, aachen), url(frame, up)), server.tiles.places(frame, like, tileZoom = 10))
+        // Zoomed out: the tiles asked at z7 before are not the ones drawn now.
+        assertEquals(listOf(url(frame, up)), server.tiles.places(frame, like, tileZoom = 6))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `warming works out the masks at the composed tiles, no deeper than the frame goes`() = runBlocking {
+        val server = Server()
+        val frame = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
+        withTimeout(5.seconds) { server.tiles.warm(frame, 50.78, 6.08, zoom = 10.0).join() }
+        val masked = server.tiles.maskedTiles()
+        assertTrue(masked.isNotEmpty(), "the border tiles around Aachen are cut")
+        assertTrue(masked.all { (z, _, _) -> z == ZoomPolicy.PLAYBACK_MAX_ZOOM }, "$masked")
+        // Within two tiles of the camera's, at the address the composer asks for.
+        assertTrue(masked.all { (_, x, y) -> x in aachen.x - 2..aachen.x + 2 && y in aachen.tmsY - 2..aachen.tmsY + 2 })
+        assertEquals(0, server.total, "warming fetches nothing")
         server.tiles.close()
     }
 }

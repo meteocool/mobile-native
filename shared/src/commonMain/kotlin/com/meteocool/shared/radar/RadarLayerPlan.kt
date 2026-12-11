@@ -29,26 +29,12 @@ object RadarLayerPlan {
          * network in the live timeline [NetworkCoverage.liveMaxZoom] if that is less. Null when neither says.
          */
         val maxZoom: Int? = index?.maxZoom,
-        /** Where a network may draw ([NetworkCoverage.keep]); its tiles outside are answered blank. Null draws everywhere. */
-        val keep: NetworkCoverage.Box? = null,
-        /** A network's rectangle ([NetworkCoverage.extent]): no tile outside it is asked for. */
-        val extent: NetworkCoverage.Extent? = null,
         /** The zoom the plan capped it at, part of [id]: a source can't change its zoom range once it exists. */
         val cap: Int? = null,
         /** How its tiles are cut ([TileCut]); null when they are drawn whole. Part of [id]. */
         val cut: TileCut? = null,
-        /**
-         * Not [visible] but mounted ahead of its step, drawn too faintly to see so that the map loads its tiles
-         * ([FrameReadiness]). Not part of [id]: the layer and its source stay when it turns visible.
-         */
-        val ahead: Boolean = false,
     ) {
         val id: String get() = layerId(palette, tileId, cap) + (cut?.param?.let { "-$it" } ?: "")
-
-
-        /** Whether the layer has the tile [z]/[x]/[tmsY]: not past [maxZoom], inside [keep] and in its index. */
-        fun has(z: Int, x: Int, tmsY: Int): Boolean =
-            (maxZoom == null || z <= maxZoom) && NetworkCoverage.keeps(keep, z, x, tmsY) && index?.has(z, x, tmsY) != false
     }
 
     // The palette is in the id, so a palette change never adds a layer under an id that is still being removed.
@@ -63,12 +49,6 @@ object RadarLayerPlan {
      * [capNetworks] limits how deep the networks' tiles are asked for ([NetworkCoverage.liveMaxZoom]), as
      * core cuts them in the live timeline; an archive keeps full depth. The frame's own (DWD) tile is
      * never capped: it goes as deep as its index, z9 for observations, as core's DWD layer does.
-     *
-     * [networksInView], when given, leaves out the networks whose rectangle is out of view: their sources would
-     * ask for nothing there but still cost the map a source each per frame.
-     *
-     * [ahead] are frames mounted before they are drawn (the next playback step, or a step not loaded yet): their
-     * layers are [TileLayer.ahead] unless another frame makes them visible.
      */
     fun layers(
         loaded: List<RadarFrame>,
@@ -76,41 +56,30 @@ object RadarLayerPlan {
         palette: String,
         held: RadarFrame? = null,
         capNetworks: Boolean = false,
-        networksInView: Set<String>? = null,
-        ahead: Collection<RadarFrame> = emptyList(),
     ): List<TileLayer> {
         val byId = LinkedHashMap<String, TileLayer>()
         fun add(layer: TileLayer) {
             val earlier = byId[layer.id]
-            byId[layer.id] = if (earlier == null) layer else {
-                val visible = earlier.visible || layer.visible
-                earlier.copy(visible = visible, ahead = !visible && (earlier.ahead || layer.ahead))
-            }
+            byId[layer.id] = if (earlier == null) layer else earlier.copy(visible = earlier.visible || layer.visible)
         }
-        val aheadIds = ahead.mapTo(HashSet()) { it.tileId }
         loaded.forEach { frame ->
             val colours = RadarProducts.paletteFor(frame.encoding, palette)
             val visible = shown != null && (frame.tileId == shown.tileId || frame.tileId == held?.tileId)
-            val early = !visible && frame.tileId in aheadIds
             fun layer(tileId: String, bucket: String, code: String?, cut: TileCut?): TileLayer {
                 val index = frame.indexes[tileId]
                 val cap = if (capNetworks && code != null) NetworkCoverage.liveMaxZoom(code) else null
                 val maxZoom = listOfNotNull(index?.maxZoom, cap).minOrNull()
                 return TileLayer(
                     tileId, colours, bucket, visible, index, maxZoom,
-                    keep = NetworkCoverage.keep(code),
-                    extent = NetworkCoverage.extent(code),
                     cap = cap,
                     cut = cut?.takeIf { it.param != null },
-                    ahead = early,
                 )
             }
-            // DWD has a hole wherever a network with a frame on this step draws, whether that network is in view
-            // or not: the hole is the same tile either way, and dropping it would change DWD's tiles on a pan.
+            // DWD has a hole wherever a network with a frame on this step draws, in view or not: the hole is the
+            // same tile either way, and dropping it would change DWD's tiles on a pan.
             add(layer(frame.tileId, frame.bucket, null, TileCut.holes(frame.networkCodes.values)))
             frame.networkTileIds.forEach { tileId ->
                 val code = frame.networkCodes[tileId]
-                if (networksInView != null && code != null && code !in networksInView) return@forEach
                 add(layer(tileId, TileUrls.RADAR_BUCKET, code, code?.let { TileCut(keep = it) }))
             }
         }

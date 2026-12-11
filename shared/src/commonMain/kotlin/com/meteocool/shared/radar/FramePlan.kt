@@ -85,10 +85,9 @@ object FramePlan {
         frame: RadarFrame,
         palette: String,
         capNetworks: Boolean = false,
-        networksInView: Set<String>? = null,
         maxZoom: Int? = null,
     ): ComposedFrame {
-        val layers = RadarLayerPlan.layers(listOf(frame), frame, palette, capNetworks = capNetworks, networksInView = networksInView)
+        val layers = RadarLayerPlan.layers(listOf(frame), frame, palette, capNetworks = capNetworks)
         val inputs = layers.map { layer ->
             val deepest = layer.maxZoom ?: UNINDEXED_MAX_ZOOM
             FrameInput(

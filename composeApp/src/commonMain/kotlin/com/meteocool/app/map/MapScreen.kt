@@ -76,6 +76,7 @@ import com.meteocool.shared.radar.RadarTrace
 import com.meteocool.shared.radar.ZoomPolicy
 import com.meteocool.shared.radar.tileZoomOf
 import com.meteocool.shared.share.MapLink
+import com.meteocool.shared.timeline.PreloadWindow
 import com.meteocool.shared.timeline.TimelineState
 import io.ktor.client.HttpClient
 import kotlin.math.roundToInt
@@ -111,9 +112,6 @@ import org.maplibre.spatialk.geojson.Position
 /** The layers a tap asks about, in this order. */
 private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels", "lightning-recent", "lightning")
 
-/** How many radar frames stay loaded as hidden layers. */
-private const val LOADED_FRAMES = 4
-
 /** Composed frames remembered per frame, palette and cap ([ComposedFrames]); a long session starts over past this. */
 private const val MAX_COMPOSED_FRAMES = 256
 
@@ -124,13 +122,13 @@ private val SETTLE_LIMIT = 1500.milliseconds
 private val READY_POLL = 25.milliseconds
 
 /** The longest playback waits for the following frame's tiles to be in the map, as core's playback gate (1500 ms). */
-private val PREFETCH_LIMIT = 1500.milliseconds
+private val PLAYBACK_GATE = 1500.milliseconds
 
-/** How many frames around a selected one are fetched ahead while the player is off, nearest first. */
-private const val PRELOAD_NEIGHBOURS = 4
-
-/** How long a selected frame stays put before its neighbours are fetched, so a scrub fetches none on the way. */
+/** How long a frame stays put while paused before the frames around it are preloaded, so a scrub preloads none on the way. */
 private val PRELOAD_DELAY = 300.milliseconds
+
+// Frames kept mounted before the tiles in view are counted, as before the texture budget.
+private const val UNMEASURED_MOUNTED = 4
 
 /** How long the needle rests before the frame on screen sharpens to its full depth ([ZoomPolicy]). */
 private val SHARPEN_REST = 150.milliseconds
@@ -259,13 +257,21 @@ fun MapScreen(
     fun composedOf(frame: RadarFrame): ComposedFrame =
         composedFrames.of(frame, currentPalette, currentCap, ZoomPolicy.PLAYBACK_MAX_ZOOM)
     fun deepOf(frame: RadarFrame): ComposedFrame = composedFrames.of(frame, currentPalette, currentCap, ZoomPolicy.NO_CAP)
-    // What readiness and prefetching compare against: the places the map asked for these frames' tiles.
+    // What readiness and preloading compare against: the places the map asked for these frames' tiles.
     fun likeOf(frames: List<RadarFrame>): List<String> = frames.map { composedOf(it).signature }
+    // How many tiles a frame takes where the map draws now, for the textures of the frames mounted.
+    var tilesInView by remember { mutableStateOf(0) }
     // Adds [frame]'s layers on top, or in place of an older copy of it ([mountFrame]), and drops the oldest frames
-    // past LOADED_FRAMES (DragMode.LOADED_FRAMES while dragging), never one that is drawn, shown or mounted ahead.
+    // past what the texture budget holds for the tiles in view ([PreloadWindow.mounted]; UNMEASURED_MOUNTED until the
+    // first preload has counted them, DragMode.LOADED_FRAMES while dragging), never one that is drawn, shown or
+    // mounted ahead.
     fun mount(frame: RadarFrame) {
         val keep = listOfNotNull(drawn, held, timeline.shown.value, next, frame) + around
-        val max = if (currentDragging) DragMode.LOADED_FRAMES else LOADED_FRAMES
+        val max = when {
+            currentDragging -> DragMode.LOADED_FRAMES
+            tilesInView == 0 -> UNMEASURED_MOUNTED
+            else -> PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, tilesInView)
+        }
         mountFrame(loaded, frame, keep = { it in keep }, max, byContent = true)
     }
     // The drawn frame's deep variant while the timeline rests ([ZoomPolicy], [Sharpener]), waited
@@ -359,10 +365,8 @@ fun MapScreen(
     LaunchedEffect(dragging) {
         if (!dragging) around = emptyList()
     }
-    // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once; once its own
-    // tiles are in, the frames around it are fetched, nearest first and the later of two as near (core's preload
-    // order), so stepping or playing from here finds them ready. Playback mounts and fetches its following frame
-    // itself.
+    // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once. The frames
+    // around it are preloaded below ([FramePreloader]); playback mounts its following frame itself.
     LaunchedEffect(shown?.tileId, playing, selectedStep == null) {
         val frame = shown ?: return@LaunchedEffect
         if (playing) return@LaunchedEffect
@@ -375,27 +379,17 @@ fun MapScreen(
         resources.awaitComposed()
         val steps = frames.frames
         next = steps.getOrNull(steps.indexOfFirst { it.step == frame.step } + 1)?.also { mount(it) }
-        val likeIds = likeOf(listOf(frame))
-        TimelineState.preloadOrder(steps, frame.step)
-            .filter { it.tileId != frame.tileId }
-            .take(PRELOAD_NEIGHBOURS)
-            .forEach { neighbour ->
-                resources.prefetch(composedOf(neighbour), likeIds)
-            }
     }
     DisposableEffect(timeline, resources) {
         // Playback mounts the following frame ahead and steps on once the map holds its tiles, or after
-        // PREFETCH_LIMIT. Its tiles are downloaded meanwhile; those still on their way then (or when
-        // playback pauses) keep downloading: MapResources never cancels a fetch a prefetch started, so the map
-        // doesn't start that tile over a moment later.
+        // PLAYBACK_GATE. Its tiles come from the preloader's cache when it got there first ([FramePreloader]); a
+        // tile the preloader started keeps loading when the gate gives up, so the map doesn't start it over.
         timeline.setLoader { frame ->
             next = frame
             mount(frame)
-            val likeIds = likeOf(loaded.toList())
-            withTimeoutOrNull(PREFETCH_LIMIT) {
-                resources.prefetch(composedOf(frame), likeIds)
-                // A prefetch of cached tiles returns at once: let the layer compose as ahead first, so readiness
-                // reads its new record, not the one from when the frame was last shown.
+            withTimeoutOrNull(PLAYBACK_GATE) {
+                // Let the layer compose as ahead first, so readiness reads its new record, not the one from when
+                // the frame was last shown.
                 delay(READY_POLL)
                 awaitReady(frame)
             }
@@ -477,24 +471,43 @@ fun MapScreen(
         }
     }
     val stepping by remember { derivedStateOf { shown != drawn } }
-    // Where the map rests, as far as the loop's tiles go: another cell, or tile zoom, is another set of tiles.
-    val loopView by remember(mapState) {
+    // Where the map rests, as far as the preloaded tiles go: another cell, or tile zoom, is another set of tiles.
+    val preloadView by remember(mapState) {
         derivedStateOf {
             val at = mapState.cameraPosition
-            LoopPrefetch.view(at.center.latitude, at.center.longitude, at.zoom, ZoomPolicy.PLAYBACK_MAX_ZOOM)
+            FramePreloader.view(at.center.latitude, at.center.longitude, at.zoom, ZoomPolicy.PLAYBACK_MAX_ZOOM)
         }
     }
-    // Playing fetches the tiles of every frame of the loop, at the playback zoom and where the map
-    // is, nearest step first, so a step finds its tiles kept rather than waiting for its own downloads (the loader
-    // below fetches only the following one). Pausing, a stop or a new view cancels what is not started yet; a new view
-    // starts it over once the camera has come to rest, from the step then on show.
-    // Keyed on the frames' contents and what goes into their signatures, so new frames or a late network's copy
-    // start it over with the right tiles.
-    LaunchedEffect(playing, loopView, frames.frames, palette, cap) {
-        if (!playing) return@LaunchedEffect
+    val preloader = remember(resources) {
+        FramePreloader(
+            object : FramePreloader.Source {
+                override fun places(frame: RadarFrame): List<String> {
+                    val zoom = tileZoomOf(mapState.cameraPosition.zoom)
+                    return resources.places(composedOf(frame), likeOf(loaded.toList()), zoom)
+                }
+
+                override suspend fun load(url: String): Long = resources.preload(url)
+
+                override fun held(url: String): Long? = resources.held(url)
+            },
+        )
+    }
+    // The frames around the one on screen are preloaded at the playback zoom where the map is ([FramePreloader]):
+    // while playing, the loop after it; while paused, once it has stayed PRELOAD_DELAY and its own tiles are in, the
+    // nearest ones. A new frame on screen, view, zoom, palette or set of frames cancels what is not started yet and
+    // plans again, once the camera has come to rest. While playing that is every step (keyed on the shown frame),
+    // which is cheap: the plan is a few hundred URLs, and the tiles the store holds are skipped without a request.
+    LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.tileId) {
+        val frame = shown ?: return@LaunchedEffect
         snapshotFlow { mapState.isCameraMoving }.first { !it }
-        val order = LoopPrefetch.order(frames.frames, timeline.shown.value?.step, timeline.playFrom)
-        resources.prefetchLoop(order.map(::composedOf), likeOf(loaded.toList()))
+        if (!playing) {
+            delay(PRELOAD_DELAY)
+            resources.awaitSettled(frame.networkTileIds + frame.tileId)
+            resources.awaitComposed()
+        }
+        val tileZoom = tileZoomOf(mapState.cameraPosition.zoom)
+        tilesInView = resources.places(composedOf(frame), likeOf(listOf(frame)), tileZoom).size
+        preloader.run(FramePreloader.Window(frames.frames, frame.step, playing, timeline.playFrom))
     }
     LaunchedEffect(sharpTarget, stepping) {
         if (sharpTarget == null || !stepping) sharpener.update(sharpTarget)

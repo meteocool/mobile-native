@@ -1,7 +1,6 @@
 package com.meteocool.shared.timeline
 
 import com.meteocool.shared.radar.RadarFrame
-import kotlin.math.abs
 
 /**
  * Which radar frames to have ready, and in what order: a window counted in frames and limited by bytes.
@@ -11,13 +10,20 @@ import kotlin.math.abs
  * The window is cut where the byte budget runs out, never skipping a frame to fit a later one.
  */
 object PreloadWindow {
-    /** The frames kept ahead of the one on screen that matter first while playing (the head of the window). */
+    /**
+     * The frames right after the one on screen that playback waits for while playing. [order] puts them
+     * first, so the window loads them first; [plan] does not cut at this count, it only documents how
+     * far ahead the playback gate looks (one step, plus the one after it while that step is drawn).
+     */
     const val AHEAD_PLAYING = 2
 
     /** The most frames preloaded around a paused one: the nearest ones on both sides. */
     const val AROUND_PAUSED = 4
 
-    /** The share of the composed cache preloading may fill, so frames on screen and just ahead are not pushed out. */
+    /**
+     * The share of the composed tile cache preloading may fill, so the tiles of the frame on screen are
+     * not pushed out by frames still ahead. The preloader's byte budget is this share of the cache.
+     */
     const val PRELOAD_SHARE = 0.75
 
     /** What the textures of mounted frames may take: core's figure for a phone. */
@@ -81,12 +87,16 @@ object PreloadWindow {
     }
 
     /** How many frames of a window of bytes [budgetBytes] fit at [frameBytes] each; 0 for less than one. */
-    fun fit(budgetBytes: Long, frameBytes: Long): Int =
-        if (frameBytes <= 0) Int.MAX_VALUE else (budgetBytes.coerceAtLeast(0) / frameBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    fun fit(budgetBytes: Long, frameBytes: Long): Int {
+        if (frameBytes <= 0) return Int.MAX_VALUE
+        val frames = budgetBytes.coerceAtLeast(0) / frameBytes
+        return frames.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
 
     /** The frames that may stay mounted in the map for [tilesInView] tiles each, from [textureBudget]: 3 to 6. */
     fun mounted(textureBudget: Long, tilesInView: Int): Int {
         if (tilesInView <= 0) return MAX_MOUNTED
-        return (textureBudget / (tilesInView * TILE_TEXTURE_BYTES)).coerceIn(MIN_MOUNTED.toLong(), MAX_MOUNTED.toLong()).toInt()
+        val frames = textureBudget / (tilesInView * TILE_TEXTURE_BYTES)
+        return frames.coerceIn(MIN_MOUNTED.toLong(), MAX_MOUNTED.toLong()).toInt()
     }
 }

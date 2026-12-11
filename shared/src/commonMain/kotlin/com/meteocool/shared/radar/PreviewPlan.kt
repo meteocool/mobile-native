@@ -15,11 +15,11 @@ import kotlin.math.tan
  * it is not wired to the map yet (L4.1 reads it in the preloader's preview pass, L4.2 shows the result).
  *
  * A preview is an ordinary composed tile [ZOOMS_UP] zooms above the one the frame is shown at, so it has no cache
- * key and no cut logic of its own: [ComposedFrame.recipe] answers both. The map is north up here, as in
- * [NetworkCoverage.inView]; a rotated view is covered by growing it by half its diagonal each way. Tile columns
- * and rows are clamped to the world, not wrapped: a view across the antimeridian keeps only the tiles on its own side.
+ * key and no cut logic of its own: [ComposedFrame.recipe] answers both. The map is north up here; a rotated view
+ * is covered by growing it by half its diagonal each way. Tile columns and rows are clamped to the world, not
+ * wrapped: a view across the antimeridian keeps only the tiles on its own side.
  *
- * The Mercator helpers are copied from [NetworkCoverage], where they are private and its `inView` has the math inline.
+ * The Mercator helpers mirror [NetworkCoverage.tile]'s projection.
  */
 object PreviewPlan {
     /** How many zooms above the shown one a preview is made: each step up is a quarter of the tiles, and of the detail. */

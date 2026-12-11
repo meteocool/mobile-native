@@ -203,11 +203,5 @@ sealed interface TileMask {
             val at = row * size + column
             return bits[at ushr 6] and (1L shl (at and 63)) != 0L
         }
-
-        /** Makes the cut pixels of a [size]-square image transparent. */
-        fun apply(pixels: IntArray) {
-            require(pixels.size == size * size) { "a ${size}px mask on ${pixels.size} pixels" }
-            for (at in pixels.indices) if (bits[at ushr 6] and (1L shl (at and 63)) == 0L) pixels[at] = 0
-        }
     }
 }
