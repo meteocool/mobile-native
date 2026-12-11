@@ -77,4 +77,16 @@ class MeteocoolApiTest {
         assertNull(TileUrls.paletteOf("https://x/a.png?v=1"))
         assertNull(TileUrls.paletteOf(TileUrls.BASEMAP))
     }
+
+    @Test
+    fun `a composed tile URL reads back as its signature and place`() {
+        val url = TileUrls.composed("classic-z9-0a1b").replace("{z}/{x}/{y}", "7/66/85")
+        assertEquals("app://radar/classic-z9-0a1b/7/66/85", url)
+        assertEquals("classic-z9-0a1b" to Triple(7, 66, 85), TileUrls.composedOf(url))
+        assertNull(TileUrls.composedOf("app://radar/classic-z9-0a1b/7/66"))
+        assertNull(TileUrls.composedOf("app://radar/s/7/x/85"))
+        assertNull(TileUrls.composedOf("app://glyphs/a/0-255.pbf"))
+        // Not a radar tile with a palette: the old path doesn't take it.
+        assertNull(TileUrls.paletteOf(url))
+    }
 }

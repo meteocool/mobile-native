@@ -50,4 +50,10 @@ object MapSettings {
      * ([com.meteocool.shared.radar.RadarTrace]). Read when the map starts.
      */
     val RADAR_TRACE = SettingKey.boolean("map.debug.radar_trace", false)
+
+    /**
+     * Draws each radar frame as one composed source ([ComposedRadarLayers]) instead of one source per network. Off by
+     * default while it is measured; there is no screen for it. Read when the map starts.
+     */
+    val RADAR_COMPOSER = SettingKey.boolean("map.radar.composer", false)
 }
