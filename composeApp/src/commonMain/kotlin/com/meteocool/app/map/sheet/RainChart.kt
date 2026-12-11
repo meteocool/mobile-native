@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -57,9 +58,14 @@ internal fun RainChart(
     palette: String,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Told when a finger goes down to drag the needle (true) and when it lifts (false). */
+    onScrub: (Boolean) -> Unit = {},
 ) {
     val bars = summary.bars
     val select by rememberUpdatedState { time: Long -> frames.snap(time)?.let(onSelect) }
+    val scrub by rememberUpdatedState(onScrub)
+    // A chart that leaves while a finger is down (the sheet collapses) gets no release.
+    DisposableEffect(Unit) { onDispose { scrub(false) } }
     val colours = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val pillStyle = MaterialTheme.typography.labelSmall.copy(color = colours.onPrimary)
@@ -78,9 +84,19 @@ internal fun RainChart(
                     detectTapGestures { select(bars[ForecastChart.barAt(it.x, size.width.toFloat(), bars.size)].time) }
                 }
                 .pointerInput(bars, frames) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        select(bars[ForecastChart.barAt(change.position.x, size.width.toFloat(), bars.size)].time)
+                    // New frames (a refresh, a late network's copy) restart this mid-drag, and a restarted gesture
+                    // gets neither end nor cancel: the finally lets go of the needle then too.
+                    try {
+                        detectHorizontalDragGestures(
+                            onDragStart = { scrub(true) },
+                            onDragEnd = { scrub(false) },
+                            onDragCancel = { scrub(false) },
+                        ) { change, _ ->
+                            change.consume()
+                            select(bars[ForecastChart.barAt(change.position.x, size.width.toFloat(), bars.size)].time)
+                        }
+                    } finally {
+                        scrub(false)
                     }
                 }
                 .semantics {

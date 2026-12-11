@@ -113,6 +113,18 @@ internal enum class Look { VISIBLE, AHEAD, HIDDEN }
 internal data class ComposedLayer(val frame: ComposedFrame, val look: Look)
 
 /**
+ * The frames to mount ahead: [next], the frame after the one playing; [shown], the timeline's frame; [selected], the frame
+ * of the selected step; and [around], the frames near a needle being dragged ([DragMode.window]).
+ *
+ * [shown] comes through a flow of its own and can still name the step before when [next] has moved on, so a frame
+ * the timeline just stepped to would be in none of the sets and be hidden for a recomposition. Its mounted layer then
+ * counts as new when it comes back, and the map is not seen to have answered it. [selected] is set first, so it covers
+ * that gap; it is looked up from the frames and the selected step (see [com.meteocool.shared.timeline.TimelineState.shownFrame]).
+ */
+internal fun aheadFrames(next: RadarFrame?, shown: RadarFrame?, selected: RadarFrame?, around: List<RadarFrame> = emptyList()): List<RadarFrame> =
+    (listOfNotNull(next, shown, selected) + around).distinct()
+
+/**
  * The composed layers for [loaded], bottom to top, each frame by its playback variant ([composedOf]): [shown] and
  * [held] are visible, a frame in [ahead] is drawn faintly, the rest is hidden. Frames are matched by their whole
  * content, so two copies of one tile id (a network that came late) are two layers, one fading into the other.

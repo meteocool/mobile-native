@@ -118,12 +118,16 @@ internal fun ComposedRadarLayers(
     layers: List<ComposedLayer>,
     resources: MapResources,
     opacity: Double = 0.9,
+    /** How long a frame takes to fade in or out, and a tile over its parent; 0 draws a step at once ([DragMode]). */
+    fadeMs: Int = RADAR_FADE_MS,
 ) {
     layers.forEach { (frame, look) ->
         key(frame.signature) {
             remember(frame.signature) { resources.register(frame) }
-            val active = look != Look.HIDDEN
-            val asks = remember(frame.signature, active) { resources.mounted(frame.signature) }
+            // By signature only: a look change (hidden, ahead, visible) keeps the source, so it keeps what the map was
+            // answered for it too. A new record would read as asked of nothing, and the frame would wait out
+            // FrameReadiness.SILENT before it counted as ready, though its tiles were in.
+            val asks = remember(frame.signature) { resources.mounted(frame.signature) }
             DisposableEffect(asks) { onDispose { resources.unmounted(frame.signature, asks) } }
             val source = rememberRasterTileSource(listOf(TileUrls.composed(frame.signature)), tileSize = 512) {
                 scheme = TileScheme.Tms
@@ -137,9 +141,10 @@ internal fun ComposedRadarLayers(
                     Look.AHEAD -> AHEAD_OPACITY
                     Look.HIDDEN -> 0.0
                 }
+                // The transition first, so an opacity changed in the same update runs on the new duration.
+                paintTransition("raster-opacity", TransitionOptions(duration = fadeMs.milliseconds))
                 paint("raster-opacity", js(alpha))
-                paint("raster-fade-duration", js(RADAR_FADE_MS))
-                paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
+                paint("raster-fade-duration", js(fadeMs))
             }
         }
     }

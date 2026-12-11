@@ -131,6 +131,31 @@ class ComposedFramesTest {
     ) = composedLayers(loaded, shown, held, ahead, sharp, ::playback, ::deep).map { it.frame.signature to it.look }
 
     @Test
+    fun `when the selected step runs ahead of shown then its frame is ahead, not hidden`() {
+        val n1 = RadarFrame(1, "dwd1", 1, false)
+        val n = RadarFrame(2, "dwd2", 2, false)
+        val n2 = RadarFrame(3, "dwd3", 3, false)
+        val ahead = aheadFrames(next = n2, shown = n1, selected = n)
+        assertEquals(listOf(n2, n1, n), ahead)
+        assertEquals(
+            listOf(
+                playback(n1).signature to Look.VISIBLE,
+                playback(n).signature to Look.AHEAD,
+                playback(n2).signature to Look.AHEAD,
+            ),
+            layers(listOf(n1, n, n2), shown = n1, ahead = ahead),
+        )
+    }
+
+    @Test
+    fun `when frames repeat or are missing then ahead lists each once and keeps the dragged window`() {
+        val other = RadarFrame(2, "dwd2", 2, false)
+        assertEquals(listOf(early), aheadFrames(next = early, shown = early, selected = early))
+        assertEquals(listOf(early, other), aheadFrames(next = null, shown = early, selected = null, around = listOf(early, other)))
+        assertEquals(emptyList(), aheadFrames(next = null, shown = null, selected = null))
+    }
+
+    @Test
     fun `without a deep variant each frame is one playback layer`() {
         val other = RadarFrame(2, "dwd2", 2, false)
         val after = RadarFrame(3, "dwd3", 3, false)

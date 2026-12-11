@@ -299,4 +299,36 @@ class ComposedTilesTest {
         server.tiles.unmounted(frame.signature, asks)
         server.tiles.close()
     }
+
+    @Test
+    fun `when a frame stays mounted then its answered asks survive, and a new mount starts over`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        val asks = server.tiles.mounted(frame.signature)
+        withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) }
+        val answered = server.tiles.progress(frame, listOf(frame.signature))
+        // A look change (hidden to ahead and back) keeps the mounted record, so the answered asks still count.
+        val again = server.tiles.progress(frame, listOf(frame.signature))
+        assertEquals(answered.expected, again.expected)
+        assertEquals(setOf(url(frame, aachen)), again.delivered)
+        assertEquals(0, again.waiting)
+        server.tiles.unmounted(frame.signature, asks)
+        server.tiles.mounted(frame.signature)
+        assertTrue(server.tiles.progress(frame, listOf(frame.signature)).delivered.isEmpty(), "a new record knows no answers")
+        server.tiles.close()
+    }
+
+    @Test
+    fun `when the loop is prefetched then the tiles of its frames are composed and counted`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        val asks = server.tiles.mounted(frame.signature)
+        withTimeout(5.seconds) { server.tiles.composed(url(frame, aachen)) }
+        val calls = server.calls("nl-1")
+        val count = withTimeout(5.seconds) { server.tiles.prefetchLoop(listOf(frame), listOf(frame.signature)) }
+        assertEquals(1, count)
+        assertEquals(calls, server.calls("nl-1"), "the tile was kept, so no part is fetched again")
+        server.tiles.unmounted(frame.signature, asks)
+        server.tiles.close()
+    }
 }

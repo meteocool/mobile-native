@@ -9,6 +9,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,13 +66,27 @@ internal fun LivePill(
 
 /** The scrubber over the timeline's frames, for when there is no chart to scrub on. */
 @Composable
-internal fun FrameSlider(frames: RadarFrames, shownStep: Long?, onSelect: (Long?) -> Unit, modifier: Modifier = Modifier) {
+internal fun FrameSlider(
+    frames: RadarFrames,
+    shownStep: Long?,
+    onSelect: (Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Told when a finger goes down on the slider (true) and when it lifts (false). */
+    onScrub: (Boolean) -> Unit = {},
+) {
+    val scrub by rememberUpdatedState(onScrub)
+    // A slider that leaves while a finger is down gets no release.
+    DisposableEffect(Unit) { onDispose { scrub(false) } }
     val list = frames.frames
     val index = list.indexOfFirst { it.step == shownStep }.coerceAtLeast(0)
     val label = stringResource(Res.string.sheet_scrub)
     Slider(
         value = index.toFloat(),
-        onValueChange = { onSelect(list.getOrNull(it.roundToInt())?.step) },
+        onValueChange = {
+            scrub(true)
+            onSelect(list.getOrNull(it.roundToInt())?.step)
+        },
+        onValueChangeFinished = { scrub(false) },
         valueRange = 0f..(list.size - 1).coerceAtLeast(1).toFloat(),
         enabled = list.size > 1,
         // Spans the screen's width like the chart: a drag from either edge must not become back.
