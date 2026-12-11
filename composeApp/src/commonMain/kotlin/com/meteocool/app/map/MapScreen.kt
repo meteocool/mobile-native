@@ -74,6 +74,7 @@ import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.RadarLayerPlan
+import com.meteocool.shared.radar.tileZoomOf
 import com.meteocool.shared.share.MapLink
 import com.meteocool.shared.timeline.TimelineState
 import io.ktor.client.HttpClient
@@ -257,11 +258,14 @@ fun MapScreen(
         }
         mount(frame)
         val before = drawn
-        if (before == null) {
-            drawn = frame
+        if (before == null || before.tileId == frame.tileId) {
+            // No crossfade runs, so nothing is held: one that was cut short by this step (on to C, then back to B
+            // before C was ready) would otherwise stay drawn under the frame. A run cut short while it waits keeps
+            // what it holds until the next run decides, so a frame fading in is not left without the one under it.
+            held = null
+            if (before == null) drawn = frame
             return@LaunchedEffect
         }
-        if (before.tileId == frame.tileId) return@LaunchedEffect
         // Mounted (ahead, if it was not already), the frame loads while the drawn one stays. Once the map has its
         // tiles, it fades in over the drawn one, and only then does that one fade out: the radar never dims.
         withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
@@ -302,6 +306,9 @@ fun MapScreen(
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {
                 resources.prefetch(layersOf(frame), likeIds)
+                // A prefetch of cached tiles returns at once: let the layer compose as ahead first, so readiness
+                // reads its new record, not the one from when the frame was last shown.
+                delay(READY_POLL)
                 awaitReady(frame)
             }
         }
@@ -363,6 +370,10 @@ fun MapScreen(
             val codes = NetworkCoverage.inView(at.center.longitude, at.center.latitude, at.zoom, widthDp, heightDp, at.pitch)
             if (codes != networksInView) networksInView = codes
         }
+    }
+    // A new tile zoom (the camera zoom rounded, as MapLibre picks it): the tiles the map asks for are another set, so readiness counts from its next asks.
+    LaunchedEffect(mapState, resources) {
+        snapshotFlow { tileZoomOf(mapState.cameraPosition.zoom) }.drop(1).collect { resources.rezoomed() }
     }
     // Remember where the map rests.
     LaunchedEffect(mapState) {

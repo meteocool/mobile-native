@@ -10,7 +10,8 @@ import kotlin.time.TimeSource
  * MapLibre asks a layer not only for the tiles at the zoom it draws, but also for lower ones: the prefetch zoom
  * delta's, and the parents of a tile that was answered with no content. Those asks come late and are slow, and
  * they are not what the frame shows, so only the asks at the deepest zoom the layer has asked since it was mounted
- * are counted. Should the map then ask deeper, counting moves there.
+ * are counted. Should the map then ask deeper, counting moves there. When the camera moves to another whole zoom,
+ * [rezoom] makes the next asks set the counted zoom again, so a zoom out is followed.
  *
  * Not thread-safe: the caller calls every method under one lock. Create it when the layer is mounted; [mount] is
  * the time of that.
@@ -25,10 +26,14 @@ class LayerAsks(private val timeSource: TimeSource = TimeSource.Monotonic) {
         var waiting = 0
         var lastAsk: TimeMark? = null
         var lastDelivery: TimeMark? = null
+
+        /** Asked since the mount or the last [rezoom]. */
+        var counting = false
     }
 
-    /** When the layer was mounted. */
-    val mount: TimeMark = timeSource.markNow()
+    /** When the layer was mounted, or last had its counted zoom forgotten ([rezoom]). */
+    var mount: TimeMark = timeSource.markNow()
+        private set
 
     private val levels = HashMap<Int, Level>()
 
@@ -38,13 +43,27 @@ class LayerAsks(private val timeSource: TimeSource = TimeSource.Monotonic) {
     /** Urls whose last ask was cancelled before it was answered. */
     private val droppedUrls = HashSet<String>()
 
-    /** The deepest zoom asked so far; null when nothing was. */
-    val deepest: Int? get() = levels.keys.maxOrNull()
+    /**
+     * The deepest zoom asked since the mount or the last [rezoom]; null when nothing was.
+     */
+    val counted: Int? get() = levels.filterValues { it.counting }.keys.maxOrNull()
+
+    /**
+     * The camera moved to another whole zoom: forgets the zoom counted, so the next asks set it again, as at the
+     * mount (which is when [mount] counts from again, and what [FrameReadiness.SILENT] waits for if the map asks
+     * nothing). What is waiting, delivered or dropped stays; asks that come late, after the new zoom's, are below it
+     * and stay left out.
+     */
+    fun rezoom() {
+        mount = timeSource.markNow()
+        levels.values.forEach { it.counting = false }
+    }
 
     /** The map asked for [url], a tile at zoom [z]. */
     fun asked(url: String, z: Int) {
         val level = levels.getOrPut(z) { Level() }
         level.waiting++
+        level.counting = true
         level.lastAsk = timeSource.markNow()
         waitingZooms.getOrPut(url) { ArrayList() }.add(z)
         droppedUrls.remove(url)
@@ -78,7 +97,7 @@ class LayerAsks(private val timeSource: TimeSource = TimeSource.Monotonic) {
 
     companion object {
         /**
-         * Combines [layers]' asks into [FrameReadiness.Progress]. Each layer counts at its deepest asked zoom; one
+         * Combines [layers]' asks into [FrameReadiness.Progress]. Each layer counts at its [counted] zoom; one
          * that asked nothing yet, at the deepest zoom among its expected places. [FrameReadiness.Progress.sinceMount]
          * is the youngest layer's, and null while a layer is not mounted.
          */
@@ -89,10 +108,12 @@ class LayerAsks(private val timeSource: TimeSource = TimeSource.Monotonic) {
             val sinceAsk = ArrayList<Duration>()
             val sinceDelivery = ArrayList<Duration>()
             for ((asks, places) in layers.map { it.asks to it.expected }) {
-                val z = asks?.deepest ?: places.maxOfOrNull { it.z }
+                val counted = asks?.counted
+                val z = counted ?: places.maxOfOrNull { it.z }
                 val skipped = asks?.droppedUrls.orEmpty()
                 places.filter { it.z == z && it.url !in skipped }.mapTo(expected) { it.url }
-                val level = asks?.levels?.get(asks.deepest) ?: continue
+                // Nothing counted (not asked, or not since a rezoom): what was asked before says nothing of the frame now.
+                val level = counted?.let { asks?.levels?.get(it) } ?: continue
                 delivered += level.delivered
                 waiting += level.waiting
                 level.lastAsk?.let { sinceAsk += it.elapsedNow() }

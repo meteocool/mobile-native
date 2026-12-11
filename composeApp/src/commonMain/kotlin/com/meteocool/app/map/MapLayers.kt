@@ -1,6 +1,7 @@
 package com.meteocool.app.map
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -77,8 +78,13 @@ fun RadarLayers(
             // is asked for in vain, and again only when the tile or its index changes.
             remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
             // Before the source too, so its first request counts towards the frame being ready; again whenever
-            // the layer is mounted anew, as its new source asks for its tiles again.
-            remember(layer.id) { resources.mounted(layer.tileId) }
+            // the layer is mounted anew, as its new source asks for its tiles again, or becomes active (visible or
+            // ahead) again: a hidden layer asks for nothing, so what it was answered before says nothing of the
+            // map now. Ahead turning visible keeps the record.
+            val active = layer.visible || layer.ahead
+            val asks = remember(layer.id, active) { resources.mounted(layer.tileId) }
+            // Gone with the layer: its record must not make a later mount look delivered before it composes again.
+            DisposableEffect(asks) { onDispose { resources.unmounted(layer.tileId, asks) } }
             val source = rememberRasterTileSource(listOf(layer.url), tileSize = 512) {
                 scheme = TileScheme.Tms
                 // From the frame's own index, capped for a live frame: past it MapLibre overzooms instead of
