@@ -6,6 +6,7 @@ import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameComposer
 import com.meteocool.shared.radar.FramePlan
+import com.meteocool.shared.radar.ZoomPolicy
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
@@ -39,6 +40,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -121,6 +123,21 @@ class ComposedTilesTest {
         // A hit: no second request.
         assertContentEquals(got.bytes, assertIs<MapResourceLoad.Bytes>(server.tiles.composed(url(frame, hamburg))).bytes)
         assertEquals(1, server.total)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `the playback and the deep variant of a frame share every tile at the playback cap`() = runBlocking {
+        val server = Server()
+        val playback = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
+        val deep = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.NO_CAP).also { server.tiles.register(it) }
+        assertNotEquals(playback.signature, deep.signature)
+        assertEquals(ZoomPolicy.PLAYBACK_MAX_ZOOM, aachen.z)
+        val capped = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(playback, aachen)) })
+        val full = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(deep, aachen)) })
+        assertContentEquals(capped.bytes, full.bytes)
+        // The deep variant's tile at the cap is the playback one's: nothing is fetched for it again.
+        assertEquals(listOf(1, 1, 1), listOf("dwd", "nl-1", "be-1").map(server::calls))
         server.tiles.close()
     }
 

@@ -109,35 +109,20 @@ fun RadarLayers(
 
 /**
  * [RadarLayers] with one source per frame instead of one per network: each frame's tiles are composed by
- * [MapResources] from DWD's and the networks' ([ComposedFrame], [composedOf]), so a step mounts one source and the
- * map asks for one tile per place. Visible, held and ahead frames are drawn as [RadarLayers] draws them.
+ * [MapResources] from DWD's and the networks' ([ComposedFrame]), so a step mounts one source and the map asks for one
+ * tile per place. [layers] ([composedLayers]) names the sources bottom to top and how each is drawn; visible, held
+ * and ahead frames are drawn as [RadarLayers] draws them.
  */
 @Composable
-fun ComposedRadarLayers(
-    loaded: List<RadarFrame>,
-    shown: RadarFrame?,
-    held: RadarFrame?,
+internal fun ComposedRadarLayers(
+    layers: List<ComposedLayer>,
     resources: MapResources,
-    ahead: List<RadarFrame>,
-    composedOf: (RadarFrame) -> ComposedFrame,
     opacity: Double = 0.9,
 ) {
-    val aheadIds = ahead.mapTo(HashSet()) { it.tileId }
-    val frames = LinkedHashMap<String, Triple<ComposedFrame, Boolean, Boolean>>()
-    loaded.forEach { frame ->
-        val composed = composedOf(frame)
-        val visible = shown != null && (frame.tileId == shown.tileId || frame.tileId == held?.tileId)
-        val early = !visible && frame.tileId in aheadIds
-        val earlier = frames[composed.signature]
-        frames[composed.signature] = if (earlier == null) Triple(composed, visible, early) else {
-            val both = earlier.second || visible
-            Triple(composed, both, !both && (earlier.third || early))
-        }
-    }
-    frames.values.forEach { (frame, visible, early) ->
+    layers.forEach { (frame, look) ->
         key(frame.signature) {
             remember(frame.signature) { resources.register(frame) }
-            val active = visible || early
+            val active = look != Look.HIDDEN
             val asks = remember(frame.signature, active) { resources.mounted(frame.signature) }
             DisposableEffect(asks) { onDispose { resources.unmounted(frame.signature, asks) } }
             val source = rememberRasterTileSource(listOf(TileUrls.composed(frame.signature)), tileSize = 512) {
@@ -147,7 +132,12 @@ fun ComposedRadarLayers(
                 minZoom = minOf(frame.inputs.minOfOrNull { it.index?.minZoom ?: 3 } ?: 3, frame.maxZoom)
             }
             Layer(id = "radar-c-${frame.signature}", type = "raster", source = source) {
-                paint("raster-opacity", js(if (visible) opacity else if (early) AHEAD_OPACITY else 0.0))
+                val alpha = when (look) {
+                    Look.VISIBLE -> opacity
+                    Look.AHEAD -> AHEAD_OPACITY
+                    Look.HIDDEN -> 0.0
+                }
+                paint("raster-opacity", js(alpha))
                 paint("raster-fade-duration", js(RADAR_FADE_MS))
                 paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
             }

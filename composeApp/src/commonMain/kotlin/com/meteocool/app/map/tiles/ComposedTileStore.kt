@@ -155,6 +155,8 @@ class ComposedTileStore(
         val expires = if (partial) shortly() else null
         synchronized(lock) {
             if (expires == null) {
+                // The whole tile replaces a partial one kept under the same key, which would only take up budget now.
+                forget(recipe.key)
                 cache.put(recipe.key, png)
             } else {
                 forget(recipe.key)
