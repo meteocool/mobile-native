@@ -111,7 +111,8 @@ object FramePlan {
             forecast = frame.forecast,
             palette = RadarProducts.paletteFor(frame.encoding, palette),
             inputs = inputs,
-            minZoom = inputs.mapNotNull { it.index?.minZoom }.minOrNull() ?: 0,
+            // An input without an index, or whose index names no min zoom, may have tiles at any zoom: DWD's from z0.
+            minZoom = inputs.minOfOrNull { it.index?.minZoom ?: 0 } ?: 0,
             maxZoom = maxZoom ?: inputs.maxOfOrNull { it.maxZoom } ?: UNINDEXED_MAX_ZOOM,
         )
     }

@@ -15,6 +15,14 @@ object FrameComposer {
      * zoom, with [mask] giving a piece's pixels (`piece, address, size`, normally from a cache). The parts are laid
      * in order, and a later part replaces the pixels where it has a value: no two parts keep the same pixel
      * (`OverlapAuditTest`), so this is what drawing them over each other shows.
+     *
+     * Notes for L1.3:
+     * - It throws when the parts' sizes differ (a 256 px network tile next to DWD's 512 px), or when an enlarged
+     *   ancestor's size isn't divisible by its scale. The map path needs a size policy (scale to one size, or treat
+     *   the tile as failed) before it calls this.
+     * - "What drawing them over each other shows" assumes DWD's tile is 0 on a network's ground outside that
+     *   network's hole, as the servers send it. DWD isn't cut there, so where both have a value the composed tile
+     *   shows the network's alone, while today's layers would blend a translucent network colour over DWD's.
      */
     fun compose(recipe: TileRecipe, tiles: List<ValueTile?>, mask: (TileCut.Piece, TileAddress, Int) -> TileMask): ValueTile {
         require(tiles.size == recipe.parts.size) { "${tiles.size} tiles for ${recipe.parts.size} parts" }

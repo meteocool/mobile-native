@@ -3,6 +3,7 @@ package com.meteocool.app.map
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.FrameComposer
 import com.meteocool.shared.radar.FramePlan
+import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarFrames
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
@@ -19,6 +20,7 @@ import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.isSuccess
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,12 +49,23 @@ internal object ComposerProbe {
     private var done = false
     private val lock = SynchronizedObject()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun runOnce(client: HttpClient, frames: RadarFrames, palette: String) {
         val past = frames.frames.filter { !it.forecast }
         val frame = past.getOrNull(past.size - 2)?.takeIf { it.networkTileIds.isNotEmpty() } ?: return
         if (done) return
-        done = true
+        try {
+            probe(client, frame, palette)
+            done = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A debug probe must never take the app down (on iOS an escaping exception ends the process).
+            RadarTrace.line { "compose-error $e" }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun probe(client: HttpClient, frame: RadarFrame, palette: String) {
         withContext(Dispatchers.Default) {
             val plan = FramePlan.of(frame, palette, capNetworks = true)
             val addresses = LinkedHashSet<TileAddress>()
@@ -130,6 +143,7 @@ internal object ComposerProbe {
                 }
             }.awaitAll()
         }
+        if (times.isEmpty()) return
         val sorted = times.sorted()
         RadarTrace.line {
             "compose-frame mode=$mode masks=$state tiles=${recipes.size} pass=${recipes.count { it.passThrough }} " +

@@ -34,8 +34,10 @@ object ValuePng {
         if (!Png.unfilter(rows, rowBytes, height)) return null
 
         val values = ByteArray(width * height)
-        // An 8-bit gray tile with nothing transparent is its values already: each row is copied as it is.
-        if (depth == 8 && table.indices.all { table[it] == it.toByte() }) {
+        // An 8-bit tile whose 256 values are its samples (gray with nothing transparent, or indexed with an identity
+        // palette) is its values already: each row is copied as it is. A shorter palette takes the loop below, which
+        // rejects a sample past its end.
+        if (depth == 8 && table.size == 256 && table.indices.all { table[it] == it.toByte() }) {
             for (row in 0 until height) rows.copyInto(values, row * width, row * (rowBytes + 1) + 1, (row + 1) * (rowBytes + 1))
             return ValueTile(width, values)
         }

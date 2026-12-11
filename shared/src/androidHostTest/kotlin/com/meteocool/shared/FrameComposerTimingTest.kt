@@ -8,7 +8,6 @@ import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.ValueTile
 import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
 /**
@@ -23,8 +22,7 @@ class FrameComposerTimingTest {
         val plan = FramePlan.of(frame, "classic")
         val z = 5
         val recipe = (0 until (1 shl z)).flatMap { x -> (0 until (1 shl z)).mapNotNull { y -> plan.recipe(z, x, y) } }
-            .maxBy { it.parts.size }
-        assertTrue(recipe.parts.size >= 5, "${recipe.parts.size} parts at most")
+            .first { it.parts.size >= 5 }
         val size = FrameComposer.TILE_SIZE
         var seed = 1L
         val tiles = recipe.parts.map {

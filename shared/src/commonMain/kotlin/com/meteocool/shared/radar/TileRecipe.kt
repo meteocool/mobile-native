@@ -23,6 +23,10 @@ data class TileRecipe(val palette: String, val at: TileAddress, val parts: List<
      * zoom it is read at and the cut pieces that cross this tile. Parts and pieces that don't touch the tile are not
      * in it, so a network that turns up late changes only the keys of the tiles it touches. The frame's max zoom is
      * not in it either: a tile is the same whichever zoom the frame stops at.
+     *
+     * Note for L1.3: the key names every part, also one whose tile didn't arrive (a failed download, passed to
+     * [FrameComposer.compose] as null). A tile composed without one of its parts must not be cached under this key,
+     * or the missing part stays missing after it would download.
      */
     val key: String by lazy {
         buildString {
