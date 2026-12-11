@@ -33,14 +33,24 @@ import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.spatialk.geojson.BoundingBox
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How long a radar tile takes to fade in over what was drawn there before. */
-private const val TILE_FADE_MS = 250
+/**
+ * How long a radar tile takes to fade in over what was drawn there before, and a frame to fade in or out. A step
+ * fades the new frame in, then the old one out (see MapScreen), so twice this must fit in a playback step (450 ms).
+ */
+internal const val RADAR_FADE_MS = 200
+
+/**
+ * The opacity of a frame mounted [ahead]: too faint to see (under one 255th, even at full radar opacity), but not
+ * 0, for which MapLibre would ask for none of its tiles.
+ */
+private const val AHEAD_OPACITY = 0.001
 
 /**
  * One raster layer per tile of the frames in [loaded] ([RadarLayerPlan]), only
- * [shown]'s visible, and [held]'s under it while [shown]'s tiles load. Frames that were
+ * [shown]'s visible, and [held]'s under it while it fades in. Frames that were
  * shown recently stay loaded (hidden), so stepping back and forth through the
- * timeline does not fetch their tiles again.
+ * timeline does not fetch their tiles again. Frames in [ahead] are mounted too faintly
+ * to see, so the map loads their tiles before they are shown ([MapResources.progress]).
  *
  * A frame's national networks (hx) are drawn on top of it, each cut to its own ground
  * and cut out of DWD's tile ([com.meteocool.shared.radar.TileCut]). Reflectivity is
@@ -56,15 +66,19 @@ fun RadarLayers(
     resources: MapResources,
     cap: Boolean,
     networksInView: Set<String>?,
+    ahead: List<RadarFrame>,
     opacity: Double = 0.9,
 ) {
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
-    RadarLayerPlan.layers(loaded, shown, palette, held, capNetworks = cap, networksInView = networksInView).forEach { layer ->
+    RadarLayerPlan.layers(loaded, shown, palette, held, capNetworks = cap, networksInView = networksInView, ahead = ahead).forEach { layer ->
         key(layer.id) {
             val index = layer.index
             // Only for its side effect: registered before the source exists, so not even its first tile
             // is asked for in vain, and again only when the tile or its index changes.
             remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
+            // Before the source too, so its first request counts towards the frame being ready; again whenever
+            // the layer is mounted anew, as its new source asks for its tiles again.
+            remember(layer.id) { resources.mounted(layer.tileId) }
             val source = rememberRasterTileSource(listOf(layer.url), tileSize = 512) {
                 scheme = TileScheme.Tms
                 // From the frame's own index, capped for a live frame: past it MapLibre overzooms instead of
@@ -75,12 +89,12 @@ fun RadarLayers(
                 bounds(index?.bounds(), layer.extent)?.let { boundingBox = it }
             }
             Layer(id = layer.id, type = "raster", source = source) {
-                paint("raster-opacity", js(if (layer.visible) opacity else 0.0))
+                paint("raster-opacity", js(if (layer.visible) opacity else if (layer.ahead) AHEAD_OPACITY else 0.0))
                 // A tile fades in over its coarser parent, which MapLibre draws until it has come.
-                paint("raster-fade-duration", js(TILE_FADE_MS))
-                // As long as a tile's fade-in: in a crossfade the frame going out fades as slowly as the
-                // one coming in, so the map does not show through between them.
-                paintTransition("raster-opacity", TransitionOptions(duration = TILE_FADE_MS.milliseconds))
+                paint("raster-fade-duration", js(RADAR_FADE_MS))
+                // As long as a tile's fade-in. A frame coming in fades in over the one going out, which fades
+                // out only once it is in, so the map never shows through between them.
+                paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
             }
         }
     }

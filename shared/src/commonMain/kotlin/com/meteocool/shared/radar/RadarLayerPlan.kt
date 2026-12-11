@@ -36,6 +36,11 @@ object RadarLayerPlan {
         val cap: Int? = null,
         /** How its tiles are cut ([TileCut]); null when they are drawn whole. Part of [id] and of [url]. */
         val cut: TileCut? = null,
+        /**
+         * Not [visible] but mounted ahead of its step, drawn too faintly to see so that the map loads its tiles
+         * ([FrameReadiness]). Not part of [id]: the layer and its source stay when it turns visible.
+         */
+        val ahead: Boolean = false,
     ) {
         val id: String get() = layerId(palette, tileId, cap) + (cut?.param?.let { "-$it" } ?: "")
 
@@ -62,6 +67,9 @@ object RadarLayerPlan {
      *
      * [networksInView], when given, leaves out the networks whose rectangle is out of view: their sources would
      * ask for nothing there but still cost the map a source each per frame.
+     *
+     * [ahead] are frames mounted before they are drawn (the next playback step, or a step not loaded yet): their
+     * layers are [TileLayer.ahead] unless another frame makes them visible.
      */
     fun layers(
         loaded: List<RadarFrame>,
@@ -70,15 +78,21 @@ object RadarLayerPlan {
         held: RadarFrame? = null,
         capNetworks: Boolean = false,
         networksInView: Set<String>? = null,
+        ahead: Collection<RadarFrame> = emptyList(),
     ): List<TileLayer> {
         val byId = LinkedHashMap<String, TileLayer>()
         fun add(layer: TileLayer) {
             val earlier = byId[layer.id]
-            byId[layer.id] = if (earlier == null) layer else earlier.copy(visible = earlier.visible || layer.visible)
+            byId[layer.id] = if (earlier == null) layer else {
+                val visible = earlier.visible || layer.visible
+                earlier.copy(visible = visible, ahead = !visible && (earlier.ahead || layer.ahead))
+            }
         }
+        val aheadIds = ahead.mapTo(HashSet()) { it.tileId }
         loaded.forEach { frame ->
             val colours = RadarProducts.paletteFor(frame.encoding, palette)
             val visible = shown != null && (frame.tileId == shown.tileId || frame.tileId == held?.tileId)
+            val early = !visible && frame.tileId in aheadIds
             fun layer(tileId: String, bucket: String, code: String?, cut: TileCut?): TileLayer {
                 val index = frame.indexes[tileId]
                 val cap = if (capNetworks && code != null) NetworkCoverage.liveMaxZoom(code) else null
@@ -89,6 +103,7 @@ object RadarLayerPlan {
                     extent = NetworkCoverage.extent(code),
                     cap = cap,
                     cut = cut?.takeIf { it.param != null },
+                    ahead = early,
                 )
             }
             // DWD has a hole wherever a network with a frame on this step draws, whether that network is in view

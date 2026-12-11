@@ -72,6 +72,7 @@ import com.meteocool.shared.map.LocateState
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.share.MapLink
 import com.meteocool.shared.timeline.TimelineState
@@ -111,16 +112,13 @@ private val TAPPABLE = listOf("storm-cells", "station-arrows", "station-labels",
 /** How many radar frames stay loaded as hidden layers. */
 private const val LOADED_FRAMES = 4
 
-/** How long the map gets to ask for a new frame's tiles before they count as all answered. */
-private val SETTLE_START = 150.milliseconds
-
-/** For MapLibre to draw the answered tiles. */
-private val SETTLE_DRAW = 100.milliseconds
-
-/** The longest the previous frame stays on show for a frame whose tiles don't come. */
+/** The longest the drawn frame stays on show for a newly shown frame whose tiles don't come. */
 private val SETTLE_LIMIT = 1500.milliseconds
 
-/** The longest playback waits for the following frame's tiles, as core's playback gate (1500 ms). */
+/** How often a mounted frame is checked for being ready to be drawn ([FrameReadiness]). */
+private val READY_POLL = 25.milliseconds
+
+/** The longest playback waits for the following frame's tiles to be in the map, as core's playback gate (1500 ms). */
 private val PREFETCH_LIMIT = 1500.milliseconds
 
 /** How many frames around a selected one are fetched ahead while the player is off, nearest first. */
@@ -223,58 +221,88 @@ fun MapScreen(
     var networksInView by remember { mutableStateOf<Set<String>?>(null) }
     val loaded = remember { mutableStateListOf<RadarFrame>() }
     val resources = remember { MapResources(client) }
-    // The frame drawn last, kept visible under the shown one until that one's tiles are in.
+    // The frame drawn on top. A newly shown frame takes its place once the map has its tiles.
+    var drawn by remember { mutableStateOf<RadarFrame?>(null) }
+    // The frame drawn before, kept visible under the drawn one while that fades in.
     var held by remember { mutableStateOf<RadarFrame?>(null) }
-    LaunchedEffect(shown?.tileId) {
-        val frame = shown ?: run {
-            // Nothing to show (an archive loading, or empty): the last frame must not linger.
-            held = null
-            return@LaunchedEffect
-        }
-        loaded.removeAll { it.tileId == frame.tileId }
-        loaded.add(frame)
-        // The held frame stays loaded: dropping its layers would blank the map it covers.
-        while (loaded.size > LOADED_FRAMES) loaded.remove(loaded.first { it.tileId != held?.tileId })
-        val before = held
-        // A frame whose tiles are all cached (playback had them prefetched) is drawn at once: the
-        // two frames crossfade instead of both standing at full opacity, one doubling the other.
-        if (before == null ||
-            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette, capNetworks = cap, networksInView = networksInView), before.networkTileIds + before.tileId)
-        ) {
-            held = frame
-            return@LaunchedEffect
-        }
-        // Give the map a moment to ask for the new tiles, then wait until they are all answered.
-        delay(SETTLE_START)
-        withTimeoutOrNull(SETTLE_LIMIT) { resources.awaitSettled(frame.networkTileIds + frame.tileId) }
-        delay(SETTLE_DRAW)
-        held = frame
-    }
+    // The frame after the shown one, mounted ahead of its step too faintly to see, so the map loads its tiles.
+    var next by remember { mutableStateOf<RadarFrame?>(null) }
     val currentPalette by rememberUpdatedState(palette)
     val currentCap by rememberUpdatedState(cap)
     val currentInView by rememberUpdatedState(networksInView)
-    // A frame the reader picked: once its own tiles are in, the frames around it are fetched, nearest first and
-    // the later of two as near (core's preload order), so stepping or playing from here finds them ready.
-    // Playback fetches its following frame itself.
+    fun layersOf(frame: RadarFrame) =
+        RadarLayerPlan.layers(listOf(frame), frame, currentPalette, capNetworks = currentCap, networksInView = currentInView)
+    // Adds [frame]'s layers on top, unless they are there already, and drops the oldest frames past
+    // LOADED_FRAMES, never one that is drawn, shown or mounted ahead: that would blank or reload it.
+    fun mount(frame: RadarFrame) {
+        if (loaded.none { it.tileId == frame.tileId }) loaded.add(frame)
+        val keep = setOfNotNull(drawn?.tileId, held?.tileId, timeline.shown.value?.tileId, next?.tileId, frame.tileId)
+        while (loaded.size > LOADED_FRAMES) loaded.remove(loaded.firstOrNull { it.tileId !in keep } ?: break)
+    }
+    // Until the map holds [frame]'s tiles at the places it draws now ([FrameReadiness]).
+    suspend fun awaitReady(frame: RadarFrame) {
+        while (true) {
+            val likeIds = (listOfNotNull(drawn) + frame).flatMap { it.networkTileIds + it.tileId }
+            if (FrameReadiness.ready(resources.progress(layersOf(frame), likeIds))) return
+            delay(READY_POLL)
+        }
+    }
+    LaunchedEffect(shown?.tileId) {
+        val frame = shown ?: run {
+            // Nothing to show (an archive loading, or empty): the last frame must not linger.
+            drawn = null
+            held = null
+            next = null
+            return@LaunchedEffect
+        }
+        mount(frame)
+        val before = drawn
+        if (before == null) {
+            drawn = frame
+            return@LaunchedEffect
+        }
+        if (before.tileId == frame.tileId) return@LaunchedEffect
+        // Mounted (ahead, if it was not already), the frame loads while the drawn one stays. Once the map has its
+        // tiles, it fades in over the drawn one, and only then does that one fade out: the radar never dims.
+        withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
+        held = before
+        drawn = frame
+        delay(RADAR_FADE_MS.milliseconds)
+        held = null
+    }
+    // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once; once its own
+    // tiles are in, the frames around it are fetched, nearest first and the later of two as near (core's preload
+    // order), so stepping or playing from here finds them ready. Playback mounts and fetches its following frame
+    // itself.
     LaunchedEffect(shown?.tileId, playing, selectedStep == null) {
         val frame = shown ?: return@LaunchedEffect
-        if (playing || selectedStep == null) return@LaunchedEffect
+        if (playing) return@LaunchedEffect
+        if (selectedStep == null) {
+            next = null
+            return@LaunchedEffect
+        }
         delay(PRELOAD_DELAY)
         resources.awaitSettled(frame.networkTileIds + frame.tileId)
+        val steps = frames.frames
+        next = steps.getOrNull(steps.indexOfFirst { it.step == frame.step } + 1)?.also { mount(it) }
         val likeIds = frame.networkTileIds + frame.tileId
-        TimelineState.preloadOrder(frames.frames, frame.step)
+        TimelineState.preloadOrder(steps, frame.step)
             .filter { it.tileId != frame.tileId }
             .take(PRELOAD_NEIGHBOURS)
-            .forEach { next -> resources.prefetch(RadarLayerPlan.layers(listOf(next), next, currentPalette, capNetworks = currentCap, networksInView = currentInView), likeIds) }
+            .forEach { neighbour -> resources.prefetch(layersOf(neighbour), likeIds) }
     }
     DisposableEffect(timeline, resources) {
-        // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT. Tiles still on
-        // their way then (or when playback pauses) keep downloading into the cache: MapResources never cancels a
-        // fetch a prefetch started, so the map doesn't start that tile over a moment later.
+        // Playback mounts the following frame ahead and steps on once the map holds its tiles, or after
+        // PREFETCH_LIMIT. Its tiles are fetched into the cache meanwhile; those still on their way then (or when
+        // playback pauses) keep downloading: MapResources never cancels a fetch a prefetch started, so the map
+        // doesn't start that tile over a moment later.
         timeline.setLoader { frame ->
+            next = frame
+            mount(frame)
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {
-                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette, capNetworks = currentCap, networksInView = currentInView), likeIds)
+                resources.prefetch(layersOf(frame), likeIds)
+                awaitReady(frame)
             }
         }
         onDispose { timeline.setLoader(null) }
@@ -304,7 +332,7 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, held, palette, resources, cap, networksInView, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(loaded, drawn, held, palette, resources, cap, networksInView, ahead = listOfNotNull(next, shown), opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
@@ -317,6 +345,16 @@ fun MapScreen(
 
     var mapSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current.density
+    // The first frame's cut shapes and masks where the map opens are worked out off the main thread at once,
+    // while its tiles are still on their way.
+    var warmed by remember { mutableStateOf(false) }
+    LaunchedEffect(shown?.tileId) {
+        val frame = shown ?: return@LaunchedEffect
+        if (warmed) return@LaunchedEffect
+        warmed = true
+        val at = mapState.cameraPosition
+        resources.warm(layersOf(frame), at.center.latitude, at.center.longitude, at.zoom)
+    }
     LaunchedEffect(mapState, mapSize, density) {
         if (mapSize.width == 0 || mapSize.height == 0) return@LaunchedEffect
         val widthDp = mapSize.width / density.toDouble()

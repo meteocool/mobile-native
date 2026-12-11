@@ -155,4 +155,19 @@ class RadarLayerPlanTest {
         assertEquals(listOf("dwd", "nl-1"), layers.map { it.tileId })
         assertEquals(TileCut(holes = listOf("ch", "nl")), layers.first().cut)
     }
+
+    @Test
+    fun aFrameMountedAheadIsFaintUntilShown() {
+        val shown = frame(1, "a", listOf("n"))
+        val next = frame(2, "b", listOf("n", "m"))
+        val layers = RadarLayerPlan.layers(listOf(shown, next), shown = shown, palette = "classic", ahead = listOf(next))
+        assertUnique(layers)
+        assertEquals(setOf("a", "n"), layers.filter { it.visible }.map { it.tileId }.toSet())
+        // The network tile both carry is visible, so not ahead; the next frame's own tiles are.
+        assertEquals(setOf("b", "m"), layers.filter { it.ahead }.map { it.tileId }.toSet())
+        // Once shown, the same layers (same ids, so the same sources) turn visible.
+        val after = RadarLayerPlan.layers(listOf(shown, next), shown = next, palette = "classic")
+        assertEquals(layers.map { it.id }, after.map { it.id })
+        assertTrue(after.none { it.ahead })
+    }
 }
