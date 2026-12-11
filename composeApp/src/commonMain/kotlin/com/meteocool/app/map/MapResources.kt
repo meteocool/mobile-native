@@ -3,6 +3,7 @@ package com.meteocool.app.map
 import com.meteocool.app.resources.Res
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.FrameReadiness
+import com.meteocool.shared.radar.LayerAsks
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.NetworkPolygons
 import com.meteocool.shared.radar.RadarLayerPlan
@@ -44,8 +45,6 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlin.time.Clock
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -114,7 +113,11 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * [layer]'s tiles at the places the map asked for [likeIds]' tiles: a place deeper than the layer goes
      * (its [RadarLayerPlan.TileLayer.maxZoom]) becomes the tile covering it there, as the map overzooms it.
      */
-    private fun urlsAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<String> {
+    private fun urlsAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<String> =
+        placesAt(layer, likeIds).map { it.url }
+
+    /** [urlsAt] with the zoom of each tile. */
+    private fun placesAt(layer: RadarLayerPlan.TileLayer, likeIds: Collection<String>): List<LayerAsks.Place> {
         val requestedPlaces = synchronized(lock) { likeIds.flatMap { requested[it].orEmpty() } }
         val deepest = layer.maxZoom
         val places = requestedPlaces.map { (z, x, y) ->
@@ -122,7 +125,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             Triple(z - up, x shr up, y shr up)
         }.toSet()
         return places.filter { (z, x, y) -> layer.has(z, x, y) && !blank(layer.cut, z, x, y) }
-            .map { (z, x, y) -> layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y") }
+            .map { (z, x, y) -> LayerAsks.Place(layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y"), z) }
     }
 
     /**
@@ -168,7 +171,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * reports. What it got before, for a source since removed, does not count: the new source asks again.
      */
     fun mounted(tileId: String) = synchronized(lock) {
-        progress[tileId] = Progress(TimeSource.Monotonic.markNow())
+        progress[tileId] = LayerAsks()
         while (progress.size > MAX_INDEXES) progress.remove(progress.keys.first())
     }
 
@@ -177,19 +180,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * expected are those at the places it asked for [likeIds]' tiles, as [prefetch] fetches them.
      */
     fun progress(layers: List<RadarLayerPlan.TileLayer>, likeIds: Collection<String>): FrameReadiness.Progress {
-        val expected = layers.flatMapTo(HashSet()) { urlsAt(it, likeIds) }
+        val expected = layers.map { placesAt(it, likeIds) }
         return synchronized(lock) {
-            val each = layers.map { progress[it.tileId] }
-            val known = each.filterNotNull()
-            FrameReadiness.Progress(
-                expected = expected,
-                delivered = known.flatMapTo(HashSet()) { it.delivered },
-                waiting = known.sumOf { it.waiting },
-                sinceAsk = known.mapNotNull { it.lastAsk?.elapsedNow() }.minOrNull(),
-                sinceDelivery = known.mapNotNull { it.lastDelivery?.elapsedNow() }.minOrNull(),
-                // The youngest layer's, and none while a layer is not mounted yet.
-                sinceMount = if (null in each) null else known.minOfOrNull { it.mount.elapsedNow() },
-            )
+            LayerAsks.progress(layers.mapIndexed { i, layer -> LayerAsks.Layer(progress[layer.tileId], expected[i]) })
         }
     }
 
@@ -200,25 +193,13 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         val (upstream, palette) = TileUrls.paletteOf(url) ?: return failed(MapResourceError.NotFound, url)
         if (!remember) return answer(url, upstream, palette, remember = false)
         // The map asks: recorded for [progress] if the tile's layer is mounted.
-        val asked = place(upstream)?.first?.let { tileId ->
-            synchronized(lock) {
-                progress[tileId]?.apply {
-                    waiting++
-                    lastAsk = TimeSource.Monotonic.markNow()
-                }
-            }
-        }
+        val (tileId, at) = place(upstream) ?: return answer(url, upstream, palette, remember = true)
+        val asks = synchronized(lock) { progress[tileId]?.also { it.asked(url, at.first) } }
         var answered = false
         try {
             return answer(url, upstream, palette, remember = true).also { answered = true }
         } finally {
-            if (asked != null) synchronized(lock) {
-                asked.waiting--
-                if (answered) {
-                    asked.delivered += url
-                    asked.lastDelivery = TimeSource.Monotonic.markNow()
-                }
-            }
+            if (asks != null) synchronized(lock) { if (answered) asks.answered(url) else asks.dropped(url) }
         }
     }
 
@@ -461,14 +442,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()
 
     /** What the map asked of a mounted layer's tiles and was answered ([mounted], [progress]). */
-    private class Progress(val mount: TimeMark) {
-        val delivered = HashSet<String>()
-        var waiting = 0
-        var lastAsk: TimeMark? = null
-        var lastDelivery: TimeMark? = null
-    }
-
-    private val progress = LinkedHashMap<String, Progress>()
+    private val progress = LinkedHashMap<String, LayerAsks>()
     private val cache = TileCache(CACHE_BYTES)
     private val inFlight = HashMap<String, Fetch>()
     private val fetches = CoroutineScope(SupervisorJob() + Dispatchers.Default)
