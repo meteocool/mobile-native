@@ -16,7 +16,7 @@ data class FrameInput(
 
 /**
  * A radar frame as one tile source: [inputs] in plan order (DWD first, then the networks), composed per tile by
- * [FrameComposer]. Not drawn by the map yet; L1.3 mounts one source per [signature].
+ * [FrameComposer]. With the composer setting on, the map mounts one source per [signature].
  */
 data class ComposedFrame(
     val step: Long,

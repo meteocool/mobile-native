@@ -24,8 +24,12 @@ object FrameComposer {
      * it. A part that can't be brought to that size, or an ancestor too small to enlarge, is left out and counted in
      * [Composed.skipped]: this never throws for what a server sends, so the caller can treat the tile as partial.
      *
-     * DWD is drawn uncut on a network's ground outside that network's hole: the servers send DWD's tile as 0 there,
-     * so where a network keeps a value DWD has none to hide. Checked on real tiles in L1.3 (`DwdUnderNetworkTest`).
+     * DWD is drawn uncut on a network's ground outside that network's hole, where the network is laid too. The
+     * servers send DWD's tile as 0 there, so a later part never hides a DWD value, and the composite shows what the
+     * old blend of a translucent network over DWD showed. Checked once on real `hx` tiles (step 1796999700, z7 over
+     * central Europe, nine networks): of about 1.5 million pixels where both DWD and a network are laid, DWD had a
+     * value on none. Outside those pixels DWD often has a value where a network has one too, but there only one of
+     * them is laid.
      */
     fun composeAll(recipe: TileRecipe, tiles: List<ValueTile?>, mask: (TileCut.Piece, TileAddress, Int) -> TileMask): Composed {
         require(tiles.size == recipe.parts.size) { "${tiles.size} tiles for ${recipe.parts.size} parts" }
