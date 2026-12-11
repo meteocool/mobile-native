@@ -51,8 +51,8 @@ class BackendEnvironmentTest {
         assertTrue(requested[0].startsWith("https://api-next.meteocool.com/v3/lightning/layer"), requested[0])
         assertTrue(requested[1].startsWith("https://data-staging.meteocool.com/stations/"), requested[1])
         assertTrue(requested[2].startsWith("https://api-next.meteocool.com/"), requested[2])
-        assertTrue(TileUrls.radar("abc", "nws").startsWith("https://assets-staging.meteocool.com/meteoradar/abc/"))
-        assertTrue(TileUrls.radar("abc", "nws", TileUrls.NOWCAST_BUCKET).startsWith("https://assets-staging.meteocool.com/meteonowcast/abc/"))
+        assertTrue(TileUrls.value("abc").startsWith("https://assets-staging.meteocool.com/meteoradar/abc/"))
+        assertTrue(TileUrls.value("abc", TileUrls.NOWCAST_BUCKET).startsWith("https://assets-staging.meteocool.com/meteonowcast/abc/"))
         assertEquals("https://assets-staging.meteocool.com/meteoradar/l1/{z}/{x}/{y}.pbf", TileUrls.lightning("l1"))
         assertEquals("https://assets-staging.meteocool.com/meteoradar/m1/{z}/{x}/{y}.pbf", TileUrls.motion("m1"))
     }
@@ -60,7 +60,7 @@ class BackendEnvironmentTest {
     @Test fun `production keeps the hosts the app always used`() {
         Backend.start(settings())
         assertEquals("https://assets.meteocool.com/meteoradar/l1/{z}/{x}/{y}.pbf", TileUrls.lightning("l1"))
-        assertTrue(TileUrls.radar("abc", "nws").startsWith("https://assets.meteocool.com/meteoradar/abc/"))
+        assertTrue(TileUrls.value("abc").startsWith("https://assets.meteocool.com/meteoradar/abc/"))
     }
 
     @Test fun `push registration the base map and shared links stay on production`() = runTest {

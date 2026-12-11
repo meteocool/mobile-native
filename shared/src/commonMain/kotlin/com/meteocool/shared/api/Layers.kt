@@ -55,39 +55,15 @@ object TileUrls {
     const val BASEMAP = "https://map.meteocool.com/20260104/{z}/{x}/{y}.mvt"
 
     /**
-     * Query parameter that marks a radar value tile for the app's colouring
-     * resource provider, with the palette to colour it in. The provider takes
-     * it off again before the request leaves the app.
+     * A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3 to 9. [bucket] is the frame's
+     * [com.meteocool.shared.radar.RadarFrame.bucket]. The map never asks for them itself: the app's tile provider
+     * fetches them as the parts of a composed tile ([composed]).
      */
-    const val PALETTE_PARAM = "mc_palette"
-
-    /** Query parameter with the tile's [com.meteocool.shared.radar.TileCut]; taken off like [PALETTE_PARAM]. */
-    const val CUT_PARAM = "mc_cut"
-
-    /**
-     * A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3
-     * to 9. [bucket] is the frame's [com.meteocool.shared.radar.RadarFrame.bucket].
-     */
-    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET, cut: String? = null): String =
-        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette" + (cut?.let { "&$CUT_PARAM=$it" } ?: "")
+    fun value(tileId: String, bucket: String = RADAR_BUCKET): String = "$assets/$bucket/$tileId/{z}/{x}/{y}.png"
 
     fun lightning(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
 
     fun motion(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
-
-    /**
-     * Splits a marked radar tile URL into the URL to fetch and the palette,
-     * or returns null when [url] is not one.
-     */
-    fun paletteOf(url: String): Pair<String, String>? {
-        val marker = "$PALETTE_PARAM="
-        val query = url.indexOf('?').takeIf { it >= 0 } ?: return null
-        val params = url.substring(query + 1).split('&')
-        val palette = params.firstOrNull { it.startsWith(marker) }?.removePrefix(marker) ?: return null
-        val rest = params.filterNot { it.startsWith(marker) || it.startsWith("$CUT_PARAM=") }
-        val base = url.substring(0, query)
-        return (if (rest.isEmpty()) base else base + "?" + rest.joinToString("&")) to palette
-    }
 
     /** The scheme and host of a composed radar frame's tiles; the app's tile provider answers them. */
     const val COMPOSED_PREFIX = "app://radar/"
@@ -104,11 +80,5 @@ object TileUrls {
         val x = parts[2].toIntOrNull() ?: return null
         val y = parts[3].toIntOrNull() ?: return null
         return parts[0] to Triple(z, x, y)
-    }
-
-    /** The [CUT_PARAM] value of a marked radar tile URL, or null without one. */
-    fun cutOf(url: String): String? {
-        val query = url.indexOf('?').takeIf { it >= 0 } ?: return null
-        return url.substring(query + 1).split('&').firstOrNull { it.startsWith("$CUT_PARAM=") }?.removePrefix("$CUT_PARAM=")
     }
 }

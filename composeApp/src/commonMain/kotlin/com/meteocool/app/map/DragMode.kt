@@ -15,11 +15,8 @@ internal object DragMode {
     /** How many frames may stay loaded while dragging: the needle's window and one more on its way out. */
     const val LOADED_FRAMES = 2 * RADIUS + 2
 
-    /**
-     * Whether steps are drawn at once: a finger is down, the timeline is not playing, and the [composer] draws the
-     * radar. The per-network layers fade every step, so without the composer a drag steps as it always did.
-     */
-    fun active(scrubbing: Boolean, playing: Boolean, composer: Boolean): Boolean = composer && scrubbing && !playing
+    /** Whether steps are drawn at once: a finger is down and the timeline is not playing. */
+    fun active(scrubbing: Boolean, playing: Boolean): Boolean = scrubbing && !playing
 
     /** The fade of a frame coming in and going out, in ms: none while [active], [normal] otherwise. */
     fun fadeMs(active: Boolean, normal: Int): Int = if (active) 0 else normal

@@ -17,11 +17,6 @@ import com.meteocool.shared.api.MotionLayer
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.overlays.OverlayGeoJson
 import com.meteocool.shared.radar.ComposedFrame
-import com.meteocool.shared.radar.NetworkCoverage
-import com.meteocool.shared.radar.RadarFrame
-import com.meteocool.shared.radar.RadarLayerPlan
-import com.meteocool.shared.radar.RadarProducts
-import com.meteocool.shared.radar.TileIndex
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.Layer
@@ -32,7 +27,6 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.compose.sources.rememberVectorTileSource
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.spatialk.geojson.BoundingBox
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -48,70 +42,13 @@ internal const val RADAR_FADE_MS = 200
 private const val AHEAD_OPACITY = 0.001
 
 /**
- * One raster layer per tile of the frames in [loaded] ([RadarLayerPlan]), only
- * [shown]'s visible, and [held]'s under it while it fades in. Frames that were
- * shown recently stay loaded (hidden), so stepping back and forth through the
- * timeline does not fetch their tiles again. Frames in [ahead] are mounted too faintly
- * to see, so the map loads their tiles before they are shown ([MapResources.progress]).
- *
- * A frame's national networks (hx) are drawn on top of it, each cut to its own ground
- * and cut out of DWD's tile ([com.meteocool.shared.radar.TileCut]). Reflectivity is
- * coloured with the reader's [palette]; column products keep their fixed scale
- * ([RadarProducts.paletteFor]).
- */
-@Composable
-fun RadarLayers(
-    loaded: List<RadarFrame>,
-    shown: RadarFrame?,
-    held: RadarFrame?,
-    palette: String,
-    resources: MapResources,
-    cap: Boolean,
-    networksInView: Set<String>?,
-    ahead: List<RadarFrame>,
-    opacity: Double = 0.9,
-) {
-    // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
-    RadarLayerPlan.layers(loaded, shown, palette, held, capNetworks = cap, networksInView = networksInView, ahead = ahead).forEach { layer ->
-        key(layer.id) {
-            val index = layer.index
-            // Only for its side effect: registered before the source exists, so not even its first tile
-            // is asked for in vain, and again only when the tile or its index changes.
-            remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
-            // Before the source too, so its first request counts towards the frame being ready; again whenever
-            // the layer is mounted anew, as its new source asks for its tiles again, or becomes active (visible or
-            // ahead) again: a hidden layer asks for nothing, so what it was answered before says nothing of the
-            // map now. Ahead turning visible keeps the record.
-            val active = layer.visible || layer.ahead
-            val asks = remember(layer.id, active) { resources.mounted(layer.tileId) }
-            // Gone with the layer: its record must not make a later mount look delivered before it composes again.
-            DisposableEffect(asks) { onDispose { resources.unmounted(layer.tileId, asks) } }
-            val source = rememberRasterTileSource(listOf(layer.url), tileSize = 512) {
-                scheme = TileScheme.Tms
-                // From the frame's own index, capped for a live frame: past it MapLibre overzooms instead of
-                // asking, and outside the index's rectangle and the network's own it asks for nothing.
-                val deepest = layer.maxZoom ?: 9
-                maxZoom = deepest
-                minZoom = minOf(index?.minZoom ?: 3, deepest)
-                bounds(index?.bounds(), layer.extent)?.let { boundingBox = it }
-            }
-            Layer(id = layer.id, type = "raster", source = source) {
-                paint("raster-opacity", js(if (layer.visible) opacity else if (layer.ahead) AHEAD_OPACITY else 0.0))
-                // A tile fades in over its coarser parent, which MapLibre draws until it has come.
-                paint("raster-fade-duration", js(RADAR_FADE_MS))
-                // As long as a tile's fade-in. A frame coming in fades in over the one going out, which fades
-                // out only once it is in, so the map never shows through between them.
-                paintTransition("raster-opacity", TransitionOptions(duration = RADAR_FADE_MS.milliseconds))
-            }
-        }
-    }
-}
-
-/**
- * [RadarLayers] with one source per frame instead of one per network: each frame's tiles are composed by
- * [MapResources] from DWD's and the networks' ([ComposedFrame]), so a step mounts one source and the map asks for one
- * tile per place. [layers] ([composedLayers]) names the sources bottom to top and how each is drawn; visible, held
- * and ahead frames are drawn as [RadarLayers] draws them.
+ * The radar: one raster source per frame, whose tiles [MapResources] composes from DWD's and the national networks'
+ * ([ComposedFrame]), each network cut to its own ground ([com.meteocool.shared.radar.TileCut]) and coloured with the
+ * frame's palette ([com.meteocool.shared.radar.RadarProducts.paletteFor]). A step mounts one source, and the map asks
+ * for one tile per place. [layers] ([composedLayers]) names the sources bottom to top and how each is drawn: only the
+ * drawn frame visible, the held one under it while that fades in, and frames ahead too faintly to see, so the map loads
+ * their tiles before they are shown ([MapResources.progress]). Frames shown recently stay mounted, hidden, so stepping
+ * back and forth does not fetch their tiles again.
  */
 @Composable
 internal fun ComposedRadarLayers(
@@ -132,7 +69,7 @@ internal fun ComposedRadarLayers(
             val source = rememberRasterTileSource(listOf(TileUrls.composed(frame.signature)), tileSize = 512) {
                 scheme = TileScheme.Tms
                 maxZoom = frame.maxZoom
-                // As [RadarLayers]: an input whose index names no min zoom is drawn from z3.
+                // An input whose index names no min zoom is drawn from z3.
                 minZoom = minOf(frame.inputs.minOfOrNull { it.index?.minZoom ?: 3 } ?: 3, frame.maxZoom)
             }
             Layer(id = "radar-c-${frame.signature}", type = "raster", source = source) {
@@ -329,14 +266,3 @@ private val ARROW: ImageVector = ImageVector.Builder("motion-arrow", 18.dp, 18.d
         close()
     }
 }.build()
-
-/** Where a layer's tiles lie: its index's rectangle within its network's; null when neither says, or they miss. */
-private fun bounds(index: TileIndex.Bounds?, extent: NetworkCoverage.Extent?): BoundingBox? {
-    val a = index?.let { listOf(it.west, it.south, it.east, it.north) }
-    val b = extent?.let { listOf(it.west, it.south, it.east, it.north) }
-    val (west, south, east, north) = when {
-        a != null && b != null -> listOf(maxOf(a[0], b[0]), maxOf(a[1], b[1]), minOf(a[2], b[2]), minOf(a[3], b[3]))
-        else -> a ?: b ?: return null
-    }
-    return if (west < east && south < north) BoundingBox(west, south, east, north) else null
-}

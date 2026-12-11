@@ -3,8 +3,9 @@ package com.meteocool.shared.radar
 import com.meteocool.shared.api.TileUrls
 
 /**
- * The raster layers the map draws for the loaded radar frames, bottom to top: each
- * frame itself (DWD), then its national networks (hx) on top, as core stacks them.
+ * The radar tiles of the loaded frames, bottom to top, as one layer each: each frame
+ * itself (DWD), then its national networks (hx) on top, as core stacks them. The map
+ * draws them through [FramePlan], which composes a frame's layers into one source.
  * Each network is kept to its exclusive ground and DWD has the networks' holes cut
  * out ([TileCut]), so exactly one radar colours any pixel.
  *
@@ -34,7 +35,7 @@ object RadarLayerPlan {
         val extent: NetworkCoverage.Extent? = null,
         /** The zoom the plan capped it at, part of [id]: a source can't change its zoom range once it exists. */
         val cap: Int? = null,
-        /** How its tiles are cut ([TileCut]); null when they are drawn whole. Part of [id] and of [url]. */
+        /** How its tiles are cut ([TileCut]); null when they are drawn whole. Part of [id]. */
         val cut: TileCut? = null,
         /**
          * Not [visible] but mounted ahead of its step, drawn too faintly to see so that the map loads its tiles
@@ -44,8 +45,6 @@ object RadarLayerPlan {
     ) {
         val id: String get() = layerId(palette, tileId, cap) + (cut?.param?.let { "-$it" } ?: "")
 
-        /** The URL template the map asks for its tiles with ([TileUrls.radar]). */
-        val url: String get() = TileUrls.radar(tileId, palette, bucket, cut?.param)
 
         /** Whether the layer has the tile [z]/[x]/[tmsY]: not past [maxZoom], inside [keep] and in its index. */
         fun has(z: Int, x: Int, tmsY: Int): Boolean =

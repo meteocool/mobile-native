@@ -142,7 +142,7 @@ class RadarLayerPlanTest {
         assertEquals(TileCut(keep = "nl"), nl.cut)
         assertEquals(TileCut(keep = "ch"), ch.cut)
         assertEquals(TileCut(keep = "ee"), ee.cut)
-        assertEquals(TileUrls.radar("dwd", "classic", frame.bucket, "h-ch.nl"), dwd.url)
+        assertEquals("h-ch.nl", dwd.cut?.param)
         // A forecast frame carries no networks: DWD is drawn whole.
         val forecast = RadarFrame(2, "fc", 2, true, emptyList())
         assertNull(RadarLayerPlan.layers(listOf(forecast), forecast, "classic").single().cut)

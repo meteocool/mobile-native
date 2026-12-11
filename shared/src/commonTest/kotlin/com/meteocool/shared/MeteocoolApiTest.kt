@@ -70,12 +70,8 @@ class MeteocoolApiTest {
     }
 
     @Test
-    fun `a marked radar tile splits into the URL to fetch and its palette`() {
-        val url = TileUrls.radar("abc", "nws").replace("{z}/{x}/{y}", "5/16/20")
-        assertEquals("https://assets.meteocool.com/meteoradar/abc/5/16/20.png" to "nws", TileUrls.paletteOf(url))
-        assertEquals("https://x/a.png?v=1" to "classic", TileUrls.paletteOf("https://x/a.png?v=1&mc_palette=classic"))
-        assertNull(TileUrls.paletteOf("https://x/a.png?v=1"))
-        assertNull(TileUrls.paletteOf(TileUrls.BASEMAP))
+    fun `a radar value tile URL has no query`() {
+        assertEquals("https://assets.meteocool.com/meteoradar/abc/{z}/{x}/{y}.png", TileUrls.value("abc"))
     }
 
     @Test
@@ -86,7 +82,5 @@ class MeteocoolApiTest {
         assertNull(TileUrls.composedOf("app://radar/classic-z9-0a1b/7/66"))
         assertNull(TileUrls.composedOf("app://radar/s/7/x/85"))
         assertNull(TileUrls.composedOf("app://glyphs/a/0-255.pbf"))
-        // Not a radar tile with a palette: the old path doesn't take it.
-        assertNull(TileUrls.paletteOf(url))
     }
 }

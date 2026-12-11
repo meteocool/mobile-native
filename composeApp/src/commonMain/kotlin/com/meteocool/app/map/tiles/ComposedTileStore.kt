@@ -138,7 +138,7 @@ class ComposedTileStore(
     private suspend fun compose(recipe: TileRecipe, preload: Boolean): Result {
         val start = if (RadarTrace.enabled) TimeSource.Monotonic.markNow() else null
         val got = coroutineScope {
-            recipe.parts.map { part -> async { values.get(upstreamOf(recipe.palette, part), preload) } }.awaitAll()
+            recipe.parts.map { part -> async { values.get(upstreamOf(part), preload) } }.awaitAll()
         }
         val fetched = start?.elapsedNow()
         val bytes = got.filterIsInstance<ValueTileStore.Result.Bytes>()
@@ -240,10 +240,8 @@ class ComposedTileStore(
         private val EMPTY = ByteArray(0)
 
         /** The upstream URL of [part]'s value tile, as [ValueTileStore] keys it. */
-        fun upstreamOf(palette: String, part: Part): String {
-            val url = TileUrls.radar(part.input.tileId, palette, part.input.bucket)
+        fun upstreamOf(part: Part): String =
+            TileUrls.value(part.input.tileId, part.input.bucket)
                 .replace("{z}", "${part.from.z}").replace("{x}", "${part.from.x}").replace("{y}", "${part.from.tmsY}")
-            return TileUrls.paletteOf(url)?.first ?: url
-        }
     }
 }

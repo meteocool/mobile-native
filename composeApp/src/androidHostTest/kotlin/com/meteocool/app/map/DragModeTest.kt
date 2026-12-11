@@ -12,23 +12,18 @@ class DragModeTest {
 
     @Test
     fun `when a finger is down and the timeline rests then drag mode is active`() {
-        assertTrue(DragMode.active(scrubbing = true, playing = false, composer = true))
+        assertTrue(DragMode.active(scrubbing = true, playing = false))
     }
 
     @Test
     fun `when the finger is up then drag mode is off`() {
-        assertFalse(DragMode.active(scrubbing = false, playing = false, composer = true))
-        assertFalse(DragMode.active(scrubbing = false, playing = true, composer = true))
+        assertFalse(DragMode.active(scrubbing = false, playing = false))
+        assertFalse(DragMode.active(scrubbing = false, playing = true))
     }
 
     @Test
     fun `when play starts under a finger then drag mode is off`() {
-        assertFalse(DragMode.active(scrubbing = true, playing = true, composer = true))
-    }
-
-    @Test
-    fun `when the composer is off then drag mode is off`() {
-        assertFalse(DragMode.active(scrubbing = true, playing = false, composer = false))
+        assertFalse(DragMode.active(scrubbing = true, playing = true))
     }
 
     @Test
