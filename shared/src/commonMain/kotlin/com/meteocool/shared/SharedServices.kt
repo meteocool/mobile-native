@@ -6,6 +6,7 @@ import com.meteocool.shared.settings.AppSettings
 import com.meteocool.shared.settings.StoredAppSettings
 import com.meteocool.shared.widget.NowcastLoader
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 
 /**
@@ -18,7 +19,7 @@ object SharedServices {
      * Ktor with the platform's engine: OkHttp on Android, Darwin on iOS. Timeouts are set so a
      * stalled request fails instead of holding a tile fetch, and the playback waiting on it, forever.
      */
-    fun httpClient(): HttpClient = HttpClient {
+    fun httpClient(): HttpClient = platformHttpClient {
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
             socketTimeoutMillis = 15_000
@@ -46,3 +47,13 @@ object SharedServices {
 }
 
 internal expect fun platformSettings(): com.russhwolf.settings.Settings
+
+/**
+ * The platform's engine, opened up to [TILE_CONNECTIONS_PER_HOST] connections per host: a radar step at a border
+ * asks for DWD's tiles and several networks' from the one tile host at once, and OkHttp's default of 5 per
+ * host queued them behind each other.
+ */
+internal expect fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient
+
+internal const val TILE_CONNECTIONS_PER_HOST = 16
+

@@ -1,14 +1,18 @@
 package com.meteocool.shared.radar
 
+import kotlin.math.PI
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.tan
+
 /**
  * Where each national network (hx) may draw, copied from core so both clients ask for the same tiles.
  *
  * - [keep]: the bounding box of the ground the network alone draws (`domains.<code>.exclusive` in
  *   core's `spec/coverage.json`, EPSG:3857). Where two networks overlap, `extents.ts` gives the
  *   ground to one of them, so a tile outside a network's box would be drawn over or thrown away:
- *   it is answered blank without a request. Core also cuts each tile's pixels to the exact
- *   polygon; the app rewrites only a tile's palette and never decodes its pixels, so it stops at
- *   the box, which is the part of core's mask that saves requests.
+ *   it is answered blank without a request. The exact polygon then cuts the tile's pixels
+ *   ([NetworkPolygons], [TileCut]).
  * - [extent]: the network's rectangle (`extents.ts`, degrees). Core prefetches only the part of
  *   the view inside it, and no layer asks for tiles outside it.
  *
@@ -25,8 +29,11 @@ object NetworkCoverage {
     /** West, south, east, north in degrees. */
     data class Extent(val west: Double, val south: Double, val east: Double, val north: Double)
 
-    /** The deepest zoom live observations are drawn at, as core's networks are cut (`NETWORK_MAX_ZOOM` is 8, us 7). */
-    const val LIVE_MAX_ZOOM = 7
+    /**
+     * The deepest zoom network [code]'s composite is asked for in the live timeline, as core cuts its networks
+     * (`NETWORK_MAX_ZOOM` is 8, the United States' 7, in `layers/network.ts`); deeper, the map overzooms it.
+     */
+    fun liveMaxZoom(code: String): Int = if (code == "us") 7 else 8
 
     private const val HALF_WORLD = 20037508.342789244
 
@@ -42,6 +49,22 @@ object NetworkCoverage {
         val minX = -HALF_WORLD + x * size
         val minY = -HALF_WORLD + tmsY * size
         return Box(minX, minY, minX + size, minY + size)
+    }
+
+    /**
+     * The networks whose ground meets the view: [widthDp] by [heightDp] around ([lon], [lat]) at [zoom], grown
+     * by [margin] of its size each way so a pan or a rotation does not uncover a missing network at once.
+     * MapLibre draws the world 512 dp wide at zoom 0.
+     */
+    fun inView(lon: Double, lat: Double, zoom: Double, widthDp: Double, heightDp: Double, margin: Double = 0.5): Set<String> {
+        val metresPerDp = 2 * HALF_WORLD / (512.0 * 2.0.pow(zoom))
+        val x = lon / 180.0 * HALF_WORLD
+        val clamped = lat.coerceIn(-85.05, 85.05) * PI / 180.0
+        val y = ln(tan(PI / 4 + clamped / 2)) / PI * HALF_WORLD
+        // The longer side both ways: the view may be turned.
+        val half = maxOf(widthDp, heightDp) * (0.5 + margin) * metresPerDp
+        val view = Box(x - half, y - half, x + half, y + half)
+        return KEEP.filterValues { it.overlaps(view) }.keys
     }
 
     /** Whether a layer kept to [keep] draws anything in tile [z]/[x]/[tmsY]. Always true without a box. */

@@ -32,6 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -212,8 +215,12 @@ fun MapScreen(
     val archive by timeline.archive.collectAsState()
     val selectedStep by timeline.selectedStep.collectAsState()
     val playing by timeline.playing.collectAsState()
-    // Live observations are drawn to z7 at most, as core cuts its networks; an archive keeps every zoom it has.
-    val cap = if (archive == null) NetworkCoverage.LIVE_MAX_ZOOM else null
+    // In the live timeline the networks are drawn to z8 at most (us z7), as core cuts them; DWD and an archive
+    // keep every zoom they have.
+    val cap = archive == null
+    // The networks near the view: the others' layers would ask for nothing here but cost a source per frame.
+    // Null until the map has a size, so nothing is left out before it is known.
+    var networksInView by remember { mutableStateOf<Set<String>?>(null) }
     val loaded = remember { mutableStateListOf<RadarFrame>() }
     val resources = remember { MapResources(client) }
     // The frame drawn last, kept visible under the shown one until that one's tiles are in.
@@ -232,7 +239,7 @@ fun MapScreen(
         // A frame whose tiles are all cached (playback had them prefetched) is drawn at once: the
         // two frames crossfade instead of both standing at full opacity, one doubling the other.
         if (before == null ||
-            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette, cap = cap), before.networkTileIds + before.tileId)
+            resources.cached(RadarLayerPlan.layers(listOf(frame), frame, palette, capNetworks = cap, networksInView = networksInView), before.networkTileIds + before.tileId)
         ) {
             held = frame
             return@LaunchedEffect
@@ -245,6 +252,7 @@ fun MapScreen(
     }
     val currentPalette by rememberUpdatedState(palette)
     val currentCap by rememberUpdatedState(cap)
+    val currentInView by rememberUpdatedState(networksInView)
     // A frame the reader picked: once its own tiles are in, the frames around it are fetched, nearest first and
     // the later of two as near (core's preload order), so stepping or playing from here finds them ready.
     // Playback fetches its following frame itself.
@@ -257,7 +265,7 @@ fun MapScreen(
         TimelineState.preloadOrder(frames.frames, frame.step)
             .filter { it.tileId != frame.tileId }
             .take(PRELOAD_NEIGHBOURS)
-            .forEach { next -> resources.prefetch(RadarLayerPlan.layers(listOf(next), next, currentPalette, cap = currentCap), likeIds) }
+            .forEach { next -> resources.prefetch(RadarLayerPlan.layers(listOf(next), next, currentPalette, capNetworks = currentCap, networksInView = currentInView), likeIds) }
     }
     DisposableEffect(timeline, resources) {
         // Playback steps on once the following frame's tiles are fetched, or after PREFETCH_LIMIT. Tiles still on
@@ -266,7 +274,7 @@ fun MapScreen(
         timeline.setLoader { frame ->
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {
-                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette, cap = currentCap), likeIds)
+                resources.prefetch(RadarLayerPlan.layers(listOf(frame), frame, currentPalette, capNetworks = currentCap, networksInView = currentInView), likeIds)
             }
         }
         onDispose { timeline.setLoader(null) }
@@ -296,7 +304,7 @@ fun MapScreen(
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
         Anchor.Below(MapStyle.FIRST_LABEL) {
-            RadarLayers(loaded, shown, held, palette, resources, cap, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
+            RadarLayers(loaded, shown, held, palette, resources, cap, networksInView, opacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9)
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
@@ -307,6 +315,17 @@ fun MapScreen(
         if (locate != LocateState.OFF) location?.let { LocationLayer(it) }
     }
 
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current.density
+    LaunchedEffect(mapState, mapSize, density) {
+        if (mapSize.width == 0 || mapSize.height == 0) return@LaunchedEffect
+        val widthDp = mapSize.width / density.toDouble()
+        val heightDp = mapSize.height / density.toDouble()
+        snapshotFlow { mapState.cameraPosition }.collect { at ->
+            val codes = NetworkCoverage.inView(at.center.longitude, at.center.latitude, at.zoom, widthDp, heightDp)
+            if (codes != networksInView) networksInView = codes
+        }
+    }
     // Remember where the map rests.
     LaunchedEffect(mapState) {
         snapshotFlow { mapState.isCameraMoving to mapState.cameraPosition }
@@ -417,7 +436,7 @@ fun MapScreen(
 
     Box(modifier.fillMaxSize()) {
         MaplibreMap(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().onSizeChanged { mapSize = it },
             state = mapState,
             cameraConstraints = CameraConstraints { minZoom = 2.0; maxZoom = 14.0 },
             interactions = remember(rotateEnabled) {

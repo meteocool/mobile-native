@@ -6,6 +6,8 @@ import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
+import com.meteocool.shared.radar.TileCut
+import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.TileCache
 import com.meteocool.shared.radar.TileIndex
 import io.ktor.client.HttpClient
@@ -120,10 +122,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             val up = if (deepest == null) 0 else (z - deepest).coerceAtLeast(0)
             Triple(z - up, x shr up, y shr up)
         }.toSet()
-        return places.filter { (z, x, y) -> layer.has(z, x, y) }.map { (z, x, y) ->
-            TileUrls.radar(layer.tileId, layer.palette, layer.bucket)
-                .replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
-        }
+        return places.filter { (z, x, y) -> layer.has(z, x, y) && maskOf(layer.cut, z, x, y) != TileMask.Empty }
+            .map { (z, x, y) -> layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y") }
     }
 
     /** Suspends until none of [tileIds]' tiles is being fetched any more. */
@@ -141,7 +141,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         // A tile id's tiles never change, so MapLibre may keep what it gets for as long as the timeline does.
         val expires = Clock.System.now() + TILE_LIFETIME
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
-        if (!exists(upstream)) return MapResourceLoad.NoContent(expires = expires)
+        // So is one its cut leaves nothing of: a network's tile outside its own ground, DWD's inside the holes.
+        if (!exists(upstream) || maskAt(url, upstream) == TileMask.Empty) return MapResourceLoad.NoContent(expires = expires)
         synchronized(lock) { cache.hit(url) }?.let { return MapResourceLoad.Bytes(it, expires = expires) }
         // One fetch per tile, shared by the map and a prefetch. One the map started runs only while someone waits
         // for it: fetches the map dropped (a zoom or a pan away) would otherwise hold the engine's few connections
@@ -223,9 +224,16 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
                 val body = response.bodyAsBytes()
                 val lut = RadarLut.forPalette(palette)
                 // Value tiles are recoloured through their palette; anything else is decoded.
-                val out = RadarPng.colour(body, lut) ?: run {
+                // A cut tile is decoded, so its cut pixels can be cleared before they are coloured.
+                val mask = maskAt(url, upstream)
+                val out = (if (mask == TileMask.Whole) RadarPng.colour(body, lut) else null) ?: run {
                     val image = PngCodec.decode(body)
                         ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
+                    if (mask is TileMask.Partial) {
+                        val fitting = if (mask.size == image.width && image.width == image.height) mask
+                        else maskAt(url, upstream, image.width.takeIf { it == image.height })
+                        if (fitting is TileMask.Partial && fitting.size * fitting.size == image.pixels.size) fitting.apply(image.pixels)
+                    }
                     RadarLut.paint(image.pixels, lut)
                     PngCodec.encode(image)
                 }
@@ -252,6 +260,29 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     private fun failed(reason: MapResourceError, message: String) = MapResourceLoad.Failed(reason, message)
+
+    /**
+     * What is left of the tile at [url] once its [TileCut] is made ([TileUrls.cutOf]), computed for a [size] pixel
+     * tile; [TileMask.Whole] when it has no cut or its place can't be read, or [size] is null (not square).
+     */
+    private fun maskAt(url: String, upstream: String, size: Int? = TILE_SIZE): TileMask {
+        val cut = TileCut.parse(TileUrls.cutOf(url)) ?: return TileMask.Whole
+        val (_, at) = place(upstream) ?: return TileMask.Whole
+        return maskOf(cut, at.first, at.second, at.third, size ?: return TileMask.Whole)
+    }
+
+    /** [cut]'s mask of tile [z]/[x]/[y], remembered: one costs a pass over every pixel, and playback asks again. */
+    private fun maskOf(cut: TileCut?, z: Int, x: Int, y: Int, size: Int = TILE_SIZE): TileMask {
+        val param = cut?.param ?: return TileMask.Whole
+        val key = "$param/$z/$x/$y/$size"
+        synchronized(lock) { masks[key]?.let { masks.remove(key); masks[key] = it; return it } }
+        val mask = cut.mask(z, x, y, size)
+        synchronized(lock) {
+            masks[key] = mask
+            while (masks.size > MAX_MASKS) masks.remove(masks.keys.first())
+        }
+        return mask
+    }
 
     /** The tile id and z/x/y of a radar tile's upstream URL, `.../<tileId>/<z>/<x>/<y>.png`. */
     private fun place(upstream: String): Pair<String, Triple<Int, Int, Int>>? {
@@ -290,6 +321,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private data class Known(val index: TileIndex?, val keep: NetworkCoverage.Box?)
 
     /** Where the map asked for each tile id's tiles, most recent last. */
+    private val masks = LinkedHashMap<String, TileMask>()
     private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()
     private val cache = TileCache(CACHE_BYTES)
     private val inFlight = HashMap<String, Fetch>()
@@ -300,6 +332,12 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val CACHE_BYTES = 24 * 1024 * 1024
         const val MAX_PLACES = 64
         const val PREFETCH_PARALLEL = 6
+
+        /** Radar tiles are 512 px; a cut is computed at that size unless a tile comes otherwise. */
+        const val TILE_SIZE = 512
+
+        /** About 4 MB of partial masks (32 KB each), enough for a screen of several frames' border tiles. */
+        const val MAX_MASKS = 128
         const val CONNECTION_RETRIES = 2
         val RETRY_BACKOFF = 300.milliseconds
         val SETTLE_POLL = 50.milliseconds

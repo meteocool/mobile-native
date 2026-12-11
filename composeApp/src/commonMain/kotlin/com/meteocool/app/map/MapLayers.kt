@@ -42,7 +42,8 @@ private const val TILE_FADE_MS = 250
  * shown recently stay loaded (hidden), so stepping back and forth through the
  * timeline does not fetch their tiles again.
  *
- * A frame's other national networks (hx) are drawn under it. Reflectivity is
+ * A frame's national networks (hx) are drawn on top of it, each cut to its own ground
+ * and cut out of DWD's tile ([com.meteocool.shared.radar.TileCut]). Reflectivity is
  * coloured with the reader's [palette]; column products keep their fixed scale
  * ([RadarProducts.paletteFor]).
  */
@@ -53,17 +54,18 @@ fun RadarLayers(
     held: RadarFrame?,
     palette: String,
     resources: MapResources,
-    cap: Int?,
+    cap: Boolean,
+    networksInView: Set<String>?,
     opacity: Double = 0.9,
 ) {
     // One layer per tile: hx frames can share a network's tile, and a layer id may appear only once.
-    RadarLayerPlan.layers(loaded, shown, palette, held, cap).forEach { layer ->
+    RadarLayerPlan.layers(loaded, shown, palette, held, capNetworks = cap, networksInView = networksInView).forEach { layer ->
         key(layer.id) {
             val index = layer.index
             // Only for its side effect: registered before the source exists, so not even its first tile
             // is asked for in vain, and again only when the tile or its index changes.
             remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
-            val source = rememberRasterTileSource(listOf(TileUrls.radar(layer.tileId, layer.palette, layer.bucket)), tileSize = 512) {
+            val source = rememberRasterTileSource(listOf(layer.url), tileSize = 512) {
                 scheme = TileScheme.Tms
                 // From the frame's own index, capped for a live frame: past it MapLibre overzooms instead of
                 // asking, and outside the index's rectangle and the network's own it asks for nothing.

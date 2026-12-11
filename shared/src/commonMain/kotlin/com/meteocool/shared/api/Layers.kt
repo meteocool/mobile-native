@@ -61,12 +61,15 @@ object TileUrls {
      */
     const val PALETTE_PARAM = "mc_palette"
 
+    /** Query parameter with the tile's [com.meteocool.shared.radar.TileCut]; taken off like [PALETTE_PARAM]. */
+    const val CUT_PARAM = "mc_cut"
+
     /**
      * A radar frame's value tiles, in TMS rows (`scheme: tms`), 512 px, zoom 3
      * to 9. [bucket] is the frame's [com.meteocool.shared.radar.RadarFrame.bucket].
      */
-    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET): String =
-        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette"
+    fun radar(tileId: String, palette: String, bucket: String = RADAR_BUCKET, cut: String? = null): String =
+        "$assets/$bucket/$tileId/{z}/{x}/{y}.png?$PALETTE_PARAM=$palette" + (cut?.let { "&$CUT_PARAM=$it" } ?: "")
 
     fun lightning(tileId: String): String = "$assets/$RADAR_BUCKET/$tileId/{z}/{x}/{y}.pbf"
 
@@ -81,8 +84,14 @@ object TileUrls {
         val query = url.indexOf('?').takeIf { it >= 0 } ?: return null
         val params = url.substring(query + 1).split('&')
         val palette = params.firstOrNull { it.startsWith(marker) }?.removePrefix(marker) ?: return null
-        val rest = params.filterNot { it.startsWith(marker) }
+        val rest = params.filterNot { it.startsWith(marker) || it.startsWith("$CUT_PARAM=") }
         val base = url.substring(0, query)
         return (if (rest.isEmpty()) base else base + "?" + rest.joinToString("&")) to palette
+    }
+
+    /** The [CUT_PARAM] value of a marked radar tile URL, or null without one. */
+    fun cutOf(url: String): String? {
+        val query = url.indexOf('?').takeIf { it >= 0 } ?: return null
+        return url.substring(query + 1).split('&').firstOrNull { it.startsWith("$CUT_PARAM=") }?.removePrefix("$CUT_PARAM=")
     }
 }
