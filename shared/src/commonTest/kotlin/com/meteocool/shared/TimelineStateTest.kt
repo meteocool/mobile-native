@@ -156,4 +156,34 @@ class TimelineStateTest {
         advanceTimeBy(TimelineState.FRAME_MS + 1)
         assertEquals(200L, timeline.selectedStep.value)
     }
+
+    @Test
+    fun `when scrubbing is set then it is on until cleared`() = runTest {
+        val timeline = TimelineState(backgroundScope)
+        assertFalse(timeline.scrubbing.value)
+        timeline.setScrubbing(true)
+        assertTrue(timeline.scrubbing.value)
+        timeline.setScrubbing(false)
+        assertFalse(timeline.scrubbing.value)
+    }
+
+    @Test
+    fun `when play starts under a finger then scrubbing ends`() = runTest {
+        val timeline = TimelineState(backgroundScope)
+        timeline.setFrames(frames)
+        runCurrent()
+        timeline.setScrubbing(true)
+        timeline.play()
+        runCurrent()
+        assertTrue(timeline.playing.value)
+        assertFalse(timeline.scrubbing.value)
+    }
+
+    @Test
+    fun `when a play start is set then it can be read back`() = runTest {
+        val timeline = TimelineState(backgroundScope)
+        assertEquals(null, timeline.playFrom)
+        timeline.setPlayFrom(200)
+        assertEquals(200L, timeline.playFrom)
+    }
 }

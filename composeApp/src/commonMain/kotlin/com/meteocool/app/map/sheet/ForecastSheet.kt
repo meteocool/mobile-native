@@ -142,9 +142,9 @@ fun ForecastSheet(
             AnimatedVisibility(visible = !collapsed, enter = expandVertically(), exit = shrinkVertically()) {
                 Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (chartShown) {
-                        RainChart(summary, frames, shown?.step, live, palette, onSelect = timeline::select)
+                        RainChart(summary, frames, shown?.step, live, palette, onSelect = timeline::select, onScrub = timeline::setScrubbing)
                     } else {
-                        FrameSlider(frames, shown?.step, onSelect = timeline::select)
+                        FrameSlider(frames, shown?.step, onSelect = timeline::select, onScrub = timeline::setScrubbing)
                     }
                     SheetLegend(ForecastChart.mapShowsReflectivity(product), palette)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

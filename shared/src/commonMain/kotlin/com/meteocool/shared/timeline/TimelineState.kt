@@ -39,6 +39,11 @@ class TimelineState(private val scope: CoroutineScope) {
     private val _playing = MutableStateFlow(false)
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
 
+    private val _scrubbing = MutableStateFlow(false)
+
+    /** Whether a finger is down on the chart or the slider, dragging the needle: the map then draws each step at once. */
+    val scrubbing: StateFlow<Boolean> = _scrubbing.asStateFlow()
+
     private val _product = MutableStateFlow(RadarProduct.DEFAULT)
     val product: StateFlow<RadarProduct> = _product.asStateFlow()
 
@@ -55,7 +60,9 @@ class TimelineState(private val scope: CoroutineScope) {
 
     private var loader: (suspend (RadarFrame) -> Unit)? = null
 
-    private var playFrom: Long? = null
+    /** The earliest step playback runs through ([setPlayFrom]), or null for every frame. */
+    var playFrom: Long? = null
+        private set
 
     /**
      * The earliest step playback runs through, or null for every frame. The sheet sets it to the
@@ -73,6 +80,11 @@ class TimelineState(private val scope: CoroutineScope) {
      */
     fun setLoader(load: (suspend (RadarFrame) -> Unit)?) {
         loader = load
+    }
+
+    /** Notes that the needle is being dragged ([scrubbing]): set on touch down, cleared on release. */
+    fun setScrubbing(active: Boolean) {
+        _scrubbing.value = active
     }
 
     fun setFrames(frames: RadarFrames) {
@@ -109,6 +121,8 @@ class TimelineState(private val scope: CoroutineScope) {
 
     fun play() {
         if (_playing.value || _frames.value.frames.isEmpty()) return
+        // Playing is gated and faded like any step, whatever a finger still holds.
+        _scrubbing.value = false
         _playing.value = true
         player = scope.launch {
             while (true) {

@@ -97,6 +97,29 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         RadarTrace.line { "prefetch-end composed=${places.size}" }
     }
 
+    /**
+     * [prefetch] for every frame of [frames], nearest first: their composed tiles at the places the map asked for
+     * [likeSignatures]' tiles, [PREFETCH_PARALLEL] at a time in all, in frame order. A tile is composed from its parts'
+     * downloads, kept in the stores, so the loop's steps find them. Stops starting tiles when cancelled (a pause, or
+     * a new view); those under way finish, as any prefetch's do. Returns how many tiles it covered.
+     */
+    suspend fun prefetchLoop(frames: List<ComposedFrame>, likeSignatures: Collection<String>): Int {
+        val urls = frames.flatMap { frame ->
+            register(frame)
+            composedPlaces(frame, likeSignatures).map { it.url }
+        }.distinct()
+        val start = TimeSource.Monotonic.markNow()
+        RadarTrace.line { "loop-prefetch start frames=${frames.size} tiles=${urls.size}" }
+        var finished = false
+        try {
+            LoopPrefetch.run(urls, PREFETCH_PARALLEL) { url -> composed(url, remember = false) }
+            finished = true
+        } finally {
+            RadarTrace.line { "loop-prefetch ${if (finished) "done" else "cancelled"} ms=${start.elapsedNow().inWholeMilliseconds}" }
+        }
+        return urls.size
+    }
+
     /** [progress] for a composed [frame], mounted under its signature, at the places the map asked for [likeSignatures]' tiles. */
     fun progress(frame: ComposedFrame, likeSignatures: Collection<String>): FrameReadiness.Progress {
         val expected = composedPlaces(frame, likeSignatures)
