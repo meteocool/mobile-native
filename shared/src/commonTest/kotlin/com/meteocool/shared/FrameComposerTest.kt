@@ -11,6 +11,7 @@ import com.meteocool.shared.radar.TileAddress
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.ValueTile
+import com.meteocool.shared.radar.ZoomPolicy
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.ln
@@ -185,7 +186,7 @@ class FrameComposerTest {
         assertNotEquals(key(FramePlan.of(frame, "classic")), key(FramePlan.of(frame, "nws")))
         assertNotEquals(FramePlan.of(frame, "classic").signature, FramePlan.of(frame, "nws").signature)
 
-        val seven = FramePlan.of(frame, "classic", maxZoom = FramePlan.PLAYBACK_MAX_ZOOM)
+        val seven = FramePlan.of(frame, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM)
         val nine = FramePlan.of(frame, "classic")
         assertEquals(7, seven.maxZoom)
         assertEquals(9, nine.maxZoom)
