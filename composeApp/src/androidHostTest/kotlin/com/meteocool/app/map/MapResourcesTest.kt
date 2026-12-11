@@ -17,6 +17,10 @@ import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.resource.MapResourceLoad
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.tan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -94,6 +98,55 @@ class MapResourcesTest {
                 },
             ),
         )
+    }
+
+    /** The tile id t's tile at [z] holding a place, under [cut]. */
+    private fun cutTile(cut: String, lon: Double, lat: Double, z: Int = 7): String {
+        val n = 1 shl z
+        val x = floor((lon / 180.0 + 1) / 2 * n).toInt()
+        val y = floor((ln(tan(PI / 4 + lat * PI / 360.0)) / PI + 1) / 2 * n).toInt()
+        return TileUrls.radar("t", "classic", "meteoradar", cut).replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y")
+    }
+
+    @Test
+    fun `a tile its cut leaves nothing of gets no content and no request`() = runBlocking {
+        val calls = AtomicInteger()
+        val tiles = MapResources(HttpClient(MockEngine { calls.incrementAndGet(); respondError(HttpStatusCode.NotFound) }))
+        // Switzerland's network over Hamburg; DWD over Utrecht on a step with the Dutch frame.
+        assertIs<MapResourceLoad.NoContent>(tiles.radar(cutTile("k-ch", 10.0, 53.55)))
+        assertIs<MapResourceLoad.NoContent>(tiles.radar(cutTile("h-nl", 5.12, 52.09, z = 10)))
+        assertEquals(0, calls.get())
+    }
+
+    @Test
+    fun `a partly cut tile has its cut pixels cleared`() {
+        val url = cutTile("k-ch", 8.54, 47.37) // Zurich's border tile
+        val (upstream, _) = TileUrls.paletteOf(url)!!
+        val image = Pixels(64, 64, IntArray(64 * 64) { -1 })
+        resources.cut(image, url, upstream)
+        val cleared = image.pixels.count { it == 0 }
+        assertTrue(cleared in 1 until 64 * 64, "cleared $cleared")
+        assertTrue(image.pixels.all { it == 0 || it == -1 })
+        // Not square: left uncut.
+        val odd = Pixels(64, 32, IntArray(64 * 32) { -1 })
+        resources.cut(odd, url, upstream)
+        assertTrue(odd.pixels.all { it == -1 })
+    }
+
+    @Test
+    fun `one tile under two cuts is two tiles`() = runBlocking {
+        val server = GatedServer()
+        val kept = cutTile("k-ch", 8.54, 47.37)
+        val holed = cutTile("h-ch", 8.54, 47.37)
+        assertTrue(kept != holed)
+        val a = async { server.tiles.radar(kept) }
+        val b = async { server.tiles.radar(holed) }
+        server.started.await()
+        withTimeout(5.seconds) { while (server.calls.get() < 2) kotlinx.coroutines.delay(10) }
+        server.release.complete(Unit)
+        a.await(); b.await()
+        // Each is fetched on its own: the cut is part of the tile's key, so one is never served the other's pixels.
+        assertEquals(2, server.calls.get())
     }
 
     @Test

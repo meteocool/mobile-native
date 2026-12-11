@@ -6,6 +6,7 @@ import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.ProductKind
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
+import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,8 +30,8 @@ class RadarLayerPlanTest {
         val later = frame(1_800_000_300, "b", listOf("ch-2", shared))
         val layers = RadarLayerPlan.layers(listOf(earlier, later), shown = later, palette = "classic")
         assertUnique(layers)
-        assertEquals(listOf("ch-1", shared, "a", "ch-2", "b"), layers.map { it.tileId })
-        // Shown with the later frame, and still under its own tile.
+        assertEquals(listOf("a", "ch-1", shared, "b", "ch-2"), layers.map { it.tileId })
+        // Shown with the later frame; under its own tile, which has that network's hole cut out.
         assertEquals(setOf(shared, "ch-2", "b"), layers.filter { it.visible }.map { it.tileId }.toSet())
     }
 
@@ -87,8 +88,8 @@ class RadarLayerPlanTest {
         val other = frame(3, "c")
         val layers = RadarLayerPlan.layers(listOf(other, before, next), shown = next, palette = "classic", held = before)
         assertEquals(setOf("n1", "a", "n2", "b"), layers.filter { it.visible }.map { it.tileId }.toSet())
-        // The shown frame, loaded last, is drawn on top.
-        assertEquals("b", layers.last().tileId)
+        // The shown frame, loaded last, is drawn on top, its networks over it.
+        assertEquals(listOf("b", "n2"), layers.takeLast(2).map { it.tileId })
     }
 
     @Test
@@ -103,20 +104,22 @@ class RadarLayerPlanTest {
     fun aLiveCapLimitsTheZoomAndIsPartOfTheLayerId() {
         val deep = TileIndex(mapOf(3 to TileIndex.Rows(0, 0, 8, 8, ""), 9 to TileIndex.Rows(0, 0, 512, 512, "")))
         val frame = RadarFrame(1, "dwd", 1, false, listOf("ch-1"), indexes = mapOf("dwd" to deep), networkCodes = mapOf("ch-1" to "ch"))
-        val live = RadarLayerPlan.layers(listOf(frame), frame, "classic", cap = 7)
-        assertEquals(listOf(7, 7), live.map { it.maxZoom })
-        assertEquals(listOf("radar-classic-ch-1-z7", "radar-classic-dwd-z7"), live.map { it.id })
-        assertFalse(live.last().has(8, 0, 0))
-        // An archive keeps the index's depth and the plain id.
+        val live = RadarLayerPlan.layers(listOf(frame), frame, "classic", capNetworks = true)
+        // DWD first and as deep as its index; the network on top, to z8 as core draws it.
+        assertEquals(listOf(9, 8), live.map { it.maxZoom })
+        assertEquals(listOf("radar-classic-dwd-h-ch", "radar-classic-ch-1-z8-k-ch"), live.map { it.id })
+        assertTrue(live.first().has(9, 0, 0))
+        assertFalse(live.last().has(9, 0, 0))
+        // An archive keeps the networks' depth and their plain id.
         val archive = RadarLayerPlan.layers(listOf(frame), frame, "classic")
-        assertEquals(listOf(null, 9), archive.map { it.maxZoom })
-        assertEquals("radar-classic-dwd", archive.last().id)
+        assertEquals(listOf(9, null), archive.map { it.maxZoom })
+        assertEquals("radar-classic-ch-1-k-ch", archive.last().id)
     }
 
     @Test
     fun aNetworkLayerIsKeptToItsCoverage() {
         val frame = RadarFrame(1, "dwd", 1, false, listOf("ch-1", "xx-1"), networkCodes = mapOf("ch-1" to "ch", "xx-1" to "xx"))
-        val (ch, unknown, dwd) = RadarLayerPlan.layers(listOf(frame), frame, "classic", cap = 7)
+        val (dwd, ch, unknown) = RadarLayerPlan.layers(listOf(frame), frame, "classic", capNetworks = true)
         assertEquals(NetworkCoverage.keep("ch"), ch.keep)
         assertEquals(NetworkCoverage.extent("ch"), ch.extent)
         // Zurich's z7 tile is Switzerland's; one over Hamburg is not.
@@ -125,5 +128,31 @@ class RadarLayerPlanTest {
         assertNull(unknown.keep)
         assertNull(dwd.keep)
         assertTrue(dwd.has(7, 67, 86))
+    }
+
+    @Test
+    fun dwdIsHoledByTheNetworksWithAFrameOnItsStep() {
+        val frame = RadarFrame(
+            1, "dwd", 1, false, listOf("nl-1", "ch-1", "ee-1"),
+            networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch", "ee-1" to "ee"),
+        )
+        val (dwd, nl, ch, ee) = RadarLayerPlan.layers(listOf(frame), frame, "classic")
+        // Estonia's radar reaches no DWD ground, so it cuts nothing; the others cut theirs, in a fixed order.
+        assertEquals(TileCut(holes = listOf("ch", "nl")), dwd.cut)
+        assertEquals(TileCut(keep = "nl"), nl.cut)
+        assertEquals(TileCut(keep = "ch"), ch.cut)
+        assertEquals(TileCut(keep = "ee"), ee.cut)
+        assertEquals(TileUrls.radar("dwd", "classic", frame.bucket, "h-ch.nl"), dwd.url)
+        // A forecast frame carries no networks: DWD is drawn whole.
+        val forecast = RadarFrame(2, "fc", 2, true, emptyList())
+        assertNull(RadarLayerPlan.layers(listOf(forecast), forecast, "classic").single().cut)
+    }
+
+    @Test
+    fun networksOutOfViewAreLeftOutButStillHoleDwd() {
+        val frame = RadarFrame(1, "dwd", 1, false, listOf("nl-1", "ch-1"), networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch"))
+        val layers = RadarLayerPlan.layers(listOf(frame), frame, "classic", networksInView = setOf("nl"))
+        assertEquals(listOf("dwd", "nl-1"), layers.map { it.tileId })
+        assertEquals(TileCut(holes = listOf("ch", "nl")), layers.first().cut)
     }
 }
