@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Velkommen til meteocool</string>
+    <string name="onboarding_feature_radar_title">Direkteradar</string>
+    <string name="onboarding_feature_radar_text">Regn og tordenvær mens det skjer, oppdatert med noen minutters mellomrom.</string>
+    <string name="onboarding_feature_nowcast_title">Korttidsvarsel</string>
+    <string name="onboarding_feature_nowcast_text">Se hvor regnet er på vei. Vår erfaring er at de første 45 minuttene treffer ganske godt.</string>
+    <string name="onboarding_feature_alerts_title">Regnvarsling</string>
+    <string name="onboarding_feature_alerts_text">Et varsel før regnet når deg, som forsvinner så snart regnet gir seg.</string>
+    <string name="onboarding_feature_free_title">Gratis og åpen kildekode</string>
+    <string name="onboarding_feature_free_text">Utviklet og drevet av frivillige på fritiden.</string>
+    <string name="onboarding_location_title">Tilgang til posisjon</string>
+    <string name="onboarding_location_text">For å vise hvor du er på kartet, trenger vi tillatelse til å bruke posisjonen din.\n\nVi kommer aldri til å dele posisjonsdataene dine.</string>
+    <string name="onboarding_location_allow">Gi tilgang til posisjon</string>
+    <string name="onboarding_alerts_text">Få et varsel like før det begynner å regne der du er, også når meteocool er lukket.\n\nDa vil enheten også be om tilgang til posisjonen din i bakgrunnen. Ikke bekymre deg, det tapper ikke batteriet.\n\nmeteocool er ikke en offisiell varslingstjeneste.</string>
+    <string name="onboarding_alerts_allow">Si fra før det regner!</string>
+    <string name="onboarding_settings_footnote">Du kan endre dette når som helst i Innstillinger.</string>
+    <string name="onboarding_continue">Fortsett</string>
+    <string name="onboarding_not_now">Ikke nå</string>
+</resources>

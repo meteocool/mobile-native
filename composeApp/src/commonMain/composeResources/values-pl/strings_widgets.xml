@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Prognoza opadów</string>
+    <string name="widget_kind_clock">Zegar deszczu</string>
+    <string name="widget_kind_places">Miejsca</string>
+    <string name="widget_setup_title">Skonfiguruj widżet: %1$s</string>
+    <string name="widget_place">Miejsce</string>
+    <string name="widget_places">Miejsca</string>
+    <string name="widget_current_location">Obecna lokalizacja</string>
+    <string name="widget_use_current">Użyj bieżącej lokalizacji</string>
+    <string name="widget_pick_on_map">Wybierz na mapie</string>
+    <string name="widget_pick_help">Przesuń mapę, aż znacznik znajdzie się na miejscu.</string>
+    <string name="widget_pick_confirm">Użyj tego miejsca</string>
+    <string name="widget_search_hint">Miasto lub miejsce</string>
+    <string name="widget_search">Szukaj</string>
+    <string name="widget_search_failed">Wyszukiwanie jest teraz niedostępne. Zamiast tego wybierz miejsce na mapie.</string>
+    <string name="widget_search_empty">Nie znaleziono miejsc.</string>
+    <string name="widget_remove">Usuń %1$s</string>
+    <string name="widget_places_help">W wysokim widżecie Miejsca mieści się do sześciu miejsc; mniejsze rozmiary pokazują mniej.</string>
+    <string name="widget_range">Zakres czasu</string>
+    <string name="widget_range_hour">Następna godzina</string>
+    <string name="widget_range_two_hours">Następne 2 godziny</string>
+    <string name="widget_range_around_now">Ostatnie pół godziny i następne 90 minut</string>
+    <string name="widget_range_all">Ostatnie 2 godziny i następne 2 godziny</string>
+    <string name="widget_area">Obszar mapy</string>
+    <string name="widget_area_local">Lokalnie · ok. 40 km</string>
+    <string name="widget_area_regional">Regionalnie · ok. 150 km</string>
+    <string name="widget_area_wide">Szeroko · ok. 400 km</string>
+    <string name="widget_area_country">Kraj · ok. 1200 km</string>
+    <string name="widget_overlay">Na mapie</string>
+    <string name="widget_overlay_map">Tylko mapa</string>
+    <string name="widget_overlay_next">Następny deszcz</string>
+    <string name="widget_overlay_chart">Następny deszcz i wykres</string>
+    <string name="widget_dial">Tarcza</string>
+    <string name="widget_dial_one">Jedna godzina</string>
+    <string name="widget_dial_two">Dwie godziny</string>
+    <string name="widget_intensity">Natężenie deszczu</string>
+    <string name="widget_intensity_app">Jak w aplikacji</string>
+    <string name="widget_show_map">Pokaż mapę radarową</string>
+    <string name="widget_save">Dodaj widżet</string>
+    <string name="widget_cancel">Anuluj</string>
+</resources>

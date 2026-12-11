@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Deszcz na teraz</string>
+    <string name="widget_description">Kiedy w twojej lokalizacji zacznie lub przestanie padać, w ciągu najbliższych dwóch godzin.</string>
+    <string name="widget_loading">Wczytywanie…</string>
+    <string name="widget_refresh">Odśwież</string>
+    <string name="widget_now">Teraz</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s za %2$d min</string>
+    <string name="widget_starts_now">%1$s zaczyna się teraz</string>
+    <string name="widget_raining">%1$s teraz</string>
+    <string name="widget_dry">Brak deszczu w ciągu najbliższych 2 godzin</string>
+    <string name="widget_unavailable">Dane pogodowe są niedostępne lub nieaktualne</string>
+    <string name="widget_no_location">Lokalizacja niedostępna. Otwórz meteocool.</string>
+    <string name="widget_peak">do %1$s</string>
+    <string name="widget_updated">aktualizacja %1$s</string>
+    <string name="widget_level_light">Słaby deszcz</string>
+    <string name="widget_level_rain">Deszcz</string>
+    <string name="widget_level_heavy">Silny deszcz</string>
+    <string name="widget_level_very_heavy">Bardzo silny deszcz</string>
+</resources>

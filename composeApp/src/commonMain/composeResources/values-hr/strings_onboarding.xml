@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Dobro došli u meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar uživo</string>
+    <string name="onboarding_feature_radar_text">Kiša i grmljavina u stvarnom vremenu, osvježeno svakih nekoliko minuta.</string>
+    <string name="onboarding_feature_nowcast_title">Kratkoročna prognoza</string>
+    <string name="onboarding_feature_nowcast_text">Prati kamo se kiša kreće. Prema našem iskustvu, prvih 45 minuta prilično je točno.</string>
+    <string name="onboarding_feature_alerts_title">Upozorenja na kišu</string>
+    <string name="onboarding_feature_alerts_text">Upozorenje prije nego što kiša stigne do tebe, koje nestaje čim kiša prestane.</string>
+    <string name="onboarding_feature_free_title">Besplatno i otvorenog koda</string>
+    <string name="onboarding_feature_free_text">Razvijaju ga i održavaju volonteri u slobodno vrijeme.</string>
+    <string name="onboarding_location_title">Pristup lokaciji</string>
+    <string name="onboarding_location_text">Da bismo prikazali tvoju trenutačnu lokaciju na karti, trebamo tvoje dopuštenje.\n\nTvoje podatke o lokaciji nikada nećemo dijeliti.</string>
+    <string name="onboarding_location_allow">Dopusti pristup lokaciji</string>
+    <string name="onboarding_alerts_text">Primi obavijest malo prije nego što počne kišiti ondje gdje jesi, čak i kad je meteocool zatvoren.\n\nZa to će tvoj uređaj zatražiti i pristup lokaciji u pozadini. Bez brige, to ti neće isprazniti bateriju.\n\nmeteocool nije službena služba za upozorenja.</string>
+    <string name="onboarding_alerts_allow">Javi mi prije kiše!</string>
+    <string name="onboarding_settings_footnote">To uvijek možeš promijeniti u Postavkama.</string>
+    <string name="onboarding_continue">Nastavi</string>
+    <string name="onboarding_not_now">Ne sada</string>
+</resources>

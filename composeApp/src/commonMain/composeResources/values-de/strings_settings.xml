@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_cancel">Abbrechen</string>
+    <string name="settings_back">Zurück</string>
+
+    <string name="settings_general">Allgemein</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_theme_system">Systemstandard</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_units">Einheiten</string>
+    <string name="settings_units_metric">Metrisch (mm/h)</string>
+    <string name="settings_units_imperial">Imperial (in/h)</string>
+
+    <string name="settings_map">Karte</string>
+    <string name="settings_palette">Radar-Farbschema</string>
+    <string name="settings_palette_classic">meteocool klassisch</string>
+    <string name="settings_palette_nws">NWS</string>
+    <string name="settings_palette_pyart_stepseq">Py-ART StepSeq</string>
+    <string name="settings_palette_homeyer">Homeyer-Regenbogen</string>
+    <string name="settings_palette_lang">Lang-Regenbogen</string>
+    <string name="settings_rotate">Drehen mit zwei Fingern</string>
+    <string name="settings_rotate_summary">Die Karte mit zwei Fingern drehen. Aus: Norden bleibt oben.</string>
+
+    <string name="settings_alerts">Regenwarnungen</string>
+    <string name="settings_alerts_summary">Benachrichtigungen, bevor der Regen dich erreicht</string>
+
+    <string name="settings_about">Über</string>
+    <string name="settings_github">Mitmachen auf GitHub</string>
+    <string name="settings_feedback">Feedback und Support</string>
+    <string name="settings_about_meteocool">Über meteocool</string>
+    <string name="settings_privacy">Impressum &amp; Datenschutzerklärung</string>
+    <string name="settings_sources">Datenquellen &amp; Lizenzen</string>
+    <string name="settings_licences">Open-Source-Lizenzen</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <string name="settings_sources_footer">Die Anbieter unterstützen meteocool nicht ausdrücklich und übernehmen keine Gewähr. Tippe auf eine Quelle für ihre Lizenz.</string>
+    <string name="settings_licences_footer">Die Lizenzen von meteocool und der Software und Materialien, auf denen es aufbaut. Tippe auf eine, um sie zu lesen.</string>
+    <string name="settings_licence_app">meteocool-App</string>
+
+    <string name="settings_source_dwd">Radar Deutschland, Gewitterzellen, Mesozyklonen · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_meteoswiss">Radar Schweiz · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_meteofrance">Radar Frankreich · Licence Ouverte 2.0 (Etalab), bearbeitet</string>
+    <string name="settings_source_chmi">Radar Tschechien · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_imgw">Radar Polen · CC BY 4.0. Datenquelle ist das Institut für Meteorologie und Wasserwirtschaft – Nationales Forschungsinstitut (IMGW-PIB). Die Daten wurden von meteocool verarbeitet.</string>
+    <string name="settings_source_rmi">Radar Belgien (Jabbeke, Wideumont) · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_vmm">Radar Belgien (Helchteren) · CC BY 4.0 / Modellicentie Gratis Hergebruik v1.0, bearbeitet</string>
+    <string name="settings_source_shmu">Radar Slowakei · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_lhmt">Radar Litauen · CC BY 4.0 / CC BY-SA 4.0, bearbeitet</string>
+    <string name="settings_source_kaur">Radar Estland · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_met_eireann">Radar Irland · Copyright Met Éireann. Quelle: www.met.ie. Veröffentlicht unter der Lizenz Creative Commons Namensnennung 4.0 International (CC BY 4.0). Die Daten wurden bearbeitet: von meteocool zusammengesetzt, umprojiziert, von Bodenechos und Störpunkten bereinigt und eingefärbt.</string>
+    <string name="settings_source_dhmz">Radar Kroatien · Izvor: DHMZ. CC BY 4.0 / Otvorena dozvola, bearbeitet</string>
+    <string name="settings_source_dmi">Radar Dänemark · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_knmi">Radar Niederlande (Den Helder, Herwijnen) · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_fmi">Radar Finnland · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_smhi">Radar Schweden · CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_met_norway">Radar Norwegen · Basierend auf Daten von MET Norway. NLOD 2.0 / CC BY 4.0, bearbeitet</string>
+    <string name="settings_source_eumetnet">Radar Schweiz, Frankreich, Tschechien, Polen, Belgien, Slowakei, Litauen, Estland, Irland, Kroatien, Dänemark, Niederlande, Finnland, Schweden und Norwegen, darüber bezogen</string>
+    <string name="settings_source_noaa">Radar USA und südliches Kanada · gemeinfrei. Aus dem MRMS-Mosaik des NOAA NSSL und vom National Weather Service der NOAA, von meteocool verarbeitet, also nicht die Originaldaten der NOAA. Die NOAA befürwortet meteocool nicht.</string>
+    <string name="settings_source_environment_canada">Radar südliches Kanada, im MRMS-Mosaik · Canadian radar data was provided courtesy of Environment Canada</string>
+    <string name="settings_source_blitzortung">Blitze · CC BY-SA 4.0, bearbeitet</string>
+    <string name="settings_source_osm">Kartendaten · ODbL</string>
+    <string name="settings_source_protomaps">Schema der Kartenkacheln und Schriftzeichen</string>
+    <string name="settings_experimental">Experimentell</string>
+    <string name="settings_backend">Backend</string>
+    <string name="settings_backend_production">meteocool (Standard)</string>
+    <string name="settings_backend_experimental">meteocool next (experimentell)</string>
+    <string name="settings_backend_summary">Experimentell: Radar, Vorhersagen, Blitze und Stationen vom nächsten meteocool-Backend, das langsamer oder nicht erreichbar sein kann. Regenalarme, geteilte Links und die Grundkarte bleiben beim Standard-Backend. Wirkt nach einem Neustart der App.</string>
+    <string name="settings_backend_restart">Starte die App neu, um das Backend zu wechseln.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Dážď teraz</string>
+    <string name="widget_description">Kedy na tvojom mieste začne alebo prestane pršať, na najbližšie dve hodiny.</string>
+    <string name="widget_loading">Načítava sa…</string>
+    <string name="widget_refresh">Obnoviť</string>
+    <string name="widget_now">Teraz</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s o %2$d min</string>
+    <string name="widget_starts_now">%1$s začína teraz</string>
+    <string name="widget_raining">%1$s práve teraz</string>
+    <string name="widget_dry">V najbližších 2 hodinách sa dážď neočakáva</string>
+    <string name="widget_unavailable">Údaje o počasí chýbajú alebo sú zastarané</string>
+    <string name="widget_no_location">Poloha nie je dostupná. Otvor meteocool.</string>
+    <string name="widget_peak">až %1$s</string>
+    <string name="widget_updated">aktualizované %1$s</string>
+    <string name="widget_level_light">Slabý dážď</string>
+    <string name="widget_level_rain">Dážď</string>
+    <string name="widget_level_heavy">Silný dážď</string>
+    <string name="widget_level_very_heavy">Veľmi silný dážď</string>
+</resources>

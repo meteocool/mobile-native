@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">Mapa radarowa wokół miejsca z informacją, kiedy deszcz zacznie się lub skończy.</string>
+    <string name="widget_forecast_name">Prognoza opadów</string>
+    <string name="widget_forecast_description">Prognoza deszczu dla miejsca jako wykres, opcjonalnie z mapą.</string>
+    <string name="widget_clock_name">Zegar deszczu</string>
+    <string name="widget_clock_description">Deszcz w ciągu najbliższej godziny lub dwóch dla jednego miejsca, na tarczy zegara.</string>
+    <string name="widget_places_name">Miejsca</string>
+    <string name="widget_places_description">Kiedy deszcz zacznie się lub skończy, dla maksymalnie sześciu miejsc.</string>
+    <string name="widget_set_up">Dotknij, aby skonfigurować ten widżet</string>
+    <string name="widget_edit">Zmień widżet</string>
+    <string name="widget_current_place">Obecna lokalizacja</string>
+    <string name="widget_rain_until">Deszcz do %1$s</string>
+    <string name="widget_rain_continues">Deszcz nie ustaje</string>
+    <string name="widget_rain_from">Deszcz od %1$s</string>
+    <string name="widget_dry_through">Sucho do %1$s</string>
+    <string name="widget_as_of">Prognoza z %1$s</string>
+    <string name="widget_tap_refresh">Dotknij ↻, aby odświeżyć</string>
+    <string name="widget_hours">%1$d godz.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Ilmatööriistad</string>
+    <string name="rain_monitor">Vihma olek</string>
+    <string name="rain_monitor_help">Kontrollib iga minut vihma sinu praeguses asukohas, kuni see leht on avatud.</string>
+    <string name="rain_checking">Kontrollin vihma…</string>
+    <string name="rain_refresh">Värskenda</string>
+    <string name="rain_starts">Algab kell %1$s</string>
+    <string name="rain_until">Vihm kuni %1$s</string>
+    <string name="rain_continues">Jätkub kogu prognoosi ajal</string>
+    <string name="rain_dry_through">Vihma ei ole oodata kuni %1$s</string>
+    <string name="rain_unavailable">Vihmaprognoos pole saadaval</string>
+</resources>

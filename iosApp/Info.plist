@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Required by Compose Multiplatform (PlistSanityCheck); Xcode has no INFOPLIST_KEY_ build setting for it. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<!-- Rain alerts: the background check, and the position while the app is closed. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.meteocool.mobile.rain-alerts</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>meteocool checks the rain forecast where you are while the app is closed, to warn you before rain starts.</string>
+	<!-- Map links: meteocool://map?… (universal links for app.meteocool.com need an Apple team; see docs/ARCHITECTURE.md). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.meteocool.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>meteocool</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

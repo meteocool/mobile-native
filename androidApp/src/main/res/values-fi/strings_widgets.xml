@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Tutka</string>
+    <string name="widget_radar_description">Tutkakartta paikan ympäriltä ja tieto, milloin sade alkaa tai loppuu.</string>
+    <string name="widget_forecast_name">Sade-ennuste</string>
+    <string name="widget_forecast_description">Paikan sade-ennuste kaaviona, halutessasi kartan kanssa.</string>
+    <string name="widget_clock_name">Sadekello</string>
+    <string name="widget_clock_description">Seuraavan tunnin tai kahden sade paikalle kellotaulussa.</string>
+    <string name="widget_places_name">Paikat</string>
+    <string name="widget_places_description">Milloin sade alkaa tai loppuu, enintään kuudelle paikalle.</string>
+    <string name="widget_set_up">Määritä widget napauttamalla</string>
+    <string name="widget_edit">Muokkaa widgetiä</string>
+    <string name="widget_current_place">Nykyinen sijainti</string>
+    <string name="widget_rain_until">Sadetta klo %1$s asti</string>
+    <string name="widget_rain_continues">Sade jatkuu</string>
+    <string name="widget_rain_from">Sadetta alkaen klo %1$s</string>
+    <string name="widget_dry_through">Poutaa %1$s asti</string>
+    <string name="widget_as_of">Ennuste klo %1$s</string>
+    <string name="widget_tap_refresh">Päivitä napauttamalla ↻</string>
+    <string name="widget_hours">%1$d h</string>
+</resources>

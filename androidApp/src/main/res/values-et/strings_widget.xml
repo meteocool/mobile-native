@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Vihm praegu</string>
+    <string name="widget_description">Millal vihm sinu asukohas algab või lõpeb, järgmise kahe tunni jooksul.</string>
+    <string name="widget_loading">Laadimine…</string>
+    <string name="widget_refresh">Värskenda</string>
+    <string name="widget_now">Praegu</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s %2$d min pärast</string>
+    <string name="widget_starts_now">%1$s algab praegu</string>
+    <string name="widget_raining">%1$s praegu</string>
+    <string name="widget_dry">Järgmise 2 tunni jooksul vihma ei oodata</string>
+    <string name="widget_unavailable">Ilmaandmed puuduvad või on aegunud</string>
+    <string name="widget_no_location">Asukoht puudub. Ava meteocool.</string>
+    <string name="widget_peak">kuni %1$s</string>
+    <string name="widget_updated">uuendatud %1$s</string>
+    <string name="widget_level_light">Nõrk vihm</string>
+    <string name="widget_level_rain">Vihm</string>
+    <string name="widget_level_heavy">Tugev vihm</string>
+    <string name="widget_level_very_heavy">Väga tugev vihm</string>
+</resources>

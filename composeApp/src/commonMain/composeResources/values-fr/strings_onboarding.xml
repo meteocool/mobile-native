@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Bienvenue sur meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar en direct</string>
+    <string name="onboarding_feature_radar_text">La pluie et les orages en temps réel, mis à jour toutes les quelques minutes.</string>
+    <string name="onboarding_feature_nowcast_title">Prévision immédiate</string>
+    <string name="onboarding_feature_nowcast_text">Suivez la trajectoire de la pluie. D'expérience, les 45 premières minutes sont très fiables.</string>
+    <string name="onboarding_feature_alerts_title">Alertes pluie</string>
+    <string name="onboarding_feature_alerts_text">Un avertissement avant que la pluie ne vous atteigne, qui disparaît dès qu'elle s'arrête.</string>
+    <string name="onboarding_feature_free_title">Gratuit et open source</string>
+    <string name="onboarding_feature_free_text">Développé et exploité par des bénévoles sur leur temps libre.</string>
+    <string name="onboarding_location_title">Accès à la position</string>
+    <string name="onboarding_location_text">Pour afficher votre position actuelle sur la carte, nous avons besoin de votre autorisation.\n\nNous ne partagerons jamais vos données de position.</string>
+    <string name="onboarding_location_allow">Autoriser l'accès à la position</string>
+    <string name="onboarding_alerts_text">Soyez averti peu avant qu'il ne commence à pleuvoir là où vous êtes, même quand meteocool est fermé.\n\nPour cela, votre appareil demandera aussi l'accès à la position en arrière-plan. Pas d'inquiétude, cela ne videra pas votre batterie.\n\nmeteocool n'est pas un service d'alerte officiel.</string>
+    <string name="onboarding_alerts_allow">Prévenez-moi avant la pluie !</string>
+    <string name="onboarding_settings_footnote">Vous pouvez modifier cela à tout moment dans les paramètres.</string>
+    <string name="onboarding_continue">Continuer</string>
+    <string name="onboarding_not_now">Plus tard</string>
+</resources>

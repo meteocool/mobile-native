@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radaras</string>
+    <string name="widget_radar_description">Radaro žemėlapis aplink vietą su lietaus pradžia ar pabaiga.</string>
+    <string name="widget_forecast_name">Lietaus prognozė</string>
+    <string name="widget_forecast_description">Lietaus prognozė vietai kaip diagrama, pasirinktinai su žemėlapiu.</string>
+    <string name="widget_clock_name">Lietaus laikrodis</string>
+    <string name="widget_clock_description">Kitos vienos ar dviejų valandų lietus vienai vietai ant laikrodžio ciferblato.</string>
+    <string name="widget_places_name">Vietos</string>
+    <string name="widget_places_description">Kada lietus prasideda ar baigiasi, iki šešių vietų.</string>
+    <string name="widget_set_up">Bakstelėk, kad nustatytum šį valdiklį</string>
+    <string name="widget_edit">Keisti valdiklį</string>
+    <string name="widget_current_place">Dabartinė vieta</string>
+    <string name="widget_rain_until">Lietus iki %1$s</string>
+    <string name="widget_rain_continues">Lietus tęsiasi</string>
+    <string name="widget_rain_from">Lietus nuo %1$s</string>
+    <string name="widget_dry_through">Sausa iki %1$s</string>
+    <string name="widget_as_of">Prognozė %1$s</string>
+    <string name="widget_tap_refresh">Bakstelėk ↻, kad atnaujintum</string>
+    <string name="widget_hours">%1$d val.</string>
+</resources>

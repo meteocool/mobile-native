@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Kiša sada</string>
+    <string name="widget_description">Kada kiša počinje ili prestaje na tvojoj lokaciji, u sljedeća dva sata.</string>
+    <string name="widget_loading">Učitavanje…</string>
+    <string name="widget_refresh">Osvježi</string>
+    <string name="widget_now">Sada</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s za %2$d min</string>
+    <string name="widget_starts_now">%1$s počinje sada</string>
+    <string name="widget_raining">%1$s sada</string>
+    <string name="widget_dry">Kiša se ne očekuje u sljedeća 2 sata</string>
+    <string name="widget_unavailable">Vremenski podaci nedostaju ili su zastarjeli</string>
+    <string name="widget_no_location">Lokacija nije dostupna. Otvori meteocool.</string>
+    <string name="widget_peak">do %1$s</string>
+    <string name="widget_updated">ažurirano %1$s</string>
+    <string name="widget_level_light">Slaba kiša</string>
+    <string name="widget_level_rain">Kiša</string>
+    <string name="widget_level_heavy">Jaka kiša</string>
+    <string name="widget_level_very_heavy">Vrlo jaka kiša</string>
+</resources>

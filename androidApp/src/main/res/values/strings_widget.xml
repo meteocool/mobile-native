@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Rain nowcast</string>
+    <string name="widget_description">When rain starts or stops at your location, over the next two hours.</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_now">now</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s in %2$d min</string>
+    <string name="widget_starts_now">%1$s starting now</string>
+    <string name="widget_raining">%1$s now</string>
+    <string name="widget_dry">No rain expected in the next 2 hours</string>
+    <string name="widget_unavailable">Weather data unavailable or outdated</string>
+    <string name="widget_no_location">Location unavailable. Open meteocool.</string>
+    <string name="widget_peak">up to %1$s</string>
+    <string name="widget_updated">updated %1$s</string>
+    <string name="widget_level_light">Light rain</string>
+    <string name="widget_level_rain">Rain</string>
+    <string name="widget_level_heavy">Heavy rain</string>
+    <string name="widget_level_very_heavy">Very heavy rain</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Orų įrankiai</string>
+    <string name="rain_monitor">Lietaus būsena</string>
+    <string name="rain_monitor_help">Kol šis puslapis atidarytas, kas minutę tikrina lietų tavo dabartinėje vietoje.</string>
+    <string name="rain_checking">Tikrinamas lietus…</string>
+    <string name="rain_refresh">Atnaujinti</string>
+    <string name="rain_starts">Prasidės %1$s</string>
+    <string name="rain_until">Lietus iki %1$s</string>
+    <string name="rain_continues">Tęsis visą prognozės laikotarpį</string>
+    <string name="rain_dry_through">Lietaus nenumatoma iki %1$s</string>
+    <string name="rain_unavailable">Lietaus prognozė nepasiekiama</string>
+</resources>

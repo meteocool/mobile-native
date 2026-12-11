@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Déšť teď</string>
+    <string name="widget_description">Kdy na tvém místě začne nebo přestane pršet, na příští dvě hodiny.</string>
+    <string name="widget_loading">Načítání…</string>
+    <string name="widget_refresh">Obnovit</string>
+    <string name="widget_now">Teď</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s za %2$d min</string>
+    <string name="widget_starts_now">%1$s začíná teď</string>
+    <string name="widget_raining">%1$s právě teď</string>
+    <string name="widget_dry">V příštích 2 hodinách se déšť nečeká</string>
+    <string name="widget_unavailable">Údaje o počasí chybí nebo jsou zastaralé</string>
+    <string name="widget_no_location">Poloha není dostupná. Otevři meteocool.</string>
+    <string name="widget_peak">až %1$s</string>
+    <string name="widget_updated">aktualizováno %1$s</string>
+    <string name="widget_level_light">Slabý déšť</string>
+    <string name="widget_level_rain">Déšť</string>
+    <string name="widget_level_heavy">Silný déšť</string>
+    <string name="widget_level_very_heavy">Velmi silný déšť</string>
+</resources>

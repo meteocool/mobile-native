@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Witaj w meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar na żywo</string>
+    <string name="onboarding_feature_radar_text">Deszcz i burze w czasie rzeczywistym, aktualizowane co kilka minut.</string>
+    <string name="onboarding_feature_nowcast_title">Nowcasting</string>
+    <string name="onboarding_feature_nowcast_text">Śledź, dokąd przesuwa się deszcz. Z naszego doświadczenia pierwsze 45 minut jest bardzo trafne.</string>
+    <string name="onboarding_feature_alerts_title">Ostrzeżenia przed deszczem</string>
+    <string name="onboarding_feature_alerts_text">Ostrzeżenie, zanim dotrze do ciebie deszcz, które znika, gdy tylko przestanie padać.</string>
+    <string name="onboarding_feature_free_title">Bezpłatnie i open source</string>
+    <string name="onboarding_feature_free_text">Tworzone i utrzymywane przez wolontariuszy w ich wolnym czasie.</string>
+    <string name="onboarding_location_title">Dostęp do lokalizacji</string>
+    <string name="onboarding_location_text">Aby pokazać twoją aktualną lokalizację na mapie, potrzebujemy twojej zgody.\n\nNigdy nie udostępniamy twoich danych o lokalizacji.</string>
+    <string name="onboarding_location_allow">Zezwól na dostęp do lokalizacji</string>
+    <string name="onboarding_alerts_text">Otrzymuj ostrzeżenie tuż przed tym, jak zacznie padać tam, gdzie jesteś, nawet gdy meteocool jest zamknięte.\n\nDlatego urządzenie poprosi też o dostęp do lokalizacji w tle. Bez obaw, nie rozładuje to baterii.\n\nmeteocool nie jest oficjalnym serwisem ostrzegawczym.</string>
+    <string name="onboarding_alerts_allow">Ostrzeż mnie przed deszczem!</string>
+    <string name="onboarding_settings_footnote">Możesz to zmienić w każdej chwili w ustawieniach.</string>
+    <string name="onboarding_continue">Dalej</string>
+    <string name="onboarding_not_now">Nie teraz</string>
+</resources>

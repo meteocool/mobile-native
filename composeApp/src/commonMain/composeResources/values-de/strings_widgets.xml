@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Regenvorhersage</string>
+    <string name="widget_kind_clock">Regenuhr</string>
+    <string name="widget_kind_places">Orte</string>
+    <string name="widget_setup_title">Widget einrichten: %1$s</string>
+    <string name="widget_place">Ort</string>
+    <string name="widget_places">Orte</string>
+    <string name="widget_current_location">Aktueller Standort</string>
+    <string name="widget_use_current">Aktuellen Standort verwenden</string>
+    <string name="widget_pick_on_map">Auf der Karte wählen</string>
+    <string name="widget_pick_help">Verschiebe die Karte, bis die Markierung auf dem Ort liegt.</string>
+    <string name="widget_pick_confirm">Diesen Ort verwenden</string>
+    <string name="widget_search_hint">Stadt oder Ort</string>
+    <string name="widget_search">Suchen</string>
+    <string name="widget_search_failed">Die Suche ist gerade nicht verfügbar. Wähle den Ort stattdessen auf der Karte.</string>
+    <string name="widget_search_empty">Keine Orte gefunden.</string>
+    <string name="widget_remove">%1$s entfernen</string>
+    <string name="widget_places_help">Bis zu sechs Orte passen in ein hohes Orte-Widget; kleinere zeigen weniger.</string>
+    <string name="widget_range">Zeitraum</string>
+    <string name="widget_range_hour">Nächste Stunde</string>
+    <string name="widget_range_two_hours">Nächste 2 Stunden</string>
+    <string name="widget_range_around_now">Letzte halbe Stunde und nächste 90 Minuten</string>
+    <string name="widget_range_all">Letzte 2 Stunden und nächste 2 Stunden</string>
+    <string name="widget_area">Kartenausschnitt</string>
+    <string name="widget_area_local">Lokal · etwa 40 km</string>
+    <string name="widget_area_regional">Regional · etwa 150 km</string>
+    <string name="widget_area_wide">Weit · etwa 400 km</string>
+    <string name="widget_area_country">Land · etwa 1.200 km</string>
+    <string name="widget_overlay">Auf der Karte</string>
+    <string name="widget_overlay_map">Nur Karte</string>
+    <string name="widget_overlay_next">Nächster Regen</string>
+    <string name="widget_overlay_chart">Nächster Regen und Diagramm</string>
+    <string name="widget_dial">Zifferblatt</string>
+    <string name="widget_dial_one">Eine Stunde</string>
+    <string name="widget_dial_two">Zwei Stunden</string>
+    <string name="widget_intensity">Regenintensität</string>
+    <string name="widget_intensity_app">Wie in der App</string>
+    <string name="widget_show_map">Radarkarte anzeigen</string>
+    <string name="widget_save">Widget hinzufügen</string>
+    <string name="widget_cancel">Abbrechen</string>
+</resources>

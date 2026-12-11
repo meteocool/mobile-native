@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Regn lige nu</string>
+    <string name="widget_description">Hvornår regnen starter eller stopper på din placering de næste to timer.</string>
+    <string name="widget_loading">Indlæser…</string>
+    <string name="widget_refresh">Opdater</string>
+    <string name="widget_now">Nu</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s om %2$d min.</string>
+    <string name="widget_starts_now">%1$s begynder nu</string>
+    <string name="widget_raining">%1$s nu</string>
+    <string name="widget_dry">Ingen regn ventet de næste 2 timer</string>
+    <string name="widget_unavailable">Vejrdata mangler eller er forældede</string>
+    <string name="widget_no_location">Placering ikke tilgængelig. Åbn meteocool.</string>
+    <string name="widget_peak">op til %1$s</string>
+    <string name="widget_updated">opdateret %1$s</string>
+    <string name="widget_level_light">Let regn</string>
+    <string name="widget_level_rain">Regn</string>
+    <string name="widget_level_heavy">Kraftig regn</string>
+    <string name="widget_level_very_heavy">Meget kraftig regn</string>
+</resources>

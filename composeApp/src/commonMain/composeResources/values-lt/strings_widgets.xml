@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radaras</string>
+    <string name="widget_kind_forecast">Lietaus prognozė</string>
+    <string name="widget_kind_clock">Lietaus laikrodis</string>
+    <string name="widget_kind_places">Vietos</string>
+    <string name="widget_setup_title">Nustatyti valdiklį: %1$s</string>
+    <string name="widget_place">Vieta</string>
+    <string name="widget_places">Vietos</string>
+    <string name="widget_current_location">Dabartinė vieta</string>
+    <string name="widget_use_current">Naudoti dabartinę vietą</string>
+    <string name="widget_pick_on_map">Pasirinkti žemėlapyje</string>
+    <string name="widget_pick_help">Stumdyk žemėlapį, kol žymeklis bus ant vietos.</string>
+    <string name="widget_pick_confirm">Naudoti šią vietą</string>
+    <string name="widget_search_hint">Miestas arba vieta</string>
+    <string name="widget_search">Ieškoti</string>
+    <string name="widget_search_failed">Paieška šiuo metu nepasiekiama. Vietoj to pasirink vietą žemėlapyje.</string>
+    <string name="widget_search_empty">Vietų nerasta.</string>
+    <string name="widget_remove">Pašalinti %1$s</string>
+    <string name="widget_places_help">Į aukštą valdiklį Vietos telpa iki šešių vietų; mažesni dydžiai rodo mažiau.</string>
+    <string name="widget_range">Laikotarpis</string>
+    <string name="widget_range_hour">Kita valanda</string>
+    <string name="widget_range_two_hours">Kitos 2 valandos</string>
+    <string name="widget_range_around_now">Paskutinis pusvalandis ir kitos 90 minučių</string>
+    <string name="widget_range_all">Paskutinės 2 valandos ir kitos 2 valandos</string>
+    <string name="widget_area">Žemėlapio sritis</string>
+    <string name="widget_area_local">Vietinis · apie 40 km</string>
+    <string name="widget_area_regional">Regioninis · apie 150 km</string>
+    <string name="widget_area_wide">Platus · apie 400 km</string>
+    <string name="widget_area_country">Šalis · apie 1200 km</string>
+    <string name="widget_overlay">Žemėlapyje</string>
+    <string name="widget_overlay_map">Tik žemėlapis</string>
+    <string name="widget_overlay_next">Kitas lietus</string>
+    <string name="widget_overlay_chart">Kitas lietus ir diagrama</string>
+    <string name="widget_dial">Ciferblatas</string>
+    <string name="widget_dial_one">Viena valanda</string>
+    <string name="widget_dial_two">Dvi valandos</string>
+    <string name="widget_intensity">Lietaus intensyvumas</string>
+    <string name="widget_intensity_app">Kaip programėlėje</string>
+    <string name="widget_show_map">Rodyti radaro žemėlapį</string>
+    <string name="widget_save">Pridėti valdiklį</string>
+    <string name="widget_cancel">Atšaukti</string>
+</resources>

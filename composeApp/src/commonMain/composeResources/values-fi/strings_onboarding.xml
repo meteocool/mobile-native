@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Tervetuloa meteocooliin</string>
+    <string name="onboarding_feature_radar_title">Reaaliaikainen tutka</string>
+    <string name="onboarding_feature_radar_text">Sade ja ukkoset sitä mukaa kuin ne tapahtuvat, päivittyy muutaman minuutin välein.</string>
+    <string name="onboarding_feature_nowcast_title">Lähiennuste</string>
+    <string name="onboarding_feature_nowcast_text">Seuraa, minne sade on menossa. Kokemuksemme mukaan ensimmäiset 45 minuuttia osuvat aika hyvin kohdalleen.</string>
+    <string name="onboarding_feature_alerts_title">Sadehälytykset</string>
+    <string name="onboarding_feature_alerts_text">Ennakkovaroitus ennen kuin sade ehtii luoksesi. Se katoaa heti, kun sade lakkaa.</string>
+    <string name="onboarding_feature_free_title">Ilmainen ja avointa lähdekoodia</string>
+    <string name="onboarding_feature_free_text">Vapaaehtoisten vapaa-ajallaan tekemä ja ylläpitämä.</string>
+    <string name="onboarding_location_title">Sijainnin käyttö</string>
+    <string name="onboarding_location_text">Tarvitsemme lupasi, jotta voimme näyttää nykyisen sijaintisi kartalla.\n\nEmme koskaan jaa sijaintitietojasi.</string>
+    <string name="onboarding_location_allow">Salli sijainnin käyttö</string>
+    <string name="onboarding_alerts_text">Saat ilmoituksen vähän ennen kuin sijainnissasi alkaa sataa, myös silloin kun meteocool on suljettu.\n\nTätä varten laitteesi pyytää lisäksi lupaa käyttää sijaintia taustalla. Älä huoli, se ei kuluta akkua.\n\nmeteocool ei ole virallinen varoituspalvelu.</string>
+    <string name="onboarding_alerts_allow">Kerro ennen kuin sataa!</string>
+    <string name="onboarding_settings_footnote">Voit muuttaa tätä milloin tahansa asetuksissa.</string>
+    <string name="onboarding_continue">Jatka</string>
+    <string name="onboarding_not_now">Ei nyt</string>
+</resources>

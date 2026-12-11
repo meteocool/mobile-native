@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Nástroje počasí</string>
+    <string name="rain_monitor">Stav deště</string>
+    <string name="rain_monitor_help">Dokud je tato stránka otevřená, každou minutu kontroluje déšť v tvé aktuální poloze.</string>
+    <string name="rain_checking">Zjišťuje se déšť…</string>
+    <string name="rain_refresh">Obnovit</string>
+    <string name="rain_starts">Začne v %1$s</string>
+    <string name="rain_until">Déšť do %1$s</string>
+    <string name="rain_continues">Potrvá po celou dobu předpovědi</string>
+    <string name="rain_dry_through">Bez deště do %1$s</string>
+    <string name="rain_unavailable">Předpověď srážek není k dispozici</string>
+</resources>

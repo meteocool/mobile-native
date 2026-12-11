@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Regnprognose</string>
+    <string name="widget_kind_clock">Regnur</string>
+    <string name="widget_kind_places">Steder</string>
+    <string name="widget_setup_title">Opsæt widget: %1$s</string>
+    <string name="widget_place">Sted</string>
+    <string name="widget_places">Steder</string>
+    <string name="widget_current_location">Aktuel placering</string>
+    <string name="widget_use_current">Brug aktuel position</string>
+    <string name="widget_pick_on_map">Vælg på kortet</string>
+    <string name="widget_pick_help">Flyt kortet, indtil markøren står på stedet.</string>
+    <string name="widget_pick_confirm">Brug dette sted</string>
+    <string name="widget_search_hint">By eller sted</string>
+    <string name="widget_search">Søg</string>
+    <string name="widget_search_failed">Søgning er ikke tilgængelig lige nu. Vælg stedet på kortet i stedet.</string>
+    <string name="widget_search_empty">Ingen steder fundet.</string>
+    <string name="widget_remove">Fjern %1$s</string>
+    <string name="widget_places_help">Op til seks steder passer i en høj Steder-widget; mindre størrelser viser færre.</string>
+    <string name="widget_range">Tidsrum</string>
+    <string name="widget_range_hour">Næste time</string>
+    <string name="widget_range_two_hours">Næste 2 timer</string>
+    <string name="widget_range_around_now">Seneste halve time og næste 90 minutter</string>
+    <string name="widget_range_all">Seneste 2 timer og næste 2 timer</string>
+    <string name="widget_area">Kortudsnit</string>
+    <string name="widget_area_local">Lokalt · ca. 40 km</string>
+    <string name="widget_area_regional">Regionalt · ca. 150 km</string>
+    <string name="widget_area_wide">Bredt · ca. 400 km</string>
+    <string name="widget_area_country">Land · ca. 1.200 km</string>
+    <string name="widget_overlay">På kortet</string>
+    <string name="widget_overlay_map">Kun kort</string>
+    <string name="widget_overlay_next">Næste regn</string>
+    <string name="widget_overlay_chart">Næste regn og graf</string>
+    <string name="widget_dial">Urskive</string>
+    <string name="widget_dial_one">Én time</string>
+    <string name="widget_dial_two">To timer</string>
+    <string name="widget_intensity">Regnintensitet</string>
+    <string name="widget_intensity_app">Som i appen</string>
+    <string name="widget_show_map">Vis radarkort</string>
+    <string name="widget_save">Tilføj widget</string>
+    <string name="widget_cancel">Annuller</string>
+</resources>

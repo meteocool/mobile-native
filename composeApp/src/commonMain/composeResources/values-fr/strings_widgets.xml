@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Prévision de pluie</string>
+    <string name="widget_kind_clock">Horloge de pluie</string>
+    <string name="widget_kind_places">Lieux</string>
+    <string name="widget_setup_title">Configurer le widget : %1$s</string>
+    <string name="widget_place">Lieu</string>
+    <string name="widget_places">Lieux</string>
+    <string name="widget_current_location">Position actuelle</string>
+    <string name="widget_use_current">Utiliser la position actuelle</string>
+    <string name="widget_pick_on_map">Choisir sur la carte</string>
+    <string name="widget_pick_help">Déplacez la carte jusqu’à ce que le repère soit sur le lieu.</string>
+    <string name="widget_pick_confirm">Utiliser ce lieu</string>
+    <string name="widget_search_hint">Ville ou lieu</string>
+    <string name="widget_search">Rechercher</string>
+    <string name="widget_search_failed">La recherche est indisponible pour le moment. Choisissez plutôt le lieu sur la carte.</string>
+    <string name="widget_search_empty">Aucun lieu trouvé.</string>
+    <string name="widget_remove">Supprimer %1$s</string>
+    <string name="widget_places_help">Jusqu’à six lieux tiennent dans un grand widget Lieux ; les tailles plus petites en affichent moins.</string>
+    <string name="widget_range">Période</string>
+    <string name="widget_range_hour">Prochaine heure</string>
+    <string name="widget_range_two_hours">2 prochaines heures</string>
+    <string name="widget_range_around_now">Dernière demi-heure et 90 prochaines minutes</string>
+    <string name="widget_range_all">2 dernières heures et 2 prochaines heures</string>
+    <string name="widget_area">Zone de la carte</string>
+    <string name="widget_area_local">Local · environ 40 km</string>
+    <string name="widget_area_regional">Régional · environ 150 km</string>
+    <string name="widget_area_wide">Large · environ 400 km</string>
+    <string name="widget_area_country">Pays · environ 1 200 km</string>
+    <string name="widget_overlay">Sur la carte</string>
+    <string name="widget_overlay_map">Carte seule</string>
+    <string name="widget_overlay_next">Prochaine pluie</string>
+    <string name="widget_overlay_chart">Prochaine pluie et graphique</string>
+    <string name="widget_dial">Cadran</string>
+    <string name="widget_dial_one">Une heure</string>
+    <string name="widget_dial_two">Deux heures</string>
+    <string name="widget_intensity">Intensité de la pluie</string>
+    <string name="widget_intensity_app">Comme dans l’application</string>
+    <string name="widget_show_map">Afficher la carte radar</string>
+    <string name="widget_save">Ajouter le widget</string>
+    <string name="widget_cancel">Annuler</string>
+</resources>

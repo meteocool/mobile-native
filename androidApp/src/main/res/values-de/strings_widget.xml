@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Regen-Nowcast</string>
+    <string name="widget_description">Wann an deinem Standort Regen beginnt oder aufhört, für die nächsten zwei Stunden.</string>
+    <string name="widget_loading">Wird geladen…</string>
+    <string name="widget_refresh">Aktualisieren</string>
+    <string name="widget_now">jetzt</string>
+    <string name="widget_in_minutes">+%1$d Min.</string>
+    <string name="widget_starts_in">%1$s in %2$d Min.</string>
+    <string name="widget_starts_now">%1$s beginnt jetzt</string>
+    <string name="widget_raining">%1$s jetzt</string>
+    <string name="widget_dry">Kein Regen in den nächsten 2 Stunden erwartet</string>
+    <string name="widget_unavailable">Wetterdaten nicht verfügbar oder veraltet</string>
+    <string name="widget_no_location">Standort nicht verfügbar. Öffne meteocool.</string>
+    <string name="widget_peak">bis %1$s</string>
+    <string name="widget_updated">aktualisiert %1$s</string>
+    <string name="widget_level_light">Leichter Regen</string>
+    <string name="widget_level_rain">Regen</string>
+    <string name="widget_level_heavy">Starker Regen</string>
+    <string name="widget_level_very_heavy">Sehr starker Regen</string>
+</resources>

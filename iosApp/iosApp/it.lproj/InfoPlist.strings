@@ -1,0 +1,3 @@
+/* Italian permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool mostra la tua posizione sulla mappa radar e la previsione della pioggia dove ti trovi.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool controlla la previsione della pioggia dove ti trovi anche con l'app chiusa, per avvisarti prima che inizi a piovere.";

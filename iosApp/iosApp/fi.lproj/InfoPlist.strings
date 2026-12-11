@@ -1,0 +1,3 @@
+/* Finnish permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool näyttää sijaintisi tutkakartalla ja sadeennusteen sijainnissasi.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool tarkistaa sijaintisi sadeennusteen myös sovelluksen ollessa suljettuna, jotta voi varoittaa sinua ennen sateen alkua.";

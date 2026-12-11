@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">La carte radar autour d’un lieu, avec le début ou la fin de la pluie.</string>
+    <string name="widget_forecast_name">Prévision de pluie</string>
+    <string name="widget_forecast_description">La prévision de pluie pour un lieu sous forme de graphique, avec une carte en option.</string>
+    <string name="widget_clock_name">Horloge de pluie</string>
+    <string name="widget_clock_description">La pluie des une ou deux prochaines heures pour un lieu, sur un cadran.</string>
+    <string name="widget_places_name">Lieux</string>
+    <string name="widget_places_description">Quand la pluie commence ou s’arrête, pour jusqu’à six lieux.</string>
+    <string name="widget_set_up">Touchez pour configurer ce widget</string>
+    <string name="widget_edit">Modifier le widget</string>
+    <string name="widget_current_place">Position actuelle</string>
+    <string name="widget_rain_until">Pluie jusqu’à %1$s</string>
+    <string name="widget_rain_continues">La pluie continue</string>
+    <string name="widget_rain_from">Pluie à partir de %1$s</string>
+    <string name="widget_dry_through">Sec jusqu’à %1$s</string>
+    <string name="widget_as_of">Prévision de %1$s</string>
+    <string name="widget_tap_refresh">Touchez ↻ pour actualiser</string>
+    <string name="widget_hours">%1$d h</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">Radarová mapa okolo miesta s informáciou, kedy dážď začne alebo skončí.</string>
+    <string name="widget_forecast_name">Predpoveď dažďa</string>
+    <string name="widget_forecast_description">Predpoveď dažďa pre miesto ako graf, voliteľne s mapou.</string>
+    <string name="widget_clock_name">Dažďové hodiny</string>
+    <string name="widget_clock_description">Dážď na najbližšiu jednu alebo dve hodiny pre jedno miesto, na ciferníku.</string>
+    <string name="widget_places_name">Miesta</string>
+    <string name="widget_places_description">Kedy dážď začne alebo skončí, až pre šesť miest.</string>
+    <string name="widget_set_up">Ťuknutím nastavíš tento widget</string>
+    <string name="widget_edit">Upraviť widget</string>
+    <string name="widget_current_place">Aktuálna poloha</string>
+    <string name="widget_rain_until">Dážď do %1$s</string>
+    <string name="widget_rain_continues">Dážď pokračuje</string>
+    <string name="widget_rain_from">Dážď od %1$s</string>
+    <string name="widget_dry_through">Sucho do %1$s</string>
+    <string name="widget_as_of">Predpoveď z %1$s</string>
+    <string name="widget_tap_refresh">Ťuknutím na ↻ obnovíš</string>
+    <string name="widget_hours">%1$d h</string>
+</resources>

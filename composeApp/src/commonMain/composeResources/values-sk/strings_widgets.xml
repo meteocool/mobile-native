@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Predpoveď dažďa</string>
+    <string name="widget_kind_clock">Dažďové hodiny</string>
+    <string name="widget_kind_places">Miesta</string>
+    <string name="widget_setup_title">Nastaviť widget: %1$s</string>
+    <string name="widget_place">Miesto</string>
+    <string name="widget_places">Miesta</string>
+    <string name="widget_current_location">Aktuálna poloha</string>
+    <string name="widget_use_current">Použiť aktuálnu polohu</string>
+    <string name="widget_pick_on_map">Vybrať na mape</string>
+    <string name="widget_pick_help">Posúvaj mapu, kým značka nebude na mieste.</string>
+    <string name="widget_pick_confirm">Použiť toto miesto</string>
+    <string name="widget_search_hint">Mesto alebo miesto</string>
+    <string name="widget_search">Hľadať</string>
+    <string name="widget_search_failed">Vyhľadávanie teraz nie je dostupné. Vyber miesto radšej na mape.</string>
+    <string name="widget_search_empty">Nenašli sa žiadne miesta.</string>
+    <string name="widget_remove">Odstrániť %1$s</string>
+    <string name="widget_places_help">Do vysokého widgetu Miesta sa zmestí až šesť miest; menšie veľkosti ich ukážu menej.</string>
+    <string name="widget_range">Časové rozpätie</string>
+    <string name="widget_range_hour">Nasledujúca hodina</string>
+    <string name="widget_range_two_hours">Nasledujúce 2 hodiny</string>
+    <string name="widget_range_around_now">Posledná polhodina a nasledujúcich 90 minút</string>
+    <string name="widget_range_all">Posledné 2 hodiny a nasledujúce 2 hodiny</string>
+    <string name="widget_area">Oblasť mapy</string>
+    <string name="widget_area_local">Miestne · asi 40 km</string>
+    <string name="widget_area_regional">Regionálne · asi 150 km</string>
+    <string name="widget_area_wide">Široké · asi 400 km</string>
+    <string name="widget_area_country">Krajina · asi 1 200 km</string>
+    <string name="widget_overlay">Na mape</string>
+    <string name="widget_overlay_map">Iba mapa</string>
+    <string name="widget_overlay_next">Najbližší dážď</string>
+    <string name="widget_overlay_chart">Najbližší dážď a graf</string>
+    <string name="widget_dial">Ciferník</string>
+    <string name="widget_dial_one">Jedna hodina</string>
+    <string name="widget_dial_two">Dve hodiny</string>
+    <string name="widget_intensity">Intenzita dažďa</string>
+    <string name="widget_intensity_app">Ako v aplikácii</string>
+    <string name="widget_show_map">Zobraziť radarovú mapu</string>
+    <string name="widget_save">Pridať widget</string>
+    <string name="widget_cancel">Zrušiť</string>
+</resources>

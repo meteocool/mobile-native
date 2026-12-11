@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Welkom bij meteocool</string>
+    <string name="onboarding_feature_radar_title">Live radar</string>
+    <string name="onboarding_feature_radar_text">Regen en onweer terwijl het gebeurt, om de paar minuten bijgewerkt.</string>
+    <string name="onboarding_feature_nowcast_title">Nowcast</string>
+    <string name="onboarding_feature_nowcast_text">Zie waar de regen heen trekt. In onze ervaring kloppen de eerste 45 minuten opvallend goed.</string>
+    <string name="onboarding_feature_alerts_title">Regenmeldingen</string>
+    <string name="onboarding_feature_alerts_text">Een seintje voordat de regen bij je is, dat weer verdwijnt zodra het droog wordt.</string>
+    <string name="onboarding_feature_free_title">Gratis en open source</string>
+    <string name="onboarding_feature_free_text">Gemaakt en draaiende gehouden door vrijwilligers in hun vrije tijd.</string>
+    <string name="onboarding_location_title">Locatietoegang</string>
+    <string name="onboarding_location_text">Om je huidige locatie op de kaart te tonen, hebben we je toestemming nodig.\n\nWe delen je locatiegegevens nooit.</string>
+    <string name="onboarding_location_allow">Locatietoegang toestaan</string>
+    <string name="onboarding_alerts_text">Krijg een melding kort voordat het gaat regenen waar je bent, ook als meteocool gesloten is.\n\nDaarvoor vraagt je apparaat ook om locatietoegang op de achtergrond. Geen zorgen, dat kost je batterij nauwelijks iets.\n\nmeteocool is geen officiële waarschuwingsdienst.</string>
+    <string name="onboarding_alerts_allow">Waarschuw me voor regen!</string>
+    <string name="onboarding_settings_footnote">Je kunt dit altijd wijzigen in Instellingen.</string>
+    <string name="onboarding_continue">Doorgaan</string>
+    <string name="onboarding_not_now">Niet nu</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Vítej v meteocool</string>
+    <string name="onboarding_feature_radar_title">Radar naživo</string>
+    <string name="onboarding_feature_radar_text">Déšť a bouřky v reálném čase, aktualizované každých pár minut.</string>
+    <string name="onboarding_feature_nowcast_title">Nowcasting</string>
+    <string name="onboarding_feature_nowcast_text">Sleduj, kam se déšť posouvá. Podle našich zkušeností je prvních 45 minut velmi přesných.</string>
+    <string name="onboarding_feature_alerts_title">Upozornění na déšť</string>
+    <string name="onboarding_feature_alerts_text">Upozornění předtím, než k tobě dorazí déšť, které zmizí, jakmile přestane pršet.</string>
+    <string name="onboarding_feature_free_title">Zdarma a open source</string>
+    <string name="onboarding_feature_free_text">Vyvíjí a provozují ho dobrovolníci ve svém volném čase.</string>
+    <string name="onboarding_location_title">Přístup k poloze</string>
+    <string name="onboarding_location_text">Abychom mohli ukázat tvou aktuální polohu na mapě, potřebujeme tvé svolení.\n\nTvá data o poloze nikdy nesdílíme.</string>
+    <string name="onboarding_location_allow">Povolit přístup k poloze</string>
+    <string name="onboarding_alerts_text">Nech se upozornit krátce předtím, než tam, kde jsi, začne pršet, i když je meteocool zavřený.\n\nZařízení se proto zeptá také na přístup k poloze na pozadí. Neboj, baterii to nevybije.\n\nmeteocool není oficiální výstražná služba.</string>
+    <string name="onboarding_alerts_allow">Upozorni mě před deštěm!</string>
+    <string name="onboarding_settings_footnote">Kdykoli to můžeš změnit v nastavení.</string>
+    <string name="onboarding_continue">Pokračovat</string>
+    <string name="onboarding_not_now">Teď ne</string>
+</resources>

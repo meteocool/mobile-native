@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Tere tulemast meteocooli</string>
+    <string name="onboarding_feature_radar_title">Reaalajas radar</string>
+    <string name="onboarding_feature_radar_text">Vihm ja äike just praegu, uueneb iga paari minuti järel.</string>
+    <string name="onboarding_feature_nowcast_title">Lühiprognoos</string>
+    <string name="onboarding_feature_nowcast_text">Vaata, kuhu vihm liigub. Meie kogemuse põhjal on esimesed 45 minutit päris täpsed.</string>
+    <string name="onboarding_feature_alerts_title">Vihmahoiatused</string>
+    <string name="onboarding_feature_alerts_text">Hoiatus enne, kui vihm sinuni jõuab. See kaob kohe, kui vihm lakkab.</string>
+    <string name="onboarding_feature_free_title">Tasuta ja avatud lähtekoodiga</string>
+    <string name="onboarding_feature_free_text">Vabatahtlikud teevad ja haldavad seda oma vabast ajast.</string>
+    <string name="onboarding_location_title">Juurdepääs asukohale</string>
+    <string name="onboarding_location_text">Et näidata kaardil sinu praegust asukohta, vajame sinu luba.\n\nMe ei jaga kunagi sinu asukohaandmeid.</string>
+    <string name="onboarding_location_allow">Luba juurdepääs asukohale</string>
+    <string name="onboarding_alerts_text">Saad teavituse veidi enne, kui sinu asukohas vihma hakkab sadama, isegi kui meteocool on suletud.\n\nSelleks küsib sinu seade ka luba asukohale taustal juurde pääseda. Ära muretse, see ei tühjenda akut.\n\nmeteocool ei ole ametlik hoiatusteenus.</string>
+    <string name="onboarding_alerts_allow">Anna teada enne vihma!</string>
+    <string name="onboarding_settings_footnote">Seda saad igal ajal seadetes muuta.</string>
+    <string name="onboarding_continue">Jätka</string>
+    <string name="onboarding_not_now">Mitte praegu</string>
+</resources>

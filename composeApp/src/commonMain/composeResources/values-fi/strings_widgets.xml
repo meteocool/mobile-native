@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Tutka</string>
+    <string name="widget_kind_forecast">Sade-ennuste</string>
+    <string name="widget_kind_clock">Sadekello</string>
+    <string name="widget_kind_places">Paikat</string>
+    <string name="widget_setup_title">Määritä widget: %1$s</string>
+    <string name="widget_place">Paikka</string>
+    <string name="widget_places">Paikat</string>
+    <string name="widget_current_location">Nykyinen sijainti</string>
+    <string name="widget_use_current">Käytä nykyistä sijaintia</string>
+    <string name="widget_pick_on_map">Valitse kartalta</string>
+    <string name="widget_pick_help">Siirrä karttaa, kunnes merkki on paikan päällä.</string>
+    <string name="widget_pick_confirm">Käytä tätä paikkaa</string>
+    <string name="widget_search_hint">Kaupunki tai paikka</string>
+    <string name="widget_search">Hae</string>
+    <string name="widget_search_failed">Haku ei ole juuri nyt käytettävissä. Valitse paikka sen sijaan kartalta.</string>
+    <string name="widget_search_empty">Paikkoja ei löytynyt.</string>
+    <string name="widget_remove">Poista %1$s</string>
+    <string name="widget_places_help">Korkeaan Paikat-widgetiin mahtuu jopa kuusi paikkaa; pienemmät koot näyttävät vähemmän.</string>
+    <string name="widget_range">Aikaväli</string>
+    <string name="widget_range_hour">Seuraava tunti</string>
+    <string name="widget_range_two_hours">Seuraavat 2 tuntia</string>
+    <string name="widget_range_around_now">Viimeinen puoli tuntia ja seuraavat 90 minuuttia</string>
+    <string name="widget_range_all">Viimeiset 2 tuntia ja seuraavat 2 tuntia</string>
+    <string name="widget_area">Kartta-alue</string>
+    <string name="widget_area_local">Paikallinen · noin 40 km</string>
+    <string name="widget_area_regional">Alueellinen · noin 150 km</string>
+    <string name="widget_area_wide">Laaja · noin 400 km</string>
+    <string name="widget_area_country">Maa · noin 1 200 km</string>
+    <string name="widget_overlay">Kartalla</string>
+    <string name="widget_overlay_map">Vain kartta</string>
+    <string name="widget_overlay_next">Seuraava sade</string>
+    <string name="widget_overlay_chart">Seuraava sade ja kaavio</string>
+    <string name="widget_dial">Kellotaulu</string>
+    <string name="widget_dial_one">Yksi tunti</string>
+    <string name="widget_dial_two">Kaksi tuntia</string>
+    <string name="widget_intensity">Sateen voimakkuus</string>
+    <string name="widget_intensity_app">Kuten sovelluksessa</string>
+    <string name="widget_show_map">Näytä tutkakartta</string>
+    <string name="widget_save">Lisää widget</string>
+    <string name="widget_cancel">Kumoa</string>
+</resources>

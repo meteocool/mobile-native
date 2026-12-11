@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Strumenti meteo</string>
+    <string name="rain_monitor">Stato della pioggia</string>
+    <string name="rain_monitor_help">Controlla la pioggia nella tua posizione attuale ogni minuto mentre questa pagina è aperta.</string>
+    <string name="rain_checking">Controllo della pioggia…</string>
+    <string name="rain_refresh">Aggiorna</string>
+    <string name="rain_starts">Inizia alle %1$s</string>
+    <string name="rain_until">Pioggia fino alle %1$s</string>
+    <string name="rain_continues">Continua per tutta la previsione</string>
+    <string name="rain_dry_through">Nessuna pioggia prevista fino alle %1$s</string>
+    <string name="rain_unavailable">Previsione di pioggia non disponibile</string>
+</resources>

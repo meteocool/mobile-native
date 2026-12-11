@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">Radarkortet omkring et sted, med hvornår regnen starter eller stopper.</string>
+    <string name="widget_forecast_name">Regnprognose</string>
+    <string name="widget_forecast_description">Regnudsigten for et sted som graf, eventuelt med kort.</string>
+    <string name="widget_clock_name">Regnur</string>
+    <string name="widget_clock_description">Regnen den næste time eller to for et sted, på en urskive.</string>
+    <string name="widget_places_name">Steder</string>
+    <string name="widget_places_description">Hvornår regnen starter eller stopper, for op til seks steder.</string>
+    <string name="widget_set_up">Tryk for at opsætte denne widget</string>
+    <string name="widget_edit">Rediger widget</string>
+    <string name="widget_current_place">Aktuel placering</string>
+    <string name="widget_rain_until">Regn til %1$s</string>
+    <string name="widget_rain_continues">Regnen fortsætter</string>
+    <string name="widget_rain_from">Regn fra %1$s</string>
+    <string name="widget_dry_through">Tørt til %1$s</string>
+    <string name="widget_as_of">Udsigt fra %1$s</string>
+    <string name="widget_tap_refresh">Tryk på ↻ for at opdatere</string>
+    <string name="widget_hours">%1$d t</string>
+</resources>

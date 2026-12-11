@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_map">Karta</string>
+    <string name="tab_alerts">Upozorenja</string>
+    <string name="tab_settings">Postavke</string>
+</resources>

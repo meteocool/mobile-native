@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Säätyökalut</string>
+    <string name="rain_monitor">Sateen tila</string>
+    <string name="rain_monitor_help">Tarkistaa sateen nykyisessä sijainnissasi minuutin välein, kun tämä sivu on auki.</string>
+    <string name="rain_checking">Tarkistetaan sadetta…</string>
+    <string name="rain_refresh">Päivitä</string>
+    <string name="rain_starts">Alkaa klo %1$s</string>
+    <string name="rain_until">Sadetta klo %1$s asti</string>
+    <string name="rain_continues">Jatkuu koko ennustejakson ajan</string>
+    <string name="rain_dry_through">Ei sadetta klo %1$s asti</string>
+    <string name="rain_unavailable">Sade-ennuste ei saatavilla</string>
+</resources>

@@ -1,0 +1,3 @@
+/* Estonian permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool näitab sinu asukohta radarikaardil ja vihmaprognoosi sinu asukohas.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool kontrollib vihmaprognoosi sinu asukohas ka siis, kui rakendus on suletud, et hoiatada sind enne vihma algust.";

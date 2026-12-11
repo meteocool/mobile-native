@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Regenverwachting</string>
+    <string name="widget_kind_clock">Regenklok</string>
+    <string name="widget_kind_places">Plekken</string>
+    <string name="widget_setup_title">Widget instellen: %1$s</string>
+    <string name="widget_place">Plek</string>
+    <string name="widget_places">Plekken</string>
+    <string name="widget_current_location">Huidige locatie</string>
+    <string name="widget_use_current">Huidige locatie gebruiken</string>
+    <string name="widget_pick_on_map">Kiezen op de kaart</string>
+    <string name="widget_pick_help">Verschuif de kaart tot de markering op de plek staat.</string>
+    <string name="widget_pick_confirm">Deze plek gebruiken</string>
+    <string name="widget_search_hint">Stad of plek</string>
+    <string name="widget_search">Zoeken</string>
+    <string name="widget_search_failed">Zoeken is nu niet beschikbaar. Kies de plek in plaats daarvan op de kaart.</string>
+    <string name="widget_search_empty">Geen plekken gevonden.</string>
+    <string name="widget_remove">%1$s verwijderen</string>
+    <string name="widget_places_help">Er passen tot zes plekken in een hoge Plekken-widget; kleinere formaten tonen er minder.</string>
+    <string name="widget_range">Tijdsbereik</string>
+    <string name="widget_range_hour">Komend uur</string>
+    <string name="widget_range_two_hours">Komende 2 uur</string>
+    <string name="widget_range_around_now">Afgelopen halfuur en komende 90 minuten</string>
+    <string name="widget_range_all">Afgelopen 2 uur en komende 2 uur</string>
+    <string name="widget_area">Kaartuitsnede</string>
+    <string name="widget_area_local">Lokaal · ongeveer 40 km</string>
+    <string name="widget_area_regional">Regionaal · ongeveer 150 km</string>
+    <string name="widget_area_wide">Breed · ongeveer 400 km</string>
+    <string name="widget_area_country">Land · ongeveer 1.200 km</string>
+    <string name="widget_overlay">Op de kaart</string>
+    <string name="widget_overlay_map">Alleen kaart</string>
+    <string name="widget_overlay_next">Volgende regen</string>
+    <string name="widget_overlay_chart">Volgende regen en grafiek</string>
+    <string name="widget_dial">Wijzerplaat</string>
+    <string name="widget_dial_one">Eén uur</string>
+    <string name="widget_dial_two">Twee uur</string>
+    <string name="widget_intensity">Regenintensiteit</string>
+    <string name="widget_intensity_app">Zoals in de app</string>
+    <string name="widget_show_map">Radarkaart tonen</string>
+    <string name="widget_save">Widget toevoegen</string>
+    <string name="widget_cancel">Annuleer</string>
+</resources>

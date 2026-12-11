@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tools">Wetter-Werkzeuge</string>
+    <string name="rain_monitor">Regenstatus</string>
+    <string name="rain_monitor_help">Prüft jede Minute den Regen an deinem aktuellen Standort, solange diese Seite offen ist.</string>
+    <string name="rain_checking">Regen wird geprüft…</string>
+    <string name="rain_refresh">Aktualisieren</string>
+    <string name="rain_starts">Beginnt um %1$s</string>
+    <string name="rain_until">Regnet bis %1$s</string>
+    <string name="rain_continues">Hält über die ganze Vorhersage an</string>
+    <string name="rain_dry_through">Kein Regen erwartet bis %1$s</string>
+    <string name="rain_unavailable">Regenvorhersage nicht verfügbar</string>
+</resources>

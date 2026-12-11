@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_kind_radar">Radar</string>
+    <string name="widget_kind_forecast">Vihmaprognoos</string>
+    <string name="widget_kind_clock">Vihmakell</string>
+    <string name="widget_kind_places">Kohad</string>
+    <string name="widget_setup_title">Seadista vidin: %1$s</string>
+    <string name="widget_place">Koht</string>
+    <string name="widget_places">Kohad</string>
+    <string name="widget_current_location">Praegune asukoht</string>
+    <string name="widget_use_current">Kasuta praegust asukohta</string>
+    <string name="widget_pick_on_map">Vali kaardil</string>
+    <string name="widget_pick_help">Liiguta kaarti, kuni marker on kohal.</string>
+    <string name="widget_pick_confirm">Kasuta seda kohta</string>
+    <string name="widget_search_hint">Linn või koht</string>
+    <string name="widget_search">Otsi</string>
+    <string name="widget_search_failed">Otsing pole praegu saadaval. Vali koht hoopis kaardil.</string>
+    <string name="widget_search_empty">Kohti ei leitud.</string>
+    <string name="widget_remove">Eemalda %1$s</string>
+    <string name="widget_places_help">Kõrgesse vidinasse Kohad mahub kuni kuus kohta; väiksemad suurused näitavad vähem.</string>
+    <string name="widget_range">Ajavahemik</string>
+    <string name="widget_range_hour">Järgmine tund</string>
+    <string name="widget_range_two_hours">Järgmised 2 tundi</string>
+    <string name="widget_range_around_now">Viimane pooltund ja järgmised 90 minutit</string>
+    <string name="widget_range_all">Viimased 2 tundi ja järgmised 2 tundi</string>
+    <string name="widget_area">Kaardiala</string>
+    <string name="widget_area_local">Kohalik · umbes 40 km</string>
+    <string name="widget_area_regional">Piirkondlik · umbes 150 km</string>
+    <string name="widget_area_wide">Lai · umbes 400 km</string>
+    <string name="widget_area_country">Riik · umbes 1200 km</string>
+    <string name="widget_overlay">Kaardil</string>
+    <string name="widget_overlay_map">Ainult kaart</string>
+    <string name="widget_overlay_next">Järgmine vihm</string>
+    <string name="widget_overlay_chart">Järgmine vihm ja graafik</string>
+    <string name="widget_dial">Sihverplaat</string>
+    <string name="widget_dial_one">Üks tund</string>
+    <string name="widget_dial_two">Kaks tundi</string>
+    <string name="widget_intensity">Vihma intensiivsus</string>
+    <string name="widget_intensity_app">Nagu rakenduses</string>
+    <string name="widget_show_map">Näita radarikaarti</string>
+    <string name="widget_save">Lisa vidin</string>
+    <string name="widget_cancel">Tühista</string>
+</resources>

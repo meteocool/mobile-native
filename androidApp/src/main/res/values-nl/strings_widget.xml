@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Regen nu</string>
+    <string name="widget_description">Wanneer de regen op je locatie begint of stopt, de komende twee uur.</string>
+    <string name="widget_loading">Laden…</string>
+    <string name="widget_refresh">Vernieuwen</string>
+    <string name="widget_now">Nu</string>
+    <string name="widget_in_minutes">+%1$d min</string>
+    <string name="widget_starts_in">%1$s over %2$d min</string>
+    <string name="widget_starts_now">%1$s begint nu</string>
+    <string name="widget_raining">%1$s nu</string>
+    <string name="widget_dry">Geen regen verwacht in de komende 2 uur</string>
+    <string name="widget_unavailable">Weergegevens ontbreken of zijn verouderd</string>
+    <string name="widget_no_location">Locatie ontbreekt. Open meteocool.</string>
+    <string name="widget_peak">tot %1$s</string>
+    <string name="widget_updated">bijgewerkt %1$s</string>
+    <string name="widget_level_light">Lichte regen</string>
+    <string name="widget_level_rain">Regen</string>
+    <string name="widget_level_heavy">Zware regen</string>
+    <string name="widget_level_very_heavy">Zeer zware regen</string>
+</resources>

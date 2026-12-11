@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_title">Sveiki atvykę į meteocool</string>
+    <string name="onboarding_feature_radar_title">Tiesioginis radaras</string>
+    <string name="onboarding_feature_radar_text">Lietus ir perkūnija realiu laiku, atnaujinama kas kelias minutes.</string>
+    <string name="onboarding_feature_nowcast_title">Trumpalaikė prognozė</string>
+    <string name="onboarding_feature_nowcast_text">Stebėk, kur juda lietus. Mūsų patirtimi, pirmosios 45 minutės būna gana tikslios.</string>
+    <string name="onboarding_feature_alerts_title">Įspėjimai apie lietų</string>
+    <string name="onboarding_feature_alerts_text">Įspėjimas prieš lietui pasiekiant tave, kuris dingsta, kai tik lietus liaujasi.</string>
+    <string name="onboarding_feature_free_title">Nemokama ir atvirojo kodo</string>
+    <string name="onboarding_feature_free_text">Kuriama ir palaikoma savanorių jų laisvalaikiu.</string>
+    <string name="onboarding_location_title">Vietovės prieiga</string>
+    <string name="onboarding_location_text">Kad galėtume parodyti tavo dabartinę vietą žemėlapyje, mums reikia tavo leidimo.\n\nNiekada nebendrinsime tavo vietovės duomenų.</string>
+    <string name="onboarding_location_allow">Leisti vietovės prieigą</string>
+    <string name="onboarding_alerts_text">Gauk pranešimą prieš pat pradedant lyti ten, kur esi, net kai meteocool uždaryta.\n\nTam tavo įrenginys dar paprašys leidimo naudoti vietovę fone. Nesijaudink, baterijos tai neiškraus.\n\nmeteocool nėra oficiali perspėjimų tarnyba.</string>
+    <string name="onboarding_alerts_allow">Pranešk prieš lietų!</string>
+    <string name="onboarding_settings_footnote">Tai bet kada gali pakeisti nustatymuose.</string>
+    <string name="onboarding_continue">Tęsti</string>
+    <string name="onboarding_not_now">Ne dabar</string>
+</resources>

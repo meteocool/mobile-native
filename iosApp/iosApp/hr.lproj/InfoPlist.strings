@@ -1,0 +1,3 @@
+/* Croatian permission texts; English is in Info.plist and the target's build settings. */
+"NSLocationWhenInUseUsageDescription" = "meteocool prikazuje tvoju lokaciju na radarskoj karti i prognozu kiše za mjesto na kojem si.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "meteocool provjerava prognozu kiše za mjesto na kojem si i dok je aplikacija zatvorena, kako bi te upozorio prije nego što kiša počne.";

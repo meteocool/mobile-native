@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_radar_name">Radar</string>
+    <string name="widget_radar_description">De radarkaart rond een plek, met wanneer regen begint of stopt.</string>
+    <string name="widget_forecast_name">Regenverwachting</string>
+    <string name="widget_forecast_description">De regenverwachting voor een plek als grafiek, desgewenst met kaart.</string>
+    <string name="widget_clock_name">Regenklok</string>
+    <string name="widget_clock_description">De regen in het komende uur of twee voor een plek, op een wijzerplaat.</string>
+    <string name="widget_places_name">Plekken</string>
+    <string name="widget_places_description">Wanneer regen begint of stopt, voor maximaal zes plekken.</string>
+    <string name="widget_set_up">Tik om deze widget in te stellen</string>
+    <string name="widget_edit">Widget wijzigen</string>
+    <string name="widget_current_place">Huidige locatie</string>
+    <string name="widget_rain_until">Regen tot %1$s</string>
+    <string name="widget_rain_continues">Regen houdt aan</string>
+    <string name="widget_rain_from">Regen vanaf %1$s</string>
+    <string name="widget_dry_through">Droog tot %1$s</string>
+    <string name="widget_as_of">Verwachting van %1$s</string>
+    <string name="widget_tap_refresh">Tik op ↻ om te vernieuwen</string>
+    <string name="widget_hours">%1$d u</string>
+</resources>
