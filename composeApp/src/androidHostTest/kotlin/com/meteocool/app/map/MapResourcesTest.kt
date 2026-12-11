@@ -1,9 +1,14 @@
 package com.meteocool.app.map
 
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.RadarLut
+import com.meteocool.shared.radar.RadarPng
 import com.meteocool.shared.radar.TileIndex
+import com.meteocool.shared.radar.TileMask
+import com.meteocool.shared.radar.ValuePng
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
@@ -15,15 +20,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.resource.MapResourceLoad
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -72,10 +78,11 @@ class MapResourcesTest {
     private val tile = TileUrls.radar("t", "classic", "meteoradar").replace("{z}", "5").replace("{x}", "10").replace("{y}", "20")
 
     /**
-     * A server whose requests wait until [release] and then answer 404, counting requests and
-     * cancellations. The first [failures] requests throw instead, as a connection that fails.
+     * A server whose requests wait until [release] and then answer [png], or 404 without one, counting
+     * requests and cancellations. Fetching itself is [com.meteocool.app.map.tiles.ValueTileStoreTest]'s;
+     * these check what the provider asks of it.
      */
-    private class GatedServer(private val failures: Int = 0) {
+    private class GatedServer(private val png: ByteArray? = null) {
         val calls = AtomicInteger()
         val cancelled = AtomicInteger()
         val started = CompletableDeferred<Unit>()
@@ -85,7 +92,7 @@ class MapResourcesTest {
         val tiles = MapResources(
             HttpClient(
                 MockEngine {
-                    if (calls.incrementAndGet() <= failures) throw IOException("connection reset")
+                    calls.incrementAndGet()
                     started.complete(Unit)
                     try {
                         release.await()
@@ -94,7 +101,7 @@ class MapResourcesTest {
                         cancelledOnce.complete(Unit)
                         throw e
                     }
-                    respondError(HttpStatusCode.NotFound)
+                    if (png != null) respond(png) else respondError(HttpStatusCode.NotFound)
                 },
             ),
         )
@@ -134,19 +141,85 @@ class MapResourcesTest {
     }
 
     @Test
-    fun `one tile under two cuts is two tiles`() = runBlocking {
-        val server = GatedServer()
+    fun `one tile under two cuts is two tiles from one download`() = runBlocking {
+        val server = GatedServer(png = grayPng(64) { 100 })
         val kept = cutTile("k-ch", 8.54, 47.37)
         val holed = cutTile("h-ch", 8.54, 47.37)
         assertTrue(kept != holed)
         val a = async { server.tiles.radar(kept) }
         val b = async { server.tiles.radar(holed) }
-        server.started.await()
-        withTimeout(5.seconds) { while (server.calls.get() < 2) kotlinx.coroutines.delay(10) }
+        withTimeout(5.seconds) { server.started.await() }
         server.release.complete(Unit)
-        a.await(); b.await()
-        // Each is fetched on its own: the cut is part of the tile's key, so one is never served the other's pixels.
-        assertEquals(2, server.calls.get())
+        val keptTile = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { a.await() })
+        val holedTile = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { b.await() })
+        // The download is shared, the cut is part of the coloured tile's key: one is never served the other's pixels.
+        assertEquals(1, server.calls.get())
+        assertFalse(keptTile.bytes.contentEquals(holedTile.bytes))
+        // Asked again, both are coloured tiles kept.
+        assertContentEquals(keptTile.bytes, assertIs<MapResourceLoad.Bytes>(server.tiles.radar(kept)).bytes)
+        assertEquals(1, server.calls.get())
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a tile whose mask leaves it whole is only recoloured`() {
+        val png = grayPng(64) { it % 200 }
+        val lut = RadarLut.forPalette("classic")
+        // The shortcut: no decode, no cut, no encode; the tile keeps its compressed rows.
+        assertContentEquals(assertNotNull(RadarPng.colour(png, lut)), resources.cutValues(png, lut, TileMask.Whole))
+        // A mask that does cut goes through the values.
+        val half = TileMask.Partial(64, LongArray(64) { if (it < 32) -1L else 0L })
+        val tile = assertNotNull(ValuePng.read(png)).also { it.cut(half) }
+        assertContentEquals(ValuePng.write(tile, lut), resources.cutValues(png, lut, half))
+    }
+
+    /** [grayPng] of [size] with its IDAT chunk's data cut to [keep] bytes: a valid header over a corrupt body. */
+    private fun truncated(size: Int, keep: Int): ByteArray {
+        val png = grayPng(size) { 100 }
+        // IHDR ends at 33; the IDAT chunk's length is at 33, its data from 41.
+        return png.copyOfRange(0, 41 + keep)
+    }
+
+    @Test
+    fun `a tile that can't be coloured is a failed tile, not an exception`() = runBlocking {
+        // Each falls through to the platform decoder, which throws here (the host has no BitmapFactory), as a codec
+        // can on a device: the exception must become a failed tile, never leave the provider.
+        val bodies = listOf(byteArrayOf(1, 2, 3), truncated(64, 5), truncated(64, 0))
+        for (body in bodies) {
+            val tiles = MapResources(HttpClient(MockEngine { respond(body) }))
+            // Whole, and crossed by Switzerland's border at Zurich.
+            for (url in listOf(tile, cutTile("k-ch", 8.54, 47.37))) {
+                assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { tiles.radar(url) }, "${body.size} bytes, $url")
+            }
+            tiles.close()
+        }
+    }
+
+    @Test
+    fun `a header claiming a huge tile gets no mask`() = runBlocking {
+        val png = grayPng(64) { 100 }
+        // Width and height 65536 in the IHDR, the CRC left as it was: no mask of 2^32 pixels is built.
+        val huge = png.copyOf().also { for (at in listOf(16, 20)) { it[at] = 0; it[at + 1] = 1; it[at + 2] = 0; it[at + 3] = 0 } }
+        val tiles = MapResources(HttpClient(MockEngine { respond(huge) }))
+        // Not taken for a value tile, so it is handed to the decoder, which fails it.
+        assertIs<MapResourceLoad.Failed>(withTimeout(5.seconds) { tiles.radar(cutTile("k-ch", 8.54, 47.37)) })
+        tiles.close()
+    }
+
+    @Test
+    fun `the map and a prefetch asking at once share one colouring`() = runBlocking {
+        val server = GatedServer(png = grayPng(64) { 100 })
+        val url = cutTile("k-ch", 8.54, 47.37)
+        val map = async { server.tiles.radar(url) }
+        val prefetch = async { server.tiles.radar(url, remember = false) }
+        withTimeout(5.seconds) { server.started.await() }
+        server.release.complete(Unit)
+        val a = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { map.await() })
+        val b = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { prefetch.await() })
+        // One result: the same array, not two equal ones.
+        assertTrue(a.bytes === b.bytes)
+        assertEquals(1, server.calls.get())
+        server.tiles.close()
     }
 
     @Test
@@ -159,52 +232,6 @@ class MapResourcesTest {
         withTimeout(5.seconds) { server.cancelledOnce.await() }
         withTimeout(5.seconds) { server.tiles.awaitSettled(listOf("t")) }
         assertEquals(1, server.cancelled.get())
-        server.tiles.close()
-    }
-
-    @Test
-    fun `a tile one of two waiters leaves keeps being fetched for the other`() = runBlocking {
-        val server = GatedServer()
-        val first = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.radar(tile) }
-        val second = async(start = CoroutineStart.UNDISPATCHED) { server.tiles.radar(tile) }
-        withTimeout(5.seconds) { server.started.await() }
-        // The first waiter is gone once this returns; had that cancelled the fetch, the second's await would throw.
-        first.cancelAndJoin()
-        server.release.complete(Unit)
-
-        assertIs<MapResourceLoad.NoContent>(withTimeout(5.seconds) { second.await() })
-        assertEquals(1, server.calls.get())
-        assertEquals(0, server.cancelled.get())
-        server.tiles.close()
-    }
-
-    @Test
-    fun `a tile both waiters leave is cancelled once`() = runBlocking {
-        val server = GatedServer()
-        val first = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.radar(tile) }
-        val second = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.radar(tile) }
-        withTimeout(5.seconds) { server.started.await() }
-        first.cancelAndJoin()
-        second.cancelAndJoin()
-
-        withTimeout(5.seconds) { server.cancelledOnce.await() }
-        withTimeout(5.seconds) { server.tiles.awaitSettled(listOf("t")) }
-        assertEquals(1, server.calls.get())
-        assertEquals(1, server.cancelled.get())
-        server.tiles.close()
-    }
-
-    @Test
-    fun `a tile asked for again after a cancel is fetched afresh`() = runBlocking {
-        val server = GatedServer()
-        val first = launch(start = CoroutineStart.UNDISPATCHED) { server.tiles.radar(tile) }
-        withTimeout(5.seconds) { server.started.await() }
-        first.cancelAndJoin()
-        withTimeout(5.seconds) { server.cancelledOnce.await() }
-
-        server.release.complete(Unit)
-        assertIs<MapResourceLoad.NoContent>(withTimeout(5.seconds) { server.tiles.radar(tile) })
-        assertEquals(2, server.calls.get())
         server.tiles.close()
     }
 
@@ -222,23 +249,6 @@ class MapResourcesTest {
         assertIs<MapResourceLoad.NoContent>(withTimeout(5.seconds) { map.await() })
         assertEquals(1, server.calls.get())
         assertEquals(0, server.cancelled.get())
-        server.tiles.close()
-    }
-
-    @Test
-    fun `a request that fails to connect is tried again`() = runBlocking {
-        val server = GatedServer(failures = 2).apply { release.complete(Unit) }
-        assertIs<MapResourceLoad.NoContent>(withTimeout(5.seconds) { server.tiles.radar(tile) })
-        assertEquals(3, server.calls.get())
-        server.tiles.close()
-    }
-
-    @Test
-    fun `a request that keeps failing to connect fails in the end`() = runBlocking {
-        val server = GatedServer(failures = 3)
-        val result = withTimeout(5.seconds) { server.tiles.radar(tile) }
-        assertIs<MapResourceLoad.Failed>(result)
-        assertEquals(3, server.calls.get())
         server.tiles.close()
     }
 }

@@ -307,7 +307,7 @@ fun MapScreen(
     }
     DisposableEffect(timeline, resources) {
         // Playback mounts the following frame ahead and steps on once the map holds its tiles, or after
-        // PREFETCH_LIMIT. Its tiles are fetched into the cache meanwhile; those still on their way then (or when
+        // PREFETCH_LIMIT. Its tiles are downloaded meanwhile; those still on their way then (or when
         // playback pauses) keep downloading: MapResources never cancels a fetch a prefetch started, so the map
         // doesn't start that tile over a moment later.
         timeline.setLoader { frame ->
