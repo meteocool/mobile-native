@@ -13,6 +13,7 @@ import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.TileCache
 import com.meteocool.shared.radar.TileIndex
+import com.meteocool.shared.radar.tileZoomOf
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
@@ -41,7 +42,6 @@ import org.maplibre.compose.resource.MapResourceRequest
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlin.time.Clock
@@ -137,7 +137,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     fun warm(layers: List<RadarLayerPlan.TileLayer>, lat: Double, lon: Double, zoom: Double) {
         fetches.launch {
             NetworkPolygons.warm()
-            val z = floor(zoom).toInt().coerceIn(0, MAX_WARM_ZOOM)
+            val z = tileZoomOf(zoom).coerceIn(0, MAX_WARM_ZOOM)
             val n = 1 shl z
             val rad = lat.coerceIn(-85.0, 85.0) * PI / 180
             val cx = ((lon + 180) / 360 * n).toInt().coerceIn(0, n - 1)
@@ -186,7 +186,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
-     * The camera moved to another whole zoom: every mounted layer counts the zoom of its next asks, as when it was
+     * The camera moved to another tile zoom ([tileZoomOf]): every mounted layer counts the zoom of its next asks, as when it was
      * mounted ([LayerAsks.rezoom]), so a zoom out is not read from the tiles of the zoom before.
      */
     fun rezoomed() = synchronized(lock) { progress.values.forEach { it.rezoom() } }

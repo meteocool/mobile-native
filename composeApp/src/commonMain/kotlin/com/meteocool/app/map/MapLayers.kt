@@ -78,8 +78,11 @@ fun RadarLayers(
             // is asked for in vain, and again only when the tile or its index changes.
             remember(layer.tileId, index, layer.keep) { resources.register(layer.tileId, index, layer.keep) }
             // Before the source too, so its first request counts towards the frame being ready; again whenever
-            // the layer is mounted anew, as its new source asks for its tiles again.
-            val asks = remember(layer.id) { resources.mounted(layer.tileId) }
+            // the layer is mounted anew, as its new source asks for its tiles again, or becomes active (visible or
+            // ahead) again: a hidden layer asks for nothing, so what it was answered before says nothing of the
+            // map now. Ahead turning visible keeps the record.
+            val active = layer.visible || layer.ahead
+            val asks = remember(layer.id, active) { resources.mounted(layer.tileId) }
             // Gone with the layer: its record must not make a later mount look delivered before it composes again.
             DisposableEffect(asks) { onDispose { resources.unmounted(layer.tileId, asks) } }
             val source = rememberRasterTileSource(listOf(layer.url), tileSize = 512) {

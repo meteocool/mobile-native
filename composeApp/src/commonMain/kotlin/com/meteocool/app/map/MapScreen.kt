@@ -74,10 +74,10 @@ import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.RadarLayerPlan
+import com.meteocool.shared.radar.tileZoomOf
 import com.meteocool.shared.share.MapLink
 import com.meteocool.shared.timeline.TimelineState
 import io.ktor.client.HttpClient
-import kotlin.math.floor
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
@@ -306,6 +306,9 @@ fun MapScreen(
             val likeIds = loaded.toList().flatMap { it.networkTileIds + it.tileId }
             withTimeoutOrNull(PREFETCH_LIMIT) {
                 resources.prefetch(layersOf(frame), likeIds)
+                // A prefetch of cached tiles returns at once: let the layer compose as ahead first, so readiness
+                // reads its new record, not the one from when the frame was last shown.
+                delay(READY_POLL)
                 awaitReady(frame)
             }
         }
@@ -368,9 +371,9 @@ fun MapScreen(
             if (codes != networksInView) networksInView = codes
         }
     }
-    // A new whole zoom: the tiles the map asks for are another set, so readiness counts from its next asks.
+    // A new tile zoom (the camera zoom rounded, as MapLibre picks it): the tiles the map asks for are another set, so readiness counts from its next asks.
     LaunchedEffect(mapState, resources) {
-        snapshotFlow { floor(mapState.cameraPosition.zoom).toInt() }.drop(1).collect { resources.rezoomed() }
+        snapshotFlow { tileZoomOf(mapState.cameraPosition.zoom) }.drop(1).collect { resources.rezoomed() }
     }
     // Remember where the map rests.
     LaunchedEffect(mapState) {

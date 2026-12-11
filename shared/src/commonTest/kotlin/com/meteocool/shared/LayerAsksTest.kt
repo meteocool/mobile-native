@@ -222,4 +222,21 @@ class LayerAsksTest {
         time.plusAssign(FrameReadiness.DRAW)
         assertTrue(FrameReadiness.ready(LayerAsks.progress(listOf(Layer(remounted, z7)))))
     }
+
+    @Test
+    fun aNewRecordAfterReactivationIsNotReadyFromTheOldDeliveries() {
+        askAndAnswerZ7()
+        time.plusAssign(FrameReadiness.QUIET)
+        assertTrue(FrameReadiness.ready(progress()))
+
+        // The frame was hidden, and is active again: the layer starts a new record, and the map may ask for nothing.
+        val reactivated = LayerAsks(time)
+        val fresh = LayerAsks.progress(listOf(Layer(reactivated, z7)))
+        assertEquals(Progress(setOf("7/1/1", "7/1/2"), emptySet(), 0, null, null, 0.milliseconds), fresh)
+        assertFalse(FrameReadiness.ready(fresh))
+
+        // Asked nothing: ready after SILENT, not held to the cap.
+        time.plusAssign(FrameReadiness.SILENT)
+        assertTrue(FrameReadiness.ready(LayerAsks.progress(listOf(Layer(reactivated, z7)))))
+    }
 }
