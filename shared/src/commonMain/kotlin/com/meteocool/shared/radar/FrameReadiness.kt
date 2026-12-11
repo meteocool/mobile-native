@@ -32,8 +32,8 @@ object FrameReadiness {
 
     /**
      * What the map did with a mounted frame's tiles. Times are since the event; null when it has not happened
-     * ([sinceMount] null: not mounted yet). It covers each layer's deepest zoom only: the lower ones the map asks
-     * for as well (prefetch, parents of a tile with no content) are late and not what the frame shows
+     * ([sinceMount] null: not mounted yet). It covers each layer's counted zoom only: the lower ones the map asks
+     * for along with it (prefetch, parents of a tile with no content) are late and not what the frame shows
      * (see [LayerAsks]).
      */
     data class Progress(

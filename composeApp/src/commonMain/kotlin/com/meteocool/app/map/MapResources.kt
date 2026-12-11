@@ -170,10 +170,26 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * Notes that the map has just mounted a layer of [tileId]: what it asks for from now on is what [progress]
      * reports. What it got before, for a source since removed, does not count: the new source asks again.
      */
-    fun mounted(tileId: String) = synchronized(lock) {
-        progress[tileId] = LayerAsks()
+    fun mounted(tileId: String): LayerAsks = synchronized(lock) {
+        val asks = LayerAsks()
+        progress[tileId] = asks
         while (progress.size > MAX_INDEXES) progress.remove(progress.keys.first())
+        asks
     }
+
+    /**
+     * Notes that the layer of [tileId] that [mounted] returned [asks] for has left the map. Its record goes, so a
+     * layer mounted again is not ready until its new source has been answered; a record a later mount replaced stays.
+     */
+    fun unmounted(tileId: String, asks: LayerAsks) = synchronized(lock) {
+        if (progress[tileId] === asks) progress.remove(tileId)
+    }
+
+    /**
+     * The camera moved to another whole zoom: every mounted layer counts the zoom of its next asks, as when it was
+     * mounted ([LayerAsks.rezoom]), so a zoom out is not read from the tiles of the zoom before.
+     */
+    fun rezoomed() = synchronized(lock) { progress.values.forEach { it.rezoom() } }
 
     /**
      * What the map did with [layers]' tiles since they were mounted ([mounted]), for [FrameReadiness]: the tiles
