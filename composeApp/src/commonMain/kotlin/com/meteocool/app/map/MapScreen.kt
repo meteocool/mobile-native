@@ -127,6 +127,9 @@ private val PLAYBACK_GATE = 1500.milliseconds
 /** How long a frame stays put while paused before the frames around it are preloaded, so a scrub preloads none on the way. */
 private val PRELOAD_DELAY = 300.milliseconds
 
+// Frames kept mounted before the tiles in view are counted, as before the texture budget.
+private const val UNMEASURED_MOUNTED = 4
+
 /** How long the needle rests before the frame on screen sharpens to its full depth ([ZoomPolicy]). */
 private val SHARPEN_REST = 150.milliseconds
 
@@ -259,14 +262,15 @@ fun MapScreen(
     // How many tiles a frame takes where the map draws now, for the textures of the frames mounted.
     var tilesInView by remember { mutableStateOf(0) }
     // Adds [frame]'s layers on top, or in place of an older copy of it ([mountFrame]), and drops the oldest frames
-    // past what the texture budget holds for the tiles in view ([PreloadWindow.mounted]; DragMode.LOADED_FRAMES while
-    // dragging), never one that is drawn, shown or mounted ahead.
+    // past what the texture budget holds for the tiles in view ([PreloadWindow.mounted]; UNMEASURED_MOUNTED until the
+    // first preload has counted them, DragMode.LOADED_FRAMES while dragging), never one that is drawn, shown or
+    // mounted ahead.
     fun mount(frame: RadarFrame) {
         val keep = listOfNotNull(drawn, held, timeline.shown.value, next, frame) + around
-        val max = if (currentDragging) {
-            DragMode.LOADED_FRAMES
-        } else {
-            PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, tilesInView)
+        val max = when {
+            currentDragging -> DragMode.LOADED_FRAMES
+            tilesInView == 0 -> UNMEASURED_MOUNTED
+            else -> PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, tilesInView)
         }
         mountFrame(loaded, frame, keep = { it in keep }, max, byContent = true)
     }
@@ -483,13 +487,16 @@ fun MapScreen(
                 }
 
                 override suspend fun load(url: String): Long = resources.preload(url)
+
+                override fun held(url: String): Long? = resources.held(url)
             },
         )
     }
     // The frames around the one on screen are preloaded at the playback zoom where the map is ([FramePreloader]):
     // while playing, the loop after it; while paused, once it has stayed PRELOAD_DELAY and its own tiles are in, the
     // nearest ones. A new frame on screen, view, zoom, palette or set of frames cancels what is not started yet and
-    // plans again, once the camera has come to rest.
+    // plans again, once the camera has come to rest. While playing that is every step (keyed on the shown frame),
+    // which is cheap: the plan is a few hundred URLs, and the tiles the store holds are skipped without a request.
     LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.tileId) {
         val frame = shown ?: return@LaunchedEffect
         snapshotFlow { mapState.isCameraMoving }.first { !it }

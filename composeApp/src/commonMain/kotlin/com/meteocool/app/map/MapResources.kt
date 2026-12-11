@@ -76,6 +76,23 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
+     * The size in bytes of the composed tile at [url] if the store holds it now, 0 for a place with no tile, null
+     * when it has to be made ([FramePreloader.Source.held]). Asking counts as a use, so the tiles planned stay the
+     * most recent in the cache.
+     */
+    fun held(url: String): Long? {
+        val (signature, at) = TileUrls.composedOf(url) ?: return 0L
+        val (z, x, y) = at
+        val frame = synchronized(lock) { frames[signature] } ?: return null
+        val recipe = frame.recipe(z, x, y) ?: return 0L
+        return when (val kept = composer.cached(recipe)) {
+            is ComposedTileStore.Result.Bytes -> kept.bytes.size.toLong()
+            null -> null
+            else -> 0L
+        }
+    }
+
+    /**
      * The URLs of [frame]'s tiles at the places the map asked for [likeSignatures]' tiles at camera tile zoom
      * [tileZoom] ([tileZoomOf]) or coarser, each capped at the frame's own zoom. The coarser ones are the placeholders
      * the map asks with every frame. Places asked deeper are left out, so after a zoom-out the preloader loads the

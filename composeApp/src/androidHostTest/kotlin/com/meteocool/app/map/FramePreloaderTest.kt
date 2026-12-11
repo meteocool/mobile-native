@@ -19,9 +19,10 @@ import kotlin.test.assertTrue
 class FramePreloaderTest {
     private val frames = (1L..6L).map { RadarFrame(it, "t$it", it, false) }
 
-    /** Two tiles per frame where the map is ([view]); each load takes [loadMs] and is [size] bytes. */
+    /** Two tiles per frame where the map is ([view]); each load takes [loadMs], is [size] bytes and is kept until evicted. */
     private class Store(var view: String = "v1", val size: Long = 10, val loadMs: Long = 100) : FramePreloader.Source {
         val started = mutableListOf<String>()
+        val kept = mutableMapOf<String, Long>()
         var running = 0
         var mostRunning = 0
 
@@ -33,8 +34,11 @@ class FramePreloaderTest {
             mostRunning = maxOf(mostRunning, running)
             delay(loadMs)
             running--
+            kept[url] = size
             return size
         }
+
+        override fun held(url: String): Long? = kept[url]
 
         /** The frames whose first tile was started, in order. */
         fun frames() = started.filter { it.endsWith("/a") }.map { it.split('/')[1] }
@@ -124,8 +128,34 @@ class FramePreloaderTest {
         assertFalse(planned.any { it.tileId == "t3" })
         assertFalse(store.started.any { "/t3/" in it })
         assertTrue(store.started.any { "/t3-new/" in it })
-        // New frames: the tile loaded before the refresh may have left the cache, so it is loaded again.
+        // The tile under way when the refresh came is not in the store yet, so it is asked again (the store joins it).
         assertEquals(2, store.started.count { it == "v1/t2/a" })
+    }
+
+    @Test
+    fun `panning back after the store evicted the old view's tiles loads them again`() = runTest {
+        val store = Store()
+        val preloader = FramePreloader(store)
+        preloader.run(window(3, playing = false))
+        store.view = "v2"
+        preloader.run(window(3, playing = false))
+        store.kept.keys.removeAll { it.startsWith("v1/") }
+        store.view = "v1"
+        preloader.run(window(3, playing = false))
+        assertEquals(16, store.started.count { it.startsWith("v1/") })
+    }
+
+    @Test
+    fun `a tile evicted after its load is loaded again and no longer counts against the budget`() = runTest {
+        // Exactly two frames of two tiles each at the estimate.
+        val budget = 4 * FramePreloader.DEFAULT_TILE_BYTES
+        val store = Store(size = FramePreloader.DEFAULT_TILE_BYTES)
+        val preloader = FramePreloader(store, parallel = 1, budgetBytes = budget)
+        preloader.run(window(3, playing = true))
+        assertEquals(4, store.started.size)
+        store.kept.remove("v1/t4/a")
+        preloader.run(window(3, playing = true))
+        assertEquals(listOf("v1/t4/a"), store.started.drop(4))
     }
 
     @Test

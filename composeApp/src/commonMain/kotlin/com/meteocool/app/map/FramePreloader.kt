@@ -28,6 +28,11 @@ import kotlin.time.TimeSource
  * frames while paused, cut where [budgetBytes] runs out. A frame's size is the sum of its tiles' sizes, measured
  * once a tile has been loaded and estimated from the mean tile until then.
  *
+ * What to fetch is asked of the store ([Source.held]) on every run, not remembered here: the composed tile cache
+ * evicts on its own (another view, the deep tiles the sharpener loads), and a tile it no longer holds is fetched
+ * again and no longer counts against the budget. The budget can overshoot by up to [parallel] tiles: those under
+ * way when what came in reaches it still finish.
+ *
  * Every tile fetched ahead takes one of [parallel] permits, shared by every [run]: a run that is cancelled (a new
  * frame, view, zoom, palette, or a refresh replacing frames) starts no more tiles, and those under way finish
  * holding their permit, as [ComposedTileStore] finishes a preload composition anyway. So the next run never has
@@ -45,6 +50,9 @@ internal class FramePreloader(
 
         /** Makes the tile at [url] and keeps it; its size in bytes, 0 for none. */
         suspend fun load(url: String): Long
+
+        /** The size in bytes of the tile at [url] if the store holds it now (0 for a place with no tile), else null. */
+        fun held(url: String): Long?
     }
 
     /** The timeline as the preloader plans from it: the frames, the one on screen, and how it plays. */
@@ -57,7 +65,7 @@ internal class FramePreloader(
 
     /**
      * Loads the tiles of [window]'s frames in [PreloadWindow]'s order, as far as the budget goes, and returns once
-     * they are loaded. Tiles loaded since the frames last changed are not loaded again. Returns the frames planned.
+     * they are loaded. Tiles the store still holds are not loaded again. Returns the frames planned.
      */
     suspend fun run(window: Window): List<RadarFrame> {
         forgetIfReplaced(window.frames)
@@ -73,8 +81,9 @@ internal class FramePreloader(
             sizeOf = { frame -> places.getValue(frame).sumOf(::sizeOf) },
         )
         val urls = plan.frames.flatMap { places.getValue(it) }.distinct()
-        var spent = synchronized(lock) { urls.sumOf { sizes[it] ?: 0L } }
-        val todo = synchronized(lock) { urls.filter { it !in sizes } }
+        val held = urls.associateWith { source.held(it) }
+        var spent = held.values.sumOf { it ?: 0L }
+        val todo = urls.filter { held[it] == null }
         val start = TimeSource.Monotonic.markNow()
         RadarTrace.line {
             "preload start playing=${window.playing} frames=${plan.frames.size} tiles=${urls.size} todo=${todo.size}"
@@ -118,10 +127,7 @@ internal class FramePreloader(
         tiles++
     }
 
-    /**
-     * New frames (a refresh, another product): what was loaded for the old ones may have left the cache since, so
-     * every tile counts as not loaded again. The mean tile size stays: it is the same radar.
-     */
+    /** New frames (a refresh, another product): their tiles have other sizes. The mean tile size stays: it is the same radar. */
     private fun forgetIfReplaced(frames: List<RadarFrame>) = synchronized(lock) {
         if (frames != lastFrames) sizes.clear()
         lastFrames = frames
@@ -130,7 +136,7 @@ internal class FramePreloader(
     private val gate = Semaphore(parallel)
     private val lock = SynchronizedObject()
 
-    /** The tiles loaded since the frames last changed, by URL, with their size; most recent last. */
+    /** The sizes of the tiles loaded since the frames last changed, by URL, for estimates only; most recent last. */
     private val sizes = LinkedHashMap<String, Long>()
     private var bytes = 0L
     private var tiles = 0L
