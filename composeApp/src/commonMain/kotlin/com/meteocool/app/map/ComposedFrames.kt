@@ -26,8 +26,13 @@ internal class ComposedFrames(
     private val recent = ArrayDeque<Recent>()
 
     fun of(frame: RadarFrame, palette: String, cap: Boolean, maxZoom: Int): ComposedFrame {
-        recent.firstOrNull { it.frame === frame && it.maxZoom == maxZoom && it.cap == cap && it.palette == palette }
-            ?.let { return it.composed }
+        val hit = recent.indexOfFirst { it.frame === frame && it.maxZoom == maxZoom && it.cap == cap && it.palette == palette }
+        if (hit >= 0) {
+            // To the front, so the frames in use stay found while one more passes through.
+            val found = recent.removeAt(hit)
+            recent.addFirst(found)
+            return found.composed
+        }
         val key = Key(frame, palette, cap, maxZoom)
         val composed = frames[key] ?: run {
             if (frames.size >= max) {
@@ -113,6 +118,7 @@ internal data class ComposedLayer(val frame: ComposedFrame, val look: Look)
  * content, so two copies of one tile id (a network that came late) are two layers, one fading into the other.
  * The frame [sharp] names also gets its deep variant ([deepOf]) right above its playback one, drawn as its phase says,
  * and [deepAhead] (a late network's copy of the frame at rest, loading to take over) gets its own mounted ahead.
+ * [releasing], the frame such a copy took over from, is drawn as its phase says while it is held under the copy.
  * Two frames with one signature are one layer, drawn as the more visible of them.
  */
 internal fun composedLayers(
@@ -124,6 +130,7 @@ internal fun composedLayers(
     composedOf: (RadarFrame) -> ComposedFrame,
     deepOf: (RadarFrame) -> ComposedFrame,
     deepAhead: RadarFrame? = null,
+    releasing: Sharpening? = null,
 ): List<ComposedLayer> {
     val layers = LinkedHashMap<String, ComposedLayer>()
     fun add(frame: ComposedFrame, look: Look) {
@@ -134,7 +141,7 @@ internal fun composedLayers(
         val visible = shown != null && (frame == shown || frame == held)
         val look = if (visible) Look.VISIBLE else if (frame in ahead) Look.AHEAD else Look.HIDDEN
         val playback = composedOf(frame)
-        val phase = sharp?.takeIf { it.frame == frame }?.phase
+        val phase = (sharp?.takeIf { it.frame == frame } ?: releasing?.takeIf { it.frame == frame })?.phase
         val deep = if (phase != null || frame == deepAhead) deepOf(frame).takeIf { it.signature != playback.signature } else null
         if (deep == null) {
             add(playback, look)

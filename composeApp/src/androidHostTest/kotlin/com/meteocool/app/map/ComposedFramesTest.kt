@@ -206,6 +206,23 @@ class ComposedFramesTest {
     }
 
     @Test
+    fun `the frame a late network's copy took over from stays drawn sharp under it while it is held`() {
+        val layers = composedLayers(
+            listOf(early, late), late, early, emptyList(), Sharpening(late, Phase.FADING), ::playback, ::deep,
+            releasing = Sharpening(early, Phase.SHARP),
+        ).map { it.frame.signature to it.look }
+        assertEquals(
+            listOf(
+                playback(early).signature to Look.AHEAD,
+                deep(early).signature to Look.VISIBLE,
+                playback(late).signature to Look.VISIBLE,
+                deep(late).signature to Look.VISIBLE,
+            ),
+            layers,
+        )
+    }
+
+    @Test
     fun `the same frame asked for again is found by identity and not planned again`() {
         val first = playback(early)
         repeat(3) { assertSame(first, playback(early)) }

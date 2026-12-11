@@ -4,7 +4,9 @@ import com.meteocool.app.map.Sharpening.Phase
 import com.meteocool.shared.radar.RadarFrame
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -154,11 +156,28 @@ class SharpenerTest {
         val late = a.copy(networkTileIds = listOf("be-1"))
         drawn = late
         held = a
-        sharpener.adopt(late, deepReady = true)
+        assertTrue(sharpener.adopt(late, from = a, deepReady = true))
         assertEquals(Sharpening(late, Phase.FADING), sharpener.state)
+        assertEquals(Sharpening(a, Phase.SHARP), sharpener.releasing, "the old copy stays sharp under it")
         sharpener.update(late)
         after(FADE)
         assertEquals(Sharpening(late, Phase.SHARP), sharpener.state)
+        assertNull(sharpener.releasing)
+    }
+
+    @Test
+    fun `a late network's copy is not sharpened once the timeline played while it loaded`() = runTest {
+        val sharpener = sharpened()
+        val late = a.copy(networkTileIds = listOf("be-1"))
+        sharpener.update(null)
+        runCurrent()
+        drawn = late
+        held = a
+        assertFalse(sharpener.adopt(late, from = a, deepReady = true))
+        assertNull(sharpener.target)
+        assertNull(sharpener.releasing)
+        after(FADE)
+        assertNull(sharpener.state, "the frame at rest is let go, the copy never sharpened")
     }
 
     @Test
@@ -166,7 +185,7 @@ class SharpenerTest {
         val sharpener = sharpened()
         val late = a.copy(networkTileIds = listOf("be-1"))
         drawn = late
-        sharpener.adopt(late, deepReady = false)
+        assertTrue(sharpener.adopt(late, from = a, deepReady = false))
         after(10.seconds)
         assertEquals(Sharpening(late, Phase.LOADING), sharpener.state)
         gate(late).complete(Unit)

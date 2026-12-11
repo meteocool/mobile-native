@@ -312,6 +312,7 @@ fun MapScreen(
             drawn = null
             held = null
             next = null
+            deepAhead = null
             return@LaunchedEffect
         }
         RadarTrace.line {
@@ -348,8 +349,10 @@ fun MapScreen(
         crossfade.run(waitForLast = composer) {
             held = before
             drawn = frame
+            // Only while the frame at rest is still the one to sharpen: not once the timeline played or the map
+            // zoomed out to the cap during the wait.
             if (deepToo) {
-                sharpener.adopt(frame, deepReady)
+                sharpener.adopt(frame, from = before, deepReady)
                 deepAhead = null
             }
         }
@@ -425,7 +428,7 @@ fun MapScreen(
         Anchor.Below(MapStyle.FIRST_LABEL) {
             val radarOpacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9
             if (composer) {
-                val layers = composedLayers(loaded, drawn, held, listOfNotNull(next, shown), sharpener.state, ::composedOf, ::deepOf, deepAhead)
+                val layers = composedLayers(loaded, drawn, held, listOfNotNull(next, shown), sharpener.state, ::composedOf, ::deepOf, deepAhead, sharpener.releasing)
                 ComposedRadarLayers(layers, resources, opacity = radarOpacity)
             } else {
                 RadarLayers(loaded, drawn, held, palette, resources, cap, networksInView, ahead = listOfNotNull(next, shown), opacity = radarOpacity)

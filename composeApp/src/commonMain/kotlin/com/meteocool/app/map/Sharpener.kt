@@ -41,7 +41,15 @@ internal class Sharpener(
     var target: RadarFrame? = null
         private set
 
+    /**
+     * The frame a late network's copy took over from ([adopt]), as it was: held under its copy while that fades in,
+     * it stays drawn sharp for one fade, so the radar neither blinks nor turns blurry under the copy.
+     */
+    var releasing: Sharpening? by mutableStateOf(null)
+        private set
+
     private var job: Job? = null
+    private var releaseJob: Job? = null
 
     /** Sharpens [frame], or only lets the current one go if it is null. The target it already has changes nothing. */
     fun update(frame: RadarFrame?) {
@@ -52,15 +60,27 @@ internal class Sharpener(
     }
 
     /**
-     * Sharpens [frame] at once, with no rest: a late network's copy of the frame at rest, whose deep variant was
-     * mounted and waited for with it, so it takes over sharp. Unless [deepReady], it goes on waiting for its tiles.
+     * Sharpens [frame] at once, with no rest: a late network's copy of [from], the frame at rest, whose deep variant
+     * was mounted and waited for with it, so it takes over sharp. Unless [deepReady], it goes on waiting for its
+     * tiles. [from] stays drawn sharp ([releasing]) for one fade. Returns false, and changes nothing, once [from] is no
+     * longer the target: the timeline played or the map zoomed out to the cap while the copy loaded.
      */
-    fun adopt(frame: RadarFrame, deepReady: Boolean) {
+    fun adopt(frame: RadarFrame, from: RadarFrame, deepReady: Boolean): Boolean {
+        if (target != from) return false
         target = frame
         job?.cancel()
-        state?.takeIf { it.frame != frame }?.let { trace { "deep-drop tile=${it.frame.tileId} phase=${it.phase} adopted=true" } }
+        state?.takeIf { it.frame != frame && it.phase != Phase.LOADING }?.let { old ->
+            trace { "deep-drop tile=${old.frame.tileId} phase=${old.phase} adopted=true" }
+            releasing = old
+            releaseJob?.cancel()
+            releaseJob = scope.launch {
+                delay(fade)
+                releasing = null
+            }
+        }
         state = Sharpening(frame, if (deepReady) Phase.FADING else Phase.LOADING)
         job = scope.launch { drive(frame) }
+        return true
     }
 
     private suspend fun drive(frame: RadarFrame?) {
