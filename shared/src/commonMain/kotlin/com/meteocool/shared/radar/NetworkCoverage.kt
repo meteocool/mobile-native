@@ -37,6 +37,9 @@ object NetworkCoverage {
 
     private const val HALF_WORLD = 20037508.342789244
 
+    /** The tilt, in degrees, past which [inView] counts every network in view. */
+    const val MAX_TILT = 20.0
+
     /** Where network [code] may draw; null for a network core doesn't know, which then draws everywhere. */
     fun keep(code: String?): Box? = KEEP[code]
 
@@ -55,8 +58,21 @@ object NetworkCoverage {
      * The networks whose ground meets the view: [widthDp] by [heightDp] around ([lon], [lat]) at [zoom], grown
      * by [margin] of its size each way so a pan or a rotation does not uncover a missing network at once.
      * MapLibre draws the world 512 dp wide at zoom 0.
+     *
+     * A tilted view reaches towards the horizon, far past that square. Past [MAX_TILT] degrees of [tilt] the answer
+     * is null, every network: DWD keeps every network's hole, so a network left out there would blank its rain.
+     * Up to it, the far edge reaches less than 1.3 times as far as an untilted one, which [margin] covers.
      */
-    fun inView(lon: Double, lat: Double, zoom: Double, widthDp: Double, heightDp: Double, margin: Double = 0.5): Set<String> {
+    fun inView(
+        lon: Double,
+        lat: Double,
+        zoom: Double,
+        widthDp: Double,
+        heightDp: Double,
+        tilt: Double = 0.0,
+        margin: Double = 0.5,
+    ): Set<String>? {
+        if (tilt > MAX_TILT) return null
         val metresPerDp = 2 * HALF_WORLD / (512.0 * 2.0.pow(zoom))
         val x = lon / 180.0 * HALF_WORLD
         val clamped = lat.coerceIn(-85.05, 85.05) * PI / 180.0

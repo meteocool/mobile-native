@@ -322,7 +322,7 @@ fun MapScreen(
         val widthDp = mapSize.width / density.toDouble()
         val heightDp = mapSize.height / density.toDouble()
         snapshotFlow { mapState.cameraPosition }.collect { at ->
-            val codes = NetworkCoverage.inView(at.center.longitude, at.center.latitude, at.zoom, widthDp, heightDp)
+            val codes = NetworkCoverage.inView(at.center.longitude, at.center.latitude, at.zoom, widthDp, heightDp, at.pitch)
             if (codes != networksInView) networksInView = codes
         }
     }

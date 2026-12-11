@@ -3,6 +3,8 @@ package com.meteocool.shared
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.NetworkPolygons
+import com.meteocool.shared.radar.RadarFrame
+import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import kotlin.math.PI
@@ -124,11 +126,65 @@ class TileCutTest {
     @Test
     fun onlyTheNetworksNearTheViewAreInIt() {
         val (lon, lat) = cologne
-        val near = NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0)
+        val near = NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0)!!
         assertTrue("nl" in near)
         assertFalse("ch" in near)
         assertFalse("pl" in near)
-        val germany = NetworkCoverage.inView(10.4, 51.2, 6.0, 400.0, 800.0)
+        val germany = NetworkCoverage.inView(10.4, 51.2, 6.0, 400.0, 800.0)!!
         assertTrue(setOf("nl", "be", "fr", "ch", "cz", "pl").all { it in germany })
+    }
+
+    @Test
+    fun aTiltedViewKeepsEveryNetworkWhoseHoleDwdDraws() {
+        val (lon, lat) = cologne
+        // Slightly tilted, the margin still covers the far edge.
+        assertEquals(NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0), NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 15.0))
+        // Tilted towards the horizon, Switzerland may be on screen: no network is left out.
+        assertNull(NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 45.0))
+        val frame = RadarFrame(1, "dwd", 1, false, listOf("nl-1", "ch-1"), networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch"))
+        val layers = RadarLayerPlan.layers(listOf(frame), frame, "classic", networksInView = NetworkCoverage.inView(lon, lat, 9.0, 400.0, 800.0, tilt = 45.0))
+        // Every hole cut in DWD has its network's layer.
+        val holes = layers.first().cut!!.holes
+        assertTrue(holes.all { code -> layers.any { it.cut?.keep == code } }, "holes $holes, layers ${layers.map { it.id }}")
+    }
+
+    @Test
+    fun theCheapShapeAgreesWithThePixels() {
+        // Over many tiles around the border, a settled shape must be what the pixels say.
+        listOf(TileCut(keep = "ch"), TileCut(keep = "nl"), TileCut(holes = listOf("ch", "nl", "be", "fr"))).forEach { cut ->
+            val (cx, cy) = tileAt(7, 7.0, 49.0)
+            for (x in cx - 4..cx + 4) for (y in cy - 4..cy + 4) {
+                val shape = cut.shape(7, x, y)
+                if (shape is TileCut.Shape.Settled) {
+                    // Every polygon tested pixel by pixel, whether its square meets the tile or not.
+                    val pieces = listOfNotNull(cut.keep?.let { TileCut.Piece(it, keep = true) }) + cut.holes.map { TileCut.Piece(it, keep = false) }
+                    assertEquals(shape.mask, TileCut.combine(32, pieces.map { it to it.inside(7, x, y, 32) }), "$cut at $x,$y")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aDwdTileInsideAHoleIsEmptyWithoutAPixelTest() {
+        val (x, y) = tileAt(10, 5.12, 52.09) // Utrecht
+        assertEquals(TileCut.Shape.Settled(TileMask.Empty), TileCut(holes = listOf("nl")).shape(10, x, y))
+        // A step without the Dutch frame leaves it whole.
+        assertEquals(TileCut.Shape.Settled(TileMask.Whole), TileCut(holes = listOf("ch")).shape(10, x, y))
+    }
+
+    @Test
+    fun piecesCombineIntoTheSameMaskAsTheCutComputesWhole() {
+        val (x, y) = tileAt(7, zurich.first, zurich.second)
+        val cut = TileCut(holes = listOf("ch", "fr"))
+        val crossed = assertIs<TileCut.Shape.Crossed>(cut.shape(7, x, y))
+        val combined = assertIs<TileMask.Partial>(TileCut.combine(64, crossed.pieces.map { it to it.inside(7, x, y, 64) }))
+        val hole = NetworkPolygons.dwdHole("ch")!!
+        val tile = NetworkCoverage.tile(7, x, y)
+        val pixel = (tile.maxX - tile.minX) / 64
+        for (row in 0 until 64 step 5) for (column in 0 until 64 step 5) {
+            val px = tile.minX + (column + 0.5) * pixel
+            val py = tile.maxY - (row + 0.5) * pixel
+            if (hole.contains(px, py)) assertFalse(combined.keeps(column, row), "hole at $column,$row")
+        }
     }
 }

@@ -31,6 +31,22 @@ object NetworkPolygons {
             NetworkCoverage.Box(minX, minY, maxX, maxY)
         }
 
+        /**
+         * How the polygon meets [tile], without testing any pixel: [Cover.CROSSES] when an edge passes through it,
+         * otherwise wholly inside or outside, which its centre decides.
+         */
+        fun cover(tile: NetworkCoverage.Box): Cover {
+            if (!box.overlaps(tile)) return Cover.OUTSIDE
+            rings.forEach { ring ->
+                val n = ring.size / 2
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    if (segmentMeets(ring[i * 2], ring[i * 2 + 1], ring[j * 2], ring[j * 2 + 1], tile)) return Cover.CROSSES
+                }
+            }
+            return if (contains((tile.minX + tile.maxX) / 2, (tile.minY + tile.maxY) / 2)) Cover.INSIDE else Cover.OUTSIDE
+        }
+
         /** Whether the point is inside, by the nonzero rule. */
         fun contains(x: Double, y: Double): Boolean {
             var winding = 0
@@ -48,6 +64,29 @@ object NetworkPolygons {
             }
             return winding != 0
         }
+    }
+
+    enum class Cover { INSIDE, OUTSIDE, CROSSES }
+
+    /** Whether segment ([x1], [y1])-([x2], [y2]) meets [box] (Liang-Barsky clipping). */
+    private fun segmentMeets(x1: Double, y1: Double, x2: Double, y2: Double, box: NetworkCoverage.Box): Boolean {
+        val dx = x2 - x1
+        val dy = y2 - y1
+        var t0 = 0.0
+        var t1 = 1.0
+        fun clip(p: Double, q: Double): Boolean {
+            if (p == 0.0) return q >= 0
+            val r = q / p
+            if (p < 0) {
+                if (r > t1) return false
+                if (r > t0) t0 = r
+            } else {
+                if (r < t0) return false
+                if (r < t1) t1 = r
+            }
+            return true
+        }
+        return clip(-dx, x1 - box.minX) && clip(dx, box.maxX - x1) && clip(-dy, y1 - box.minY) && clip(dy, box.maxY - y1)
     }
 
     /** Where network [code] alone draws; null for a network core doesn't know. */

@@ -14,45 +14,82 @@ data class TileCut(val keep: String? = null, val holes: List<String> = emptyList
             else -> null
         }
 
-    private val keepPolygon: NetworkPolygons.Polygon? get() = NetworkPolygons.exclusive(keep)
-    private val erasePolygons: List<NetworkPolygons.Polygon> get() = holes.mapNotNull { NetworkPolygons.dwdHole(it) }
+    /** How [shape] leaves a tile: decided from the polygons alone, or crossed by [Piece]s whose pixels need testing. */
+    sealed interface Shape {
+        /** Nothing ([TileMask.Whole]) or everything ([TileMask.Empty]) is cut. */
+        data class Settled(val mask: TileMask) : Shape
+
+        /** The polygons whose edges pass through the tile. */
+        data class Crossed(val pieces: List<Piece>) : Shape
+    }
 
     /**
-     * What is left of tile [z]/[x]/[tmsY] (TMS rows), [size] pixels square, once cut. Tiles that meet no polygon's
-     * box cost nothing; a tile outside [keep]'s polygon altogether is [TileMask.Empty], so it need not be fetched.
+     * One polygon of a cut: network [code]'s exclusive ground when [keep], otherwise its hole in DWD. A piece's mask
+     * of a tile ([inside]) is the same whichever cut it belongs to, so it can be kept and shared: DWD's tiles on
+     * different steps are holed by different sets of networks, but by the same pieces.
      */
-    fun mask(z: Int, x: Int, tmsY: Int, size: Int): TileMask {
-        val tile = NetworkCoverage.tile(z, x, tmsY)
-        val keepPolygon = if (keep == null) null else keepPolygon ?: return TileMask.Whole
-        if (keepPolygon != null && !keepPolygon.box.overlaps(tile)) return TileMask.Empty
-        val erase = erasePolygons.filter { it.box.overlaps(tile) }
-        if (keepPolygon == null && erase.isEmpty()) return TileMask.Whole
+    data class Piece(val code: String, val keep: Boolean) {
+        /** Names the piece in a cache key. */
+        val key: String get() = (if (keep) "k-" else "h-") + code
 
-        val keepEdges = keepPolygon?.let { Edges(it, tile) }
-        val eraseEdges = erase.map { Edges(it, tile) }
-        val bits = LongArray((size * size + 63) / 64)
-        val pixel = (tile.maxX - tile.minX) / size
-        val row = BooleanArray(size)
-        val erased = BooleanArray(size)
-        var kept = 0
-        for (r in 0 until size) {
-            val y = tile.maxY - (r + 0.5) * pixel
-            if (keepEdges == null) row.fill(true) else keepEdges.fillRow(y, tile.minX, pixel, row)
-            eraseEdges.forEach { edges ->
-                edges.fillRow(y, tile.minX, pixel, erased)
-                for (c in 0 until size) if (erased[c]) row[c] = false
+        private val polygon: NetworkPolygons.Polygon?
+            get() = if (keep) NetworkPolygons.exclusive(code) else NetworkPolygons.dwdHole(code)
+
+        /**
+         * Which pixels of tile [z]/[x]/[tmsY], [size] square, have their centre inside the polygon: a pass over every
+         * pixel, so not for the main thread.
+         */
+        fun inside(z: Int, x: Int, tmsY: Int, size: Int): TileMask {
+            val polygon = polygon ?: return TileMask.Empty
+            val tile = NetworkCoverage.tile(z, x, tmsY)
+            val edges = Edges(polygon, tile)
+            val bits = LongArray(words(size))
+            val pixel = (tile.maxX - tile.minX) / size
+            val row = BooleanArray(size)
+            var inside = 0
+            for (r in 0 until size) {
+                edges.fillRow(tile.maxY - (r + 0.5) * pixel, tile.minX, pixel, row)
+                for (c in 0 until size) if (row[c]) {
+                    val at = r * size + c
+                    bits[at ushr 6] = bits[at ushr 6] or (1L shl (at and 63))
+                    inside++
+                }
             }
-            for (c in 0 until size) if (row[c]) {
-                val at = r * size + c
-                bits[at ushr 6] = bits[at ushr 6] or (1L shl (at and 63))
-                kept++
+            return TileMask.of(size, bits, inside)
+        }
+    }
+
+    /**
+     * How the cut leaves tile [z]/[x]/[tmsY] (TMS rows), cheaply: each polygon is tested against the tile's square,
+     * not its pixels. A tile outside [keep]'s polygon, or inside one of the [holes], is [TileMask.Empty] and need
+     * not be fetched; one no polygon edge crosses and nothing cuts away is [TileMask.Whole].
+     */
+    fun shape(z: Int, x: Int, tmsY: Int): Shape {
+        val tile = NetworkCoverage.tile(z, x, tmsY)
+        val pieces = ArrayList<Piece>(1)
+        // A network core doesn't know has no polygon and is drawn whole, as before.
+        NetworkPolygons.exclusive(keep)?.let { polygon ->
+            when (polygon.cover(tile)) {
+                NetworkPolygons.Cover.OUTSIDE -> return Shape.Settled(TileMask.Empty)
+                NetworkPolygons.Cover.CROSSES -> pieces += Piece(keep!!, keep = true)
+                NetworkPolygons.Cover.INSIDE -> Unit
             }
         }
-        return when (kept) {
-            0 -> TileMask.Empty
-            size * size -> TileMask.Whole
-            else -> TileMask.Partial(size, bits)
+        holes.forEach { code ->
+            val polygon = NetworkPolygons.dwdHole(code) ?: return@forEach
+            when (polygon.cover(tile)) {
+                NetworkPolygons.Cover.INSIDE -> return Shape.Settled(TileMask.Empty)
+                NetworkPolygons.Cover.CROSSES -> pieces += Piece(code, keep = false)
+                NetworkPolygons.Cover.OUTSIDE -> Unit
+            }
         }
+        return if (pieces.isEmpty()) Shape.Settled(TileMask.Whole) else Shape.Crossed(pieces)
+    }
+
+    /** What is left of tile [z]/[x]/[tmsY] (TMS rows), [size] pixels square, once cut: [shape], then its pieces' pixels. */
+    fun mask(z: Int, x: Int, tmsY: Int, size: Int): TileMask = when (val shape = shape(z, x, tmsY)) {
+        is Shape.Settled -> shape.mask
+        is Shape.Crossed -> combine(size, shape.pieces.map { it to it.inside(z, x, tmsY, size) })
     }
 
     /** A polygon's edges that cross the tile's rows, for filling one row of pixels at a time by the nonzero rule. */
@@ -122,6 +159,29 @@ data class TileCut(val keep: String? = null, val holes: List<String> = emptyList
             else -> null
         }
 
+        /**
+         * The mask a cut leaves of a [size]-square tile, from each crossing piece's [Piece.inside]: a pixel is kept
+         * when it is inside every kept polygon and in no hole.
+         */
+        fun combine(size: Int, insides: List<Pair<Piece, TileMask>>): TileMask {
+            val bits = LongArray(words(size)) { -1L }
+            val spare = bits.size * 64 - size * size
+            if (spare > 0) bits[bits.size - 1] = -1L ushr spare
+            insides.forEach { (piece, inside) ->
+                when (inside) {
+                    TileMask.Whole -> if (!piece.keep) return TileMask.Empty
+                    TileMask.Empty -> if (piece.keep) return TileMask.Empty
+                    is TileMask.Partial -> {
+                        require(inside.size == size) { "a ${inside.size}px piece on a ${size}px tile" }
+                        for (i in bits.indices) bits[i] = bits[i] and (if (piece.keep) inside.bits[i] else inside.bits[i].inv())
+                    }
+                }
+            }
+            return TileMask.of(size, bits, bits.sumOf { it.countOneBits() })
+        }
+
+        private fun words(size: Int) = (size * size + 63) / 64
+
         /** DWD's cut on a step where networks [codes] have a frame: only those that reach DWD's ground cut it. */
         fun holes(codes: Collection<String>): TileCut =
             TileCut(holes = codes.filter { NetworkPolygons.dwdHole(it) != null }.distinct().sorted())
@@ -130,6 +190,15 @@ data class TileCut(val keep: String? = null, val holes: List<String> = emptyList
 
 /** What is left of a tile once its [TileCut] is made. */
 sealed interface TileMask {
+    companion object {
+        /** [bits] of a [size]-square tile, [kept] of them set, as the simplest mask that says it. */
+        internal fun of(size: Int, bits: LongArray, kept: Int): TileMask = when (kept) {
+            0 -> Empty
+            size * size -> Whole
+            else -> Partial(size, bits)
+        }
+    }
+
     /** Nothing is cut: the tile is drawn as it came. */
     data object Whole : TileMask
 
@@ -137,7 +206,7 @@ sealed interface TileMask {
     data object Empty : TileMask
 
     /** Part is cut. Pixels are row by row from the north-west corner, as a decoded image's. */
-    class Partial(val size: Int, private val bits: LongArray) : TileMask {
+    class Partial(val size: Int, internal val bits: LongArray) : TileMask {
         fun keeps(column: Int, row: Int): Boolean {
             val at = row * size + column
             return bits[at ushr 6] and (1L shl (at and 63)) != 0L

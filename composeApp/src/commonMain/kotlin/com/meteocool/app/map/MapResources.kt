@@ -122,7 +122,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             val up = if (deepest == null) 0 else (z - deepest).coerceAtLeast(0)
             Triple(z - up, x shr up, y shr up)
         }.toSet()
-        return places.filter { (z, x, y) -> layer.has(z, x, y) && maskOf(layer.cut, z, x, y) != TileMask.Empty }
+        return places.filter { (z, x, y) -> layer.has(z, x, y) && !blank(layer.cut, z, x, y) }
             .map { (z, x, y) -> layer.url.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y") }
     }
 
@@ -142,7 +142,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         val expires = Clock.System.now() + TILE_LIFETIME
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
         // So is one its cut leaves nothing of: a network's tile outside its own ground, DWD's inside the holes.
-        if (!exists(upstream) || maskAt(url, upstream) == TileMask.Empty) return MapResourceLoad.NoContent(expires = expires)
+        if (!exists(upstream) || shapeAt(url, upstream) == EMPTY) return MapResourceLoad.NoContent(expires = expires)
         synchronized(lock) { cache.hit(url) }?.let { return MapResourceLoad.Bytes(it, expires = expires) }
         // One fetch per tile, shared by the map and a prefetch. One the map started runs only while someone waits
         // for it: fetches the map dropped (a zoom or a pan away) would otherwise hold the engine's few connections
@@ -225,15 +225,12 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
                 val lut = RadarLut.forPalette(palette)
                 // Value tiles are recoloured through their palette; anything else is decoded.
                 // A cut tile is decoded, so its cut pixels can be cleared before they are coloured.
-                val mask = maskAt(url, upstream)
-                val out = (if (mask == TileMask.Whole) RadarPng.colour(body, lut) else null) ?: run {
+                // This runs on [fetches]' Dispatchers.Default: the pixel masks are built here, never on the main thread.
+                val shape = shapeAt(url, upstream)
+                val out = (if (shape is TileCut.Shape.Settled) RadarPng.colour(body, lut) else null) ?: run {
                     val image = PngCodec.decode(body)
                         ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
-                    if (mask is TileMask.Partial) {
-                        val fitting = if (mask.size == image.width && image.width == image.height) mask
-                        else maskAt(url, upstream, image.width.takeIf { it == image.height })
-                        if (fitting is TileMask.Partial && fitting.size * fitting.size == image.pixels.size) fitting.apply(image.pixels)
-                    }
+                    cut(image, url, upstream)
                     RadarLut.paint(image.pixels, lut)
                     PngCodec.encode(image)
                 }
@@ -262,21 +259,60 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private fun failed(reason: MapResourceError, message: String) = MapResourceLoad.Failed(reason, message)
 
     /**
-     * What is left of the tile at [url] once its [TileCut] is made ([TileUrls.cutOf]), computed for a [size] pixel
-     * tile; [TileMask.Whole] when it has no cut or its place can't be read, or [size] is null (not square).
+     * How the tile at [url] is left by its [TileCut] ([TileUrls.cutOf]), from the polygons alone, without a pixel
+     * ([TileCut.shape]); [WHOLE] when it has no cut or its place can't be read. Cheap enough for any thread.
      */
-    private fun maskAt(url: String, upstream: String, size: Int? = TILE_SIZE): TileMask {
-        val cut = TileCut.parse(TileUrls.cutOf(url)) ?: return TileMask.Whole
-        val (_, at) = place(upstream) ?: return TileMask.Whole
-        return maskOf(cut, at.first, at.second, at.third, size ?: return TileMask.Whole)
+    private fun shapeAt(url: String, upstream: String): TileCut.Shape {
+        val cut = TileCut.parse(TileUrls.cutOf(url)) ?: return WHOLE
+        val (_, at) = place(upstream) ?: return WHOLE
+        return shapeOf(cut, at.first, at.second, at.third)
     }
 
-    /** [cut]'s mask of tile [z]/[x]/[y], remembered: one costs a pass over every pixel, and playback asks again. */
-    private fun maskOf(cut: TileCut?, z: Int, x: Int, y: Int, size: Int = TILE_SIZE): TileMask {
-        val param = cut?.param ?: return TileMask.Whole
-        val key = "$param/$z/$x/$y/$size"
+    private fun blank(cut: TileCut?, z: Int, x: Int, y: Int): Boolean = cut != null && shapeOf(cut, z, x, y) == EMPTY
+
+    /**
+     * Clears the pixels of decoded tile [image] that its cut at [url] takes away. A tile that is not square can't
+     * take a mask computed for a square and is drawn uncut, which is logged. A pass over every pixel: not for the
+     * main thread.
+     */
+    internal fun cut(image: Pixels, url: String, upstream: String) {
+        val shape = shapeAt(url, upstream) as? TileCut.Shape.Crossed ?: return
+        if (image.width != image.height) {
+            println("MapResources: a ${image.width}x${image.height} tile is not square, so it is drawn uncut: $upstream")
+            return
+        }
+        val (_, at) = place(upstream) ?: return
+        when (val mask = maskOf(shape, at.first, at.second, at.third, image.width)) {
+            TileMask.Whole -> Unit
+            TileMask.Empty -> image.pixels.fill(0)
+            is TileMask.Partial -> mask.apply(image.pixels)
+        }
+    }
+
+    /** [cut]'s shape of tile [z]/[x]/[y], remembered: playback asks for the same tiles again each step. */
+    private fun shapeOf(cut: TileCut, z: Int, x: Int, y: Int): TileCut.Shape {
+        val key = "${cut.param}/$z/$x/$y"
+        synchronized(lock) { shapes[key]?.let { return it } }
+        val shape = cut.shape(z, x, y)
+        synchronized(lock) {
+            shapes[key] = shape
+            while (shapes.size > MAX_SHAPES) shapes.remove(shapes.keys.first())
+        }
+        return shape
+    }
+
+    /**
+     * The pixel mask [shape] leaves of tile [z]/[x]/[y], [size] square: each crossing piece's mask, remembered per
+     * piece and tile, combined. DWD's tile is holed by another set of networks on each step, but by the same pieces,
+     * so the steps share them. A piece's mask is a pass over every pixel: call this off the main thread.
+     */
+    private fun maskOf(shape: TileCut.Shape.Crossed, z: Int, x: Int, y: Int, size: Int): TileMask =
+        TileCut.combine(size, shape.pieces.map { piece -> piece to insideOf(piece, z, x, y, size) })
+
+    private fun insideOf(piece: TileCut.Piece, z: Int, x: Int, y: Int, size: Int): TileMask {
+        val key = "${piece.key}/$z/$x/$y/$size"
         synchronized(lock) { masks[key]?.let { masks.remove(key); masks[key] = it; return it } }
-        val mask = cut.mask(z, x, y, size)
+        val mask = piece.inside(z, x, y, size)
         synchronized(lock) {
             masks[key] = mask
             while (masks.size > MAX_MASKS) masks.remove(masks.keys.first())
@@ -322,6 +358,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     /** Where the map asked for each tile id's tiles, most recent last. */
     private val masks = LinkedHashMap<String, TileMask>()
+    private val shapes = LinkedHashMap<String, TileCut.Shape>()
     private val requested = LinkedHashMap<String, LinkedHashSet<Triple<Int, Int, Int>>>()
     private val cache = TileCache(CACHE_BYTES)
     private val inFlight = HashMap<String, Fetch>()
@@ -333,11 +370,14 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val MAX_PLACES = 64
         const val PREFETCH_PARALLEL = 6
 
-        /** Radar tiles are 512 px; a cut is computed at that size unless a tile comes otherwise. */
-        const val TILE_SIZE = 512
+        val WHOLE = TileCut.Shape.Settled(TileMask.Whole)
+        val EMPTY = TileCut.Shape.Settled(TileMask.Empty)
 
-        /** About 4 MB of partial masks (32 KB each), enough for a screen of several frames' border tiles. */
-        const val MAX_MASKS = 128
+        /** Shapes are a few bytes each; enough for every cut of a screen's tiles over a long playback. */
+        const val MAX_SHAPES = 2048
+
+        /** Up to 6 MB of partial piece masks (32 KB each), shared by every step: a screen's border tiles several times over. */
+        const val MAX_MASKS = 192
         const val CONNECTION_RETRIES = 2
         val RETRY_BACKOFF = 300.milliseconds
         val SETTLE_POLL = 50.milliseconds
