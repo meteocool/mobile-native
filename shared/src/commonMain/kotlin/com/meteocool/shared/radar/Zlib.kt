@@ -4,7 +4,7 @@ package com.meteocool.shared.radar
  * zlib, for the compressed stream in a PNG's IDAT chunks. [ValuePng] takes it as a parameter, so common tests can
  * hand it a fake ([PlatformZlib] is the real one).
  */
-interface Zlib {
+internal interface Zlib {
     /** [data] inflated, when it is a zlib stream of exactly [size] bytes; null otherwise. */
     fun inflate(data: ByteArray, size: Int): ByteArray?
 

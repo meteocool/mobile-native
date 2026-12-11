@@ -141,7 +141,7 @@ class ValuePngTest {
 }
 
 /** A zlib stream of stored deflate blocks only: no compression, but valid for any inflater, and pure Kotlin. */
-object StoredZlib : Zlib {
+internal object StoredZlib : Zlib {
     private const val BLOCK = 65_535
 
     override fun deflate(data: ByteArray, level: Int): ByteArray {
