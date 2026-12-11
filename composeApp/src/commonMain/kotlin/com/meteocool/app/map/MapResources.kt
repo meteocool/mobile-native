@@ -8,6 +8,7 @@ import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.LayerAsks
 import com.meteocool.shared.radar.NetworkPolygons
+import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.RadarTrace
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
@@ -78,12 +79,12 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     /**
      * The size in bytes of the composed tile at [url] if the store holds it now, 0 for a place with no tile, null
      * when it has to be made ([FramePreloader.Source.held]). Asking counts as a use, so the tiles planned stay the
-     * most recent in the cache.
+     * most recent in the cache. A frame that is not [register]ed has no tile, as [preload] answers it: 0.
      */
     fun held(url: String): Long? {
         val (signature, at) = TileUrls.composedOf(url) ?: return 0L
         val (z, x, y) = at
-        val frame = synchronized(lock) { frames[signature] } ?: return null
+        val frame = synchronized(lock) { frames[signature] } ?: return 0L
         val recipe = frame.recipe(z, x, y) ?: return 0L
         return when (val kept = composer.cached(recipe)) {
             is ComposedTileStore.Result.Bytes -> kept.bytes.size.toLong()
@@ -102,6 +103,23 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         register(frame)
         val z = tileZoom.coerceIn(0, frame.maxZoom)
         return composedPlaces(frame, likeSignatures).filter { it.z <= z }.map { it.url }
+    }
+
+    /**
+     * The URLs of [frame]'s coarse tiles for [view] ([FramePreloader.Source.previews]), most wanted first: the places
+     * coarser than camera tile zoom [tileZoom] where the map asked for [likeSignatures]' tiles, which MapLibre asks
+     * with every frame it mounts (its prefetch zoom, z3 at the views measured) and so finds kept; then the places
+     * [PreviewPlan] keeps for a scrub, nearest the view's centre first. At Germany z6 both are the same z3 tile.
+     */
+    fun previews(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int, view: PreviewPlan.View): List<String> {
+        register(frame)
+        val z = tileZoom.coerceIn(0, frame.maxZoom)
+        val template = TileUrls.composed(frame.signature)
+        val asked = composedPlaces(frame, likeSignatures).filter { it.z < z }.map { it.url }
+        val planned = PreviewPlan.places(view, frame).map { (at, _) ->
+            template.replace("{z}", "${at.z}").replace("{x}", "${at.x}").replace("{y}", "${at.tmsY}")
+        }
+        return (asked + planned).distinct()
     }
 
     /**

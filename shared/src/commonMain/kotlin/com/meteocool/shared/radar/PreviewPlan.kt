@@ -12,7 +12,7 @@ import kotlin.math.tan
 /**
  * Which coarse tiles of a radar frame to keep ready so that a scrub along the timeline can show a picture at once,
  * and how a coarse tile is cropped to the view it is shown in. Pure arithmetic: it fetches and draws nothing, and
- * it is not wired to the map yet (L4.1 reads it in the preloader's preview pass, L4.2 shows the result).
+ * the preloader's preview pass ([FramePreloader]) keeps these tiles of every frame; nothing shows them yet.
  *
  * A preview is an ordinary composed tile [ZOOMS_UP] zooms above the one the frame is shown at, so it has no cache
  * key and no cut logic of its own: [ComposedFrame.recipe] answers both. The map is north up here; a rotated view

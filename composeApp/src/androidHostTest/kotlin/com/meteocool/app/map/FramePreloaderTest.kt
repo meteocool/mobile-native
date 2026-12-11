@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,19 +15,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** [FramePreloader] against a fake store: order, one limit for every run, the budget, and replanning. */
+/** [FramePreloader] against a fake store: order, one limit for every run, the budget, replanning, and the previews. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FramePreloaderTest {
     private val frames = (1L..6L).map { RadarFrame(it, "t$it", it, false) }
 
-    /** Two tiles per frame where the map is ([view]); each load takes [loadMs], is [size] bytes and is kept until evicted. */
-    private class Store(var view: String = "v1", val size: Long = 10, val loadMs: Long = 100) : FramePreloader.Source {
+    /**
+     * Two tiles per frame where the map is ([view]) and [previewTiles] coarse ones; each load takes [loadMs], is [size]
+     * bytes and is kept until evicted.
+     */
+    private class Store(
+        var view: String = "v1",
+        val size: Long = 10,
+        val loadMs: Long = 100,
+        val previewTiles: Int = 0,
+    ) : FramePreloader.Source {
         val started = mutableListOf<String>()
         val kept = mutableMapOf<String, Long>()
         var running = 0
         var mostRunning = 0
 
         override fun places(frame: RadarFrame) = listOf("$view/${frame.tileId}/a", "$view/${frame.tileId}/b")
+
+        override fun previews(frame: RadarFrame) = (0 until previewTiles).map { "$view/${frame.tileId}/p$it" }
 
         override suspend fun load(url: String): Long {
             started += url
@@ -42,6 +53,9 @@ class FramePreloaderTest {
 
         /** The frames whose first tile was started, in order. */
         fun frames() = started.filter { it.endsWith("/a") }.map { it.split('/')[1] }
+
+        /** The preview tiles started, as frame/place. */
+        fun previews() = started.filter { "/p" in it }.map { it.substringAfter('/') }
     }
 
     private fun window(at: Long, playing: Boolean, list: List<RadarFrame> = frames) =
@@ -156,6 +170,61 @@ class FramePreloaderTest {
         store.kept.remove("v1/t4/a")
         preloader.run(window(3, playing = true))
         assertEquals(listOf("v1/t4/a"), store.started.drop(4))
+    }
+
+    @Test
+    fun `previews come after the window and cover every frame, nearest the needle first and rank by rank`() = runTest {
+        val store = Store(previewTiles = 2)
+        FramePreloader(store, parallel = 1).run(window(3, playing = false))
+        // The window's eight tiles first, then the previews of all six frames, the shown one among them.
+        assertTrue(store.started.take(8).none { "/p" in it })
+        assertEquals(
+            listOf("t3", "t4", "t2", "t5", "t1", "t6").map { "$it/p0" } +
+                listOf("t3", "t4", "t2", "t5", "t1", "t6").map { "$it/p1" },
+            store.previews(),
+        )
+    }
+
+    @Test
+    fun `previews already in the window or the store are not loaded again`() = runTest {
+        val store = Store(previewTiles = 1)
+        val preloader = FramePreloader(store, parallel = 1)
+        preloader.run(window(3, playing = false))
+        assertEquals(6, store.previews().size)
+        preloader.run(window(4, playing = false))
+        assertEquals(6, store.previews().size)
+    }
+
+    @Test
+    fun `previews fill at most their share of the budget and no more than the window left`() = runTest {
+        val tile = FramePreloader.DEFAULT_TILE_BYTES
+        // The window's four frames take 8 tiles; a third of 12 tiles' budget leaves 4 for the previews.
+        val shared = Store(size = tile, previewTiles = 2)
+        FramePreloader(shared, parallel = 1, budgetBytes = 12 * tile).run(window(3, playing = false))
+        assertEquals(8, shared.started.size - shared.previews().size)
+        assertEquals(listOf("t3/p0", "t4/p0", "t2/p0", "t5/p0"), shared.previews())
+
+        // A third of 9 tiles would be 3, but the window left only 1.
+        val left = Store(size = tile, previewTiles = 2)
+        FramePreloader(left, parallel = 1, budgetBytes = 9 * tile).run(window(3, playing = false))
+        assertEquals(listOf("t3/p0"), left.previews())
+    }
+
+    @Test
+    fun `a replan during the previews keeps the one limit and starts no more of the old ones`() = runTest {
+        val store = Store(loadMs = 1000, previewTiles = 2)
+        val preloader = FramePreloader(store, parallel = 2)
+        val job = launch { preloader.run(window(3, playing = false)) }
+        // The window's 8 tiles take four rounds of two; the fifth round is the first two previews.
+        advanceTimeBy(4500)
+        assertEquals(listOf("t3/p0", "t4/p0"), store.previews())
+        job.cancel()
+        assertEquals(2, store.running, "the previews under way finish after a cancel")
+        store.view = "v2"
+        preloader.run(window(3, playing = false))
+        assertEquals(2, store.mostRunning)
+        assertEquals(2, store.started.count { it.startsWith("v1/") && "/p" in it })
+        assertEquals(12, store.started.count { it.startsWith("v2/") && "/p" in it })
     }
 
     @Test

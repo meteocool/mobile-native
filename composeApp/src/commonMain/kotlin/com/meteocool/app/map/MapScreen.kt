@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -70,6 +72,7 @@ import com.meteocool.shared.map.LocateState
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FramePlan
 import com.meteocool.shared.radar.FrameReadiness
+import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarTrace
@@ -127,8 +130,11 @@ private val PLAYBACK_GATE = 1500.milliseconds
 /** How long a frame stays put while paused before the frames around it are preloaded, so a scrub preloads none on the way. */
 private val PRELOAD_DELAY = 300.milliseconds
 
-// Frames kept mounted before the tiles in view are counted, as before the texture budget.
+/** Frames kept mounted before the tiles in view are counted, as before the texture budget. */
 private const val UNMEASURED_MOUNTED = 4
+
+/** The map's size in dp before it is laid out: a phone screen. */
+private val DEFAULT_MAP_DP = 400.0 to 870.0
 
 /** How long the needle rests before the frame on screen sharpens to its full depth ([ZoomPolicy]). */
 private val SHARPEN_REST = 150.milliseconds
@@ -478,12 +484,22 @@ fun MapScreen(
             FramePreloader.view(at.center.latitude, at.center.longitude, at.zoom, ZoomPolicy.PLAYBACK_MAX_ZOOM)
         }
     }
+    // The map's size in dp, for the previews' view ([PreviewPlan]); a phone screen until it is laid out.
+    val density = LocalDensity.current
+    var mapSizeDp by remember { mutableStateOf(DEFAULT_MAP_DP) }
     val preloader = remember(resources) {
         FramePreloader(
             object : FramePreloader.Source {
                 override fun places(frame: RadarFrame): List<String> {
                     val zoom = tileZoomOf(mapState.cameraPosition.zoom)
                     return resources.places(composedOf(frame), likeOf(loaded.toList()), zoom)
+                }
+
+                override fun previews(frame: RadarFrame): List<String> {
+                    val at = mapState.cameraPosition
+                    val (width, height) = mapSizeDp
+                    val view = PreviewPlan.View(at.center.longitude, at.center.latitude, at.zoom, width, height)
+                    return resources.previews(composedOf(frame), likeOf(loaded.toList()), tileZoomOf(at.zoom), view)
                 }
 
                 override suspend fun load(url: String): Long = resources.preload(url)
@@ -494,7 +510,7 @@ fun MapScreen(
     }
     // The frames around the one on screen are preloaded at the playback zoom where the map is ([FramePreloader]):
     // while playing, the loop after it; while paused, once it has stayed PRELOAD_DELAY and its own tiles are in, the
-    // nearest ones. A new frame on screen, view, zoom, palette or set of frames cancels what is not started yet and
+    // nearest ones. Then every frame's coarse tiles for the view, the previews. A new frame on screen, view, zoom, palette or set of frames cancels what is not started yet and
     // plans again, once the camera has come to rest. While playing that is every step (keyed on the shown frame),
     // which is cheap: the plan is a few hundred URLs, and the tiles the store holds are skipped without a request.
     LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.tileId) {
@@ -622,7 +638,9 @@ fun MapScreen(
 
     Box(modifier.fillMaxSize()) {
         MaplibreMap(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().onSizeChanged { size ->
+                mapSizeDp = with(density) { size.width.toDp().value.toDouble() to size.height.toDp().value.toDouble() }
+            },
             state = mapState,
             cameraConstraints = CameraConstraints { minZoom = 2.0; maxZoom = 14.0 },
             interactions = remember(rotateEnabled) {

@@ -169,8 +169,17 @@ screen ahead, at the playback zoom where the map is: the loop after it while
 playing, the nearest frames while paused. `PreloadWindow` in `shared/timeline`
 plans which frames and in what order, cut by a byte budget (a share of the
 composed tile cache), and how many frames stay mounted for the texture budget.
-Every tile fetched ahead shares one concurrency limit; a new frame, view, zoom,
-palette or refresh cancels what has not started and plans again.
+Once the window is in, a second pass keeps a preview of every frame of the
+timeline: its coarse tiles for the view, nearest the needle first. They are
+the coarse places the map asks with every frame it mounts (MapLibre's prefetch
+zoom, z3 at the views measured), then the places `PreviewPlan` in
+`shared/radar` keeps for a scrub. A frame far from the needle that the map
+mounts then finds its coarse tile in the store and shows it at once. Previews
+may fill a third of the byte budget and no more than the window left of it.
+Nothing new is drawn: the map shows them as it shows any parent tile.
+Every tile fetched ahead, window or preview, shares one concurrency limit; a
+new frame, view, zoom, palette or refresh cancels what has not started and
+plans again. What to fetch is asked of the store each time, not remembered.
 
 ## Strings
 

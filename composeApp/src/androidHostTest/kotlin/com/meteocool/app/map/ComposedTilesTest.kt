@@ -127,6 +127,16 @@ class ComposedTilesTest {
     }
 
     @Test
+    fun `a frame not registered has no tile to preload, and held says so too`() = runBlocking {
+        val server = Server()
+        val unknown = url(FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM), aachen)
+        assertEquals(0L, server.tiles.preload(unknown))
+        assertEquals(0L, server.tiles.held(unknown))
+        assertEquals(0, server.calls("dwd"))
+        server.tiles.close()
+    }
+
+    @Test
     fun `the playback and the deep variant of a frame share every tile at the playback cap`() = runBlocking {
         val server = Server()
         val playback = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
