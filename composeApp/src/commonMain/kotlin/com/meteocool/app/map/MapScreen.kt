@@ -227,9 +227,6 @@ fun MapScreen(
     val selectedStep by timeline.selectedStep.collectAsState()
     val playing by timeline.playing.collectAsState()
     val scrubbing by timeline.scrubbing.collectAsState()
-    // A finger is dragging the needle: steps are drawn at once, with no wait for tiles and no fade ([DragMode]).
-    val dragging = DragMode.active(scrubbing, playing)
-    val currentDragging by rememberUpdatedState(dragging)
     // In the live timeline the networks are drawn to z8 at most (us z7), as core cuts them; DWD and an archive
     // keep every zoom they have.
     val cap = archive == null
@@ -243,6 +240,10 @@ fun MapScreen(
     }
     // One composed source per frame instead of one per network ([ComposedRadarLayers]); read once, like the trace.
     val composer = remember { viewModel.settings[MapSettings.RADAR_COMPOSER] }
+    // A finger is dragging the needle: steps are drawn at once, with no wait for tiles and no fade ([DragMode]).
+    // The composer only; without it a drag steps as on main.
+    val dragging = DragMode.active(scrubbing, playing, composer)
+    val currentDragging by rememberUpdatedState(dragging)
     // The frame drawn on top. A newly shown frame takes its place once the map has its tiles.
     var drawn by remember { mutableStateOf<RadarFrame?>(null) }
     // The frame drawn before, kept visible under the drawn one while that fades in.
@@ -522,7 +523,9 @@ fun MapScreen(
     // is, nearest step first, so a step finds its tiles kept rather than waiting for its own downloads (the loader
     // below fetches only the following one). Pausing, a stop or a new view cancels what is not started yet; a new view
     // starts it over once the camera has come to rest, from the step then on show.
-    LaunchedEffect(playing, composer, loopView, frames.frames.size) {
+    // Keyed on the frames' contents and what goes into their signatures, so new frames or a late network's copy
+    // start it over with the right tiles.
+    LaunchedEffect(playing, composer, loopView, frames.frames, palette, cap) {
         if (!playing || !composer) return@LaunchedEffect
         snapshotFlow { mapState.isCameraMoving }.first { !it }
         val order = LoopPrefetch.order(frames.frames, timeline.shown.value?.step, timeline.playFrom)

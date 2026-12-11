@@ -100,8 +100,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     /**
      * [prefetch] for every frame of [frames], nearest first: their composed tiles at the places the map asked for
      * [likeSignatures]' tiles, [PREFETCH_PARALLEL] at a time in all, in frame order. A tile is composed from its parts'
-     * downloads, kept in the stores, so the loop's steps find them. Stops starting tiles when cancelled (a pause, or
-     * a new view); those under way finish, as any prefetch's do. Returns how many tiles it covered.
+     * downloads, kept in the stores, so the loop's steps find them. When cancelled (a pause, a stop, or a new view)
+     * it starts no more tiles and cancels those under way ([LoopPrefetch.run]). Returns how many tiles it covered.
      */
     suspend fun prefetchLoop(frames: List<ComposedFrame>, likeSignatures: Collection<String>): Int {
         val urls = frames.flatMap { frame ->

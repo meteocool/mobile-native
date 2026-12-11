@@ -84,13 +84,19 @@ internal fun RainChart(
                     detectTapGestures { select(bars[ForecastChart.barAt(it.x, size.width.toFloat(), bars.size)].time) }
                 }
                 .pointerInput(bars, frames) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { scrub(true) },
-                        onDragEnd = { scrub(false) },
-                        onDragCancel = { scrub(false) },
-                    ) { change, _ ->
-                        change.consume()
-                        select(bars[ForecastChart.barAt(change.position.x, size.width.toFloat(), bars.size)].time)
+                    // New frames (a refresh, a late network's copy) restart this mid-drag, and a restarted gesture
+                    // gets neither end nor cancel: the finally lets go of the needle then too.
+                    try {
+                        detectHorizontalDragGestures(
+                            onDragStart = { scrub(true) },
+                            onDragEnd = { scrub(false) },
+                            onDragCancel = { scrub(false) },
+                        ) { change, _ ->
+                            change.consume()
+                            select(bars[ForecastChart.barAt(change.position.x, size.width.toFloat(), bars.size)].time)
+                        }
+                    } finally {
+                        scrub(false)
                     }
                 }
                 .semantics {
