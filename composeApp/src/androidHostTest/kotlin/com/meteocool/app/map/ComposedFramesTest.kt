@@ -164,7 +164,7 @@ class ComposedFramesTest {
         fun at(phase: Phase) = layers(listOf(early), shown = early, sharp = Sharpening(early, phase))
         assertEquals(listOf(p to Look.VISIBLE, d to Look.AHEAD), at(Phase.LOADING))
         assertEquals(listOf(p to Look.VISIBLE, d to Look.VISIBLE), at(Phase.FADING))
-        assertEquals(listOf(p to Look.HIDDEN, d to Look.VISIBLE), at(Phase.SHARP), "the playback variant stays mounted")
+        assertEquals(listOf(p to Look.AHEAD, d to Look.VISIBLE), at(Phase.SHARP), "the playback variant keeps loading unseen")
         assertEquals(listOf(p to Look.VISIBLE, d to Look.VISIBLE), at(Phase.LEAVING), "playing again draws it at once")
         assertEquals(listOf(p to Look.VISIBLE), layers(listOf(early), shown = early), "dropped, only the playback one is left")
     }
@@ -175,7 +175,7 @@ class ComposedFramesTest {
         val sharp = Sharpening(early, Phase.SHARP)
         // Stepped on: the sharp frame is held under the next one while that fades in, then hidden.
         assertEquals(
-            listOf(playback(early).signature to Look.HIDDEN, deep(early).signature to Look.VISIBLE, playback(other).signature to Look.VISIBLE),
+            listOf(playback(early).signature to Look.AHEAD, deep(early).signature to Look.VISIBLE, playback(other).signature to Look.VISIBLE),
             layers(listOf(early, other), shown = other, held = early, sharp = sharp),
         )
         assertEquals(
@@ -187,6 +187,30 @@ class ComposedFramesTest {
             listOf(playback(early).signature to Look.VISIBLE, deep(early).signature to Look.VISIBLE, playback(late).signature to Look.VISIBLE),
             layers(listOf(early, late), shown = late, held = early, sharp = Sharpening(early, Phase.FADING)),
         )
+    }
+
+    @Test
+    fun `a late network's copy at rest has its deep variant mounted ahead while it loads`() {
+        val layers = composedLayers(
+            listOf(early, late), early, null, listOf(late), Sharpening(early, Phase.SHARP), ::playback, ::deep, deepAhead = late,
+        ).map { it.frame.signature to it.look }
+        assertEquals(
+            listOf(
+                playback(early).signature to Look.AHEAD,
+                deep(early).signature to Look.VISIBLE,
+                playback(late).signature to Look.AHEAD,
+                deep(late).signature to Look.AHEAD,
+            ),
+            layers,
+        )
+    }
+
+    @Test
+    fun `the same frame asked for again is found by identity and not planned again`() {
+        val first = playback(early)
+        repeat(3) { assertSame(first, playback(early)) }
+        assertSame(first, playback(early.copy()), "an equal copy still finds it by content")
+        assertEquals(1, planned)
     }
 
     @Test

@@ -6,12 +6,12 @@ import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameComposer
 import com.meteocool.shared.radar.FramePlan
-import com.meteocool.shared.radar.ZoomPolicy
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
 import com.meteocool.shared.radar.TileAddress
 import com.meteocool.shared.radar.ValuePng
+import com.meteocool.shared.radar.ZoomPolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -203,12 +203,14 @@ class ComposedTilesTest {
         // The Dutch tile is uploaded. Within the minute the partial tile is still answered as it is.
         missing = false
         assertEquals(partial.expires, assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(1, store.partialCount())
         // Once it is up, the partial tile is gone, and asked again, the whole one is composed and kept under its key.
         now += ValueTileStore.MISSING_LIFETIME
         assertNull(store.cached(recipe))
         val whole = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
         assertNull(whole.expires)
         assertNull(assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(0, store.partialCount(), "the whole tile leaves no partial one behind to take up budget")
         assertEquals(2, server.calls("nl-1"))
         scope.cancel()
     }

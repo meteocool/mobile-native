@@ -150,10 +150,17 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             failed(MapResourceError.Server, e.message ?: "composed/$z/$x/$y")
         }
 
+    /** The tracing only: the zoom of the tiles the map last asked for itself, to log where MapLibre switches. */
+    private var askedZoom = -1
+
     private suspend fun composedLoad(frame: ComposedFrame, z: Int, x: Int, y: Int, preload: Boolean): MapResourceLoad {
         val lasting = Clock.System.now() + TILE_LIFETIME
         // No part has a tile here: the frame's indexes and cuts rule it out, with no request.
         val r = !preload
+        if (r && RadarTrace.enabled) {
+            val was = synchronized(lock) { askedZoom.also { askedZoom = z } }
+            if (was != z) RadarTrace.line { "ask-zoom z=$z was=$was" }
+        }
         val recipe = frame.recipe(z, x, y) ?: run {
             RadarTrace.line { "local r=$r composed/$z/$x/$y" }
             return MapResourceLoad.NoContent(expires = lasting)

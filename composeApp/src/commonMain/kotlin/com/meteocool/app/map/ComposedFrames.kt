@@ -19,13 +19,31 @@ internal class ComposedFrames(
 ) {
     private data class Key(val frame: RadarFrame, val palette: String, val cap: Boolean, val maxZoom: Int)
 
+    /** The last few frames asked for, found by identity: hashing a whole frame on every recomposition and poll costs. */
+    private class Recent(val frame: RadarFrame, val palette: String, val cap: Boolean, val maxZoom: Int, val composed: ComposedFrame)
+
     private val frames = HashMap<Key, ComposedFrame>()
+    private val recent = ArrayDeque<Recent>()
 
     fun of(frame: RadarFrame, palette: String, cap: Boolean, maxZoom: Int): ComposedFrame {
+        recent.firstOrNull { it.frame === frame && it.maxZoom == maxZoom && it.cap == cap && it.palette == palette }
+            ?.let { return it.composed }
         val key = Key(frame, palette, cap, maxZoom)
-        frames[key]?.let { return it }
-        if (frames.size >= max) frames.clear()
-        return plan(frame, palette, cap, maxZoom).also { frames[key] = it }
+        val composed = frames[key] ?: run {
+            if (frames.size >= max) {
+                frames.clear()
+                recent.clear()
+            }
+            plan(frame, palette, cap, maxZoom).also { frames[key] = it }
+        }
+        recent.addFirst(Recent(frame, palette, cap, maxZoom, composed))
+        if (recent.size > RECENT) recent.removeLast()
+        return composed
+    }
+
+    private companion object {
+        /** Frames found by identity: the drawn, held, shown and next ones, each capped and deep. */
+        const val RECENT = 8
     }
 }
 
@@ -63,7 +81,10 @@ internal data class Sharpening(val frame: RadarFrame, val phase: Phase) {
         /** Its tiles are in: it fades in over the playback variant, which stays drawn under it. */
         FADING,
 
-        /** Drawn alone: the playback variant under it is hidden but stays mounted, so playing again draws it at once. */
+        /**
+         * Drawn alone: the playback variant under it is mounted ahead, too faintly to see, so the map keeps asking for
+         * its tiles as it pans and playing again draws it at once.
+         */
         SHARP,
 
         /** Going: the playback variant is drawn again under it, and it is dropped once that has faded in. */
@@ -90,7 +111,8 @@ internal data class ComposedLayer(val frame: ComposedFrame, val look: Look)
  * The composed layers for [loaded], bottom to top, each frame by its playback variant ([composedOf]): [shown] and
  * [held] are visible, a frame in [ahead] is drawn faintly, the rest is hidden. Frames are matched by their whole
  * content, so two copies of one tile id (a network that came late) are two layers, one fading into the other.
- * The frame [sharp] names also gets its deep variant ([deepOf]) right above its playback one, drawn as its phase says.
+ * The frame [sharp] names also gets its deep variant ([deepOf]) right above its playback one, drawn as its phase says,
+ * and [deepAhead] (a late network's copy of the frame at rest, loading to take over) gets its own mounted ahead.
  * Two frames with one signature are one layer, drawn as the more visible of them.
  */
 internal fun composedLayers(
@@ -101,6 +123,7 @@ internal fun composedLayers(
     sharp: Sharpening?,
     composedOf: (RadarFrame) -> ComposedFrame,
     deepOf: (RadarFrame) -> ComposedFrame,
+    deepAhead: RadarFrame? = null,
 ): List<ComposedLayer> {
     val layers = LinkedHashMap<String, ComposedLayer>()
     fun add(frame: ComposedFrame, look: Look) {
@@ -111,13 +134,18 @@ internal fun composedLayers(
         val visible = shown != null && (frame == shown || frame == held)
         val look = if (visible) Look.VISIBLE else if (frame in ahead) Look.AHEAD else Look.HIDDEN
         val playback = composedOf(frame)
-        val deep = if (sharp?.frame == frame) deepOf(frame).takeIf { it.signature != playback.signature } else null
+        val phase = sharp?.takeIf { it.frame == frame }?.phase
+        val deep = if (phase != null || frame == deepAhead) deepOf(frame).takeIf { it.signature != playback.signature } else null
         if (deep == null) {
             add(playback, look)
             return@forEach
         }
-        val phase = sharp!!.phase
-        add(playback, if (visible && phase == Sharpening.Phase.SHARP) Look.HIDDEN else look)
+        if (phase == null) {
+            add(playback, look)
+            add(deep, Look.AHEAD)
+            return@forEach
+        }
+        add(playback, if (visible && phase == Sharpening.Phase.SHARP) Look.AHEAD else look)
         add(deep, when {
             !visible -> Look.HIDDEN
             phase == Sharpening.Phase.LOADING -> Look.AHEAD
