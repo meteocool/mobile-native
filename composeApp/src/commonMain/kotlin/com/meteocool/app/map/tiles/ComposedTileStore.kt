@@ -100,6 +100,9 @@ class ComposedTileStore(
     /** Whether any composition is running. */
     fun busy(): Boolean = synchronized(lock) { inFlight.isNotEmpty() }
 
+    /** How many partial tiles are kept, expired or not: for tests, which check a whole tile leaves none behind. */
+    internal fun partialCount(): Int = synchronized(lock) { partials.size }
+
     /** Suspends until no composition is running. */
     suspend fun awaitSettled() {
         while (busy()) delay(ValueTileStore.SETTLE_POLL)
@@ -155,6 +158,8 @@ class ComposedTileStore(
         val expires = if (partial) shortly() else null
         synchronized(lock) {
             if (expires == null) {
+                // The whole tile replaces a partial one kept under the same key, which would only take up budget now.
+                forget(recipe.key)
                 cache.put(recipe.key, png)
             } else {
                 forget(recipe.key)

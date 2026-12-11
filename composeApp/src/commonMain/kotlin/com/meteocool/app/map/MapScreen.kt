@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,18 +70,20 @@ import com.meteocool.app.ui.theme.LocalDarkTheme
 import com.meteocool.shared.map.FeatureDetail
 import com.meteocool.shared.map.Locate
 import com.meteocool.shared.map.LocateState
-import com.meteocool.shared.radar.NetworkCoverage
-import com.meteocool.shared.radar.RadarClock
-import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FramePlan
 import com.meteocool.shared.radar.FrameReadiness
+import com.meteocool.shared.radar.NetworkCoverage
+import com.meteocool.shared.radar.RadarClock
+import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarTrace
+import com.meteocool.shared.radar.ZoomPolicy
 import com.meteocool.shared.radar.tileZoomOf
 import com.meteocool.shared.share.MapLink
 import com.meteocool.shared.timeline.TimelineState
 import io.ktor.client.HttpClient
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
@@ -133,6 +136,9 @@ private const val PRELOAD_NEIGHBOURS = 4
 
 /** How long a selected frame stays put before its neighbours are fetched, so a scrub fetches none on the way. */
 private val PRELOAD_DELAY = 300.milliseconds
+
+/** How long the needle rests before the frame on screen sharpens to its full depth ([ZoomPolicy]). */
+private val SHARPEN_REST = 150.milliseconds
 
 /** How long turning location on waits for a fix newer than the one the provider still holds. */
 private val FRESH_FIX_WAIT = 10.seconds
@@ -239,6 +245,10 @@ fun MapScreen(
     var held by remember { mutableStateOf<RadarFrame?>(null) }
     // The frame after the shown one, mounted ahead of its step too faintly to see, so the map loads its tiles.
     var next by remember { mutableStateOf<RadarFrame?>(null) }
+    // The composer only: a late network's copy of the frame at rest, its deep variant loading with it to take over.
+    var deepAhead by remember { mutableStateOf<RadarFrame?>(null) }
+    // Steps between frames, so one that starts over (a late network) does not cut the last crossfade short.
+    val crossfade = remember { Crossfade(RADAR_FADE_MS.milliseconds) }
     val currentPalette by rememberUpdatedState(palette)
     val currentCap by rememberUpdatedState(cap)
     val currentInView by rememberUpdatedState(networksInView)
@@ -247,19 +257,44 @@ fun MapScreen(
     // A frame as one composed source. Every network is an input whether in view or not: leaving one out would change
     // the frame's signature, and with it the source, on a pan. Out of view it costs nothing: no tile asks for it.
     val composedFrames = remember {
-        ComposedFrames(MAX_COMPOSED_FRAMES) { frame, palette, cap ->
-            FramePlan.of(frame, palette, capNetworks = cap).also { resources.register(it) }
+        ComposedFrames(MAX_COMPOSED_FRAMES) { frame, palette, cap, maxZoom ->
+            FramePlan.of(frame, palette, capNetworks = cap, maxZoom = maxZoom).also { resources.register(it) }
         }
     }
-    fun composedOf(frame: RadarFrame): ComposedFrame = composedFrames.of(frame, currentPalette, currentCap)
+    // Every frame is drawn, played, scrubbed and preloaded at the playback cap, so a past and a forecast step cost
+    // the same at every zoom; only the frame resting on screen gets its full depth ([deepOf], [Sharpener]).
+    fun composedOf(frame: RadarFrame): ComposedFrame =
+        composedFrames.of(frame, currentPalette, currentCap, ZoomPolicy.PLAYBACK_MAX_ZOOM)
+    fun deepOf(frame: RadarFrame): ComposedFrame = composedFrames.of(frame, currentPalette, currentCap, ZoomPolicy.NO_CAP)
     // What readiness and prefetching compare against: the places the map asked for these frames' tiles.
     fun likeOf(frames: List<RadarFrame>): List<String> =
         if (composer) frames.map { composedOf(it).signature } else frames.flatMap { it.networkTileIds + it.tileId }
     // Adds [frame]'s layers on top, or in place of an older copy of it ([mountFrame]), and drops the oldest frames
     // past LOADED_FRAMES, never one that is drawn, shown or mounted ahead.
     fun mount(frame: RadarFrame) {
-        val keep = setOfNotNull(drawn?.tileId, held?.tileId, timeline.shown.value?.tileId, next?.tileId, frame.tileId)
-        mountFrame(loaded, frame, keep, LOADED_FRAMES)
+        val keep = listOfNotNull(drawn, held, timeline.shown.value, next, frame)
+        if (composer) {
+            mountFrame(loaded, frame, keep = { it in keep }, LOADED_FRAMES, byContent = true)
+        } else {
+            val ids = keep.mapTo(HashSet()) { it.tileId }
+            mountFrame(loaded, frame, keep = { it.tileId in ids }, LOADED_FRAMES)
+        }
+    }
+    // The composer only: the drawn frame's deep variant while the timeline rests ([ZoomPolicy], [Sharpener]), waited
+    // for until the map holds its tiles where it draws now.
+    val sharpener = remember {
+        Sharpener(
+            scope,
+            ready = { frame ->
+                val deep = deepOf(frame)
+                while (!FrameReadiness.ready(resources.progress(deep, listOf(deep.signature)))) delay(READY_POLL)
+            },
+            isDrawn = { it == drawn },
+            isHeld = { it == held },
+            fade = RADAR_FADE_MS.milliseconds,
+            rest = SHARPEN_REST,
+            trace = { RadarTrace.line(it) },
+        )
     }
     // Until the map holds [frame]'s tiles at the places it draws now ([FrameReadiness]).
     suspend fun awaitReady(frame: RadarFrame) {
@@ -277,6 +312,7 @@ fun MapScreen(
             drawn = null
             held = null
             next = null
+            deepAhead = null
             return@LaunchedEffect
         }
         RadarTrace.line {
@@ -285,22 +321,41 @@ fun MapScreen(
         }
         mount(frame)
         val before = drawn
-        if (before == null || before.tileId == frame.tileId) {
+        // The composer keeps a copy with a late network beside the old one (mountFrame's byContent), so that one is
+        // a step like any other: it fades in over the old copy once its tiles are in, and the radar never blanks.
+        val same = if (composer) before == frame else before?.tileId == frame.tileId
+        if (before == null || same) {
             // No crossfade runs, so nothing is held: one that was cut short by this step (on to C, then back to B
             // before C was ready) would otherwise stay drawn under the frame. A run cut short while it waits keeps
             // what it holds until the next run decides, so a frame fading in is not left without the one under it.
             held = null
             drawn = frame
+            deepAhead = null
             RadarTrace.line { "step-held cached=true ms=0 tile=${frame.tileId} forecast=${frame.forecast}" }
             return@LaunchedEffect
         }
+        // A late network's copy of the frame sharpened at rest: it takes over sharp, so its deep variant is mounted
+        // and waited for with it rather than sharpened again after a rest.
+        val deepToo = composer && !playing && before.tileId == frame.tileId && sharpener.target == before
+        deepAhead = frame.takeIf { deepToo }
         // Mounted (ahead, if it was not already), the frame loads while the drawn one stays. Once the map has its
         // tiles, it fades in over the drawn one, and only then does that one fade out: the radar never dims.
-        withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
-        RadarTrace.line { "step-held cached=false ms=0 tile=${frame.tileId} forecast=${frame.forecast}" }
-        held = before
-        drawn = frame
-        delay(RADAR_FADE_MS.milliseconds)
+        val deepReady = withTimeoutOrNull(SETTLE_LIMIT) {
+            awaitReady(frame)
+            if (deepToo) sharpener.ready(frame)
+            true
+        } ?: false
+        RadarTrace.line { "step-held cached=false ms=0 tile=${frame.tileId} forecast=${frame.forecast} deep=$deepToo" }
+        crossfade.run(waitForLast = composer) {
+            held = before
+            drawn = frame
+            // Only while the frame at rest is still the one to sharpen: not once the timeline played or the map
+            // zoomed out to the cap during the wait.
+            if (deepToo) {
+                sharpener.adopt(frame, from = before, deepReady)
+                deepAhead = null
+            }
+        }
         held = null
     }
     // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once; once its own
@@ -373,7 +428,8 @@ fun MapScreen(
         Anchor.Below(MapStyle.FIRST_LABEL) {
             val radarOpacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9
             if (composer) {
-                ComposedRadarLayers(loaded, drawn, held, resources, ahead = listOfNotNull(next, shown), composedOf = ::composedOf, opacity = radarOpacity)
+                val layers = composedLayers(loaded, drawn, held, listOfNotNull(next, shown), sharpener.state, ::composedOf, ::deepOf, deepAhead, sharpener.releasing)
+                ComposedRadarLayers(layers, resources, opacity = radarOpacity)
             } else {
                 RadarLayers(loaded, drawn, held, palette, resources, cap, networksInView, ahead = listOfNotNull(next, shown), opacity = radarOpacity)
             }
@@ -410,7 +466,29 @@ fun MapScreen(
     }
     // A new tile zoom (the camera zoom rounded, as MapLibre picks it): the tiles the map asks for are another set, so readiness counts from its next asks.
     LaunchedEffect(mapState, resources) {
-        snapshotFlow { tileZoomOf(mapState.cameraPosition.zoom) }.drop(1).collect { resources.rezoomed() }
+        snapshotFlow { tileZoomOf(mapState.cameraPosition.zoom) }.drop(1).collect { tileZoom ->
+            RadarTrace.line { "rezoom camera=${(mapState.cameraPosition.zoom * 100).roundToInt() / 100.0} tile=$tileZoom" }
+            resources.rezoomed()
+        }
+    }
+    // The composer only: the frame resting on screen sharpens to its full depth once the needle has rested
+    // SHARPEN_REST, where the map asks for tiles deeper than the playback cap ([ZoomPolicy.needsDeep]). Its deep
+    // variant is mounted faintly, waited for through the same gate as a step, faded in over the playback variant, and
+    // let go again when the timeline plays, steps on, or the map zooms out to the cap ([Sharpener]). A step still
+    // loading leaves it as it is: the frame drawn now stays sharp until the next one takes its place.
+    val sharpTarget by remember(mapState) {
+        derivedStateOf {
+            val frame = drawn
+            when {
+                !composer || playing || frame == null -> null
+                !ZoomPolicy.needsDeep(deepOf(frame).maxZoom, mapState.cameraPosition.zoom) -> null
+                else -> frame
+            }
+        }
+    }
+    val stepping by remember { derivedStateOf { shown != drawn } }
+    LaunchedEffect(sharpTarget, stepping) {
+        if (sharpTarget == null || !stepping) sharpener.update(sharpTarget)
     }
     // Remember where the map rests.
     LaunchedEffect(mapState) {

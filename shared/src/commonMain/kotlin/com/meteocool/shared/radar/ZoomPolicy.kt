@@ -3,7 +3,7 @@ package com.meteocool.shared.radar
 /**
  * Which zoom a radar frame is composed to. While the timeline plays or is scrubbed every frame is capped at
  * [PLAYBACK_MAX_ZOOM], so a past and a forecast step cost the same at every map zoom; paused, the frame on screen
- * sharpens to its full depth. Not wired into the map yet: L2.1 does that.
+ * sharpens to its full depth. The map does this only with the composer on (`MapScreen`).
  *
  * A source's max zoom is fixed when it is created, so sharpening means mounting a second source for the same frame at
  * full depth. The composed tile key has no max zoom in it ([TileRecipe.key]), so both variants share every tile at

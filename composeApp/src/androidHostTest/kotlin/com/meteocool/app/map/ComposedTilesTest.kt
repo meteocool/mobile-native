@@ -11,6 +11,7 @@ import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
 import com.meteocool.shared.radar.TileAddress
 import com.meteocool.shared.radar.ValuePng
+import com.meteocool.shared.radar.ZoomPolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -39,6 +40,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -125,6 +127,21 @@ class ComposedTilesTest {
     }
 
     @Test
+    fun `the playback and the deep variant of a frame share every tile at the playback cap`() = runBlocking {
+        val server = Server()
+        val playback = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
+        val deep = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.NO_CAP).also { server.tiles.register(it) }
+        assertNotEquals(playback.signature, deep.signature)
+        assertEquals(ZoomPolicy.PLAYBACK_MAX_ZOOM, aachen.z)
+        val capped = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(playback, aachen)) })
+        val full = assertIs<MapResourceLoad.Bytes>(withTimeout(5.seconds) { server.tiles.composed(url(deep, aachen)) })
+        assertContentEquals(capped.bytes, full.bytes)
+        // The deep variant's tile at the cap is the playback one's: nothing is fetched for it again.
+        assertEquals(listOf(1, 1, 1), listOf("dwd", "nl-1", "be-1").map(server::calls))
+        server.tiles.close()
+    }
+
+    @Test
     fun `a border tile is composed from all its parts with one request each`() = runBlocking {
         val server = Server()
         val frame = server.tiles.frame(hx)
@@ -186,12 +203,14 @@ class ComposedTilesTest {
         // The Dutch tile is uploaded. Within the minute the partial tile is still answered as it is.
         missing = false
         assertEquals(partial.expires, assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(1, store.partialCount())
         // Once it is up, the partial tile is gone, and asked again, the whole one is composed and kept under its key.
         now += ValueTileStore.MISSING_LIFETIME
         assertNull(store.cached(recipe))
         val whole = assertIs<ComposedTileStore.Result.Bytes>(withTimeout(5.seconds) { store.get(recipe, preload = false) })
         assertNull(whole.expires)
         assertNull(assertIs<ComposedTileStore.Result.Bytes>(store.cached(recipe)).expires)
+        assertEquals(0, store.partialCount(), "the whole tile leaves no partial one behind to take up budget")
         assertEquals(2, server.calls("nl-1"))
         scope.cancel()
     }
