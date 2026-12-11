@@ -16,7 +16,7 @@ data class FrameInput(
 
 /**
  * A radar frame as one tile source: [inputs] in plan order (DWD first, then the networks), composed per tile by
- * [FrameComposer]. With the composer setting on, the map mounts one source per [signature].
+ * [FrameComposer]. The map mounts one source per [signature].
  */
 data class ComposedFrame(
     val step: Long,
@@ -78,7 +78,7 @@ object FramePlan {
 
     /**
      * [frame] as a composed frame. Which networks draw, their caps and DWD's holes come from
-     * [RadarLayerPlan.layers], as for the per-network layers, so the rules stay in one place. [maxZoom], when given,
+     * [RadarLayerPlan.layers], which holds those rules. [maxZoom], when given,
      * caps the frame and every input (for playback, [ZoomPolicy.PLAYBACK_MAX_ZOOM]).
      */
     fun of(

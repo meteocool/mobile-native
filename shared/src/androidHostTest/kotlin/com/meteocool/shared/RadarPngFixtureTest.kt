@@ -14,8 +14,8 @@ import kotlin.test.assertNotNull
  * none of the 55 tiles checked did. The palette path must colour each pixel exactly as the
  * old path did: decode to ARGB, then [RadarLut.paint].
  *
- * The decoding is done by [ReferencePng.decode], a reference decoder in this test, not by the app's
- * `PngCodec`: on Android that uses `BitmapFactory`, which host tests don't have. A decoder
+ * The decoding is done by [ReferencePng.decode], a reference decoder in this test, standing in for the
+ * platform decoder the old path used (`BitmapFactory` on Android, which host tests don't have). A decoder
  * this small is enough because the real tiles are 8-bit, non-interlaced and carry no gAMA,
  * sRGB, iCCP or tRNS that a platform decoder would apply; the test asserts the first two.
  */

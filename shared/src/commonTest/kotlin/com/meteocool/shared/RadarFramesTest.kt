@@ -94,8 +94,8 @@ class RadarFramesTest {
         val frames = RadarFrames.parse(json).frames
         assertEquals(listOf("meteoradar", "meteoradar", "meteonowcast", "meteonowcast"), frames.map { it.bucket })
         assertEquals(
-            "https://assets.meteocool.com/meteonowcast/wn-1600/{z}/{x}/{y}.png?mc_palette=classic",
-            TileUrls.radar(frames[2].tileId, "classic", frames[2].bucket),
+            "https://assets.meteocool.com/meteonowcast/wn-1600/{z}/{x}/{y}.png",
+            TileUrls.value(frames[2].tileId, frames[2].bucket),
         )
     }
 

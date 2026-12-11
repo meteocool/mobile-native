@@ -9,7 +9,7 @@ structure changes.
 | Module | What it holds | Rule |
 |---|---|---|
 | `shared` | API clients, radar colouring, forecast, overlay GeoJSON, settings storage, the shared timeline | Pure Kotlin, no Android or iOS APIs. Tested on the JVM and the iOS simulator. |
-| `composeApp` | All UI, in Compose Multiplatform, and the platform glue it needs (location, PNG decoding) | Platform code only in `androidMain` / `iosMain`, and only where there is no common API. |
+| `composeApp` | All UI, in Compose Multiplatform, and the platform glue it needs (location, sharing, alerts) | Platform code only in `androidMain` / `iosMain`, and only where there is no common API. |
 | `androidApp` | Manifest and `MainActivity` | Starts Koin and shows `App()`. Nothing else. |
 | `iosApp` | Xcode host project | `MainViewController()` starts Koin and shows `App()`. Swift stays minimal. |
 
@@ -149,6 +149,23 @@ it frames; the sheet drives it; the map draws `shown`. It is a Koin singleton,
 so a widget or another screen can read the same state.
 
 State only one screen needs stays in that screen's view model.
+
+## Radar tiles
+
+The map draws every radar frame, of every product and of the archive, as one
+raster source: `app://radar/<signature>/{z}/{x}/{y}` (`TileUrls.composed`).
+`FramePlan` in `shared/radar` turns a frame into a `ComposedFrame`: DWD's tiles
+and the national networks' on top, each network cut to its own ground and DWD
+holed where a network draws (`RadarLayerPlan`, `TileCut`), in the product's
+palette (`RadarProducts.paletteFor`). `MapResources` in `composeApp/map`
+answers those URLs: `ComposedTileStore` fetches the value tiles
+(`TileUrls.value`), and `FrameComposer` colours, cuts and stacks them into one
+PNG per tile. The map never asks for a value tile itself.
+
+Playback and scrubbing draw every frame capped at
+`ZoomPolicy.PLAYBACK_MAX_ZOOM`; the frame resting on screen sharpens to its full
+depth (`Sharpener`). Playing also prefetches the whole loop at the playback zoom
+(`LoopPrefetch`).
 
 ## Strings
 

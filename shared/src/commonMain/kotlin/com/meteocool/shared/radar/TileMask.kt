@@ -6,7 +6,7 @@ package com.meteocool.shared.radar
  * on its step erased ([holes], [NetworkPolygons.dwdHole]). So exactly one radar colours any pixel.
  */
 data class TileCut(val keep: String? = null, val holes: List<String> = emptyList()) {
-    /** The cut as a URL parameter value ([parse] reads it back); null when it cuts nothing. */
+    /** The cut as short text, for a frame's signature ([ComposedFrame.signature]); null when it cuts nothing. */
     val param: String?
         get() = when {
             keep != null -> "k-$keep"
@@ -151,14 +151,6 @@ data class TileCut(val keep: String? = null, val holes: List<String> = emptyList
     }
 
     companion object {
-        /** The cut a [param] describes; null for none or one this doesn't read. */
-        fun parse(param: String?): TileCut? = when {
-            param == null -> null
-            param.startsWith("k-") -> TileCut(keep = param.removePrefix("k-"))
-            param.startsWith("h-") -> TileCut(holes = param.removePrefix("h-").split('.').filter { it.isNotEmpty() })
-            else -> null
-        }
-
         /**
          * The mask a cut leaves of a [size]-square tile, from each crossing piece's [Piece.inside]: a pixel is kept
          * when it is inside every kept polygon and in no hole.

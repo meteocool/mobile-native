@@ -1,6 +1,5 @@
 package com.meteocool.shared
 
-import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.NetworkCoverage
 import com.meteocool.shared.radar.NetworkPolygons
 import com.meteocool.shared.radar.RadarFrame
@@ -106,21 +105,12 @@ class TileCutTest {
     }
 
     @Test
-    fun aCutTravelsInItsUrl() {
-        assertEquals(TileCut(keep = "ch"), TileCut.parse(TileCut(keep = "ch").param))
+    fun aCutNamesItselfInShortText() {
+        assertEquals("k-ch", TileCut(keep = "ch").param)
         val holes = TileCut.holes(listOf("nl", "ee", "ch", "nl", "xx"))
         assertEquals(listOf("ch", "nl"), holes.holes)
         assertEquals("h-ch.nl", holes.param)
-        assertEquals(holes, TileCut.parse(holes.param))
         assertNull(TileCut().param)
-        assertNull(TileCut.parse(null))
-
-        val url = TileUrls.radar("t", "classic", cut = "h-ch.nl").replace("{z}/{x}/{y}", "7/67/83")
-        assertEquals("h-ch.nl", TileUrls.cutOf(url))
-        val (upstream, palette) = TileUrls.paletteOf(url)!!
-        assertEquals("classic", palette)
-        assertFalse("mc_" in upstream)
-        assertNull(TileUrls.cutOf(TileUrls.radar("t", "classic")))
     }
 
     @Test
