@@ -9,6 +9,8 @@ import com.meteocool.shared.radar.NetworkPolygons
 import com.meteocool.shared.radar.RadarLayerPlan
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
+import com.meteocool.shared.radar.RadarTrace
+import com.meteocool.shared.radar.ValuePng
 import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileMask
 import com.meteocool.shared.radar.TileCache
@@ -48,6 +50,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /**
  * Answers the two kinds of request the map must not send to the network as they are:
@@ -107,6 +110,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         coroutineScope {
             urls.forEach { url -> launch { gate.withPermit { radar(url, remember = false) } } }
         }
+        RadarTrace.line { "prefetch-end tiles=${urls.size}" }
     }
 
     /**
@@ -225,8 +229,16 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         val expires = Clock.System.now() + TILE_LIFETIME
         // A tile the frame's index rules out is answered here: no round trip, and no 404 for MapLibre to retry.
         // So is one its cut leaves nothing of: a network's tile outside its own ground, DWD's inside the holes.
-        if (!exists(upstream) || shapeAt(url, upstream) == EMPTY) return MapResourceLoad.NoContent(expires = expires)
-        synchronized(lock) { cache.hit(url) }?.let { return MapResourceLoad.Bytes(it, expires = expires) }
+        if (!exists(upstream) || shapeAt(url, upstream) == EMPTY) {
+            RadarTrace.line { "local r=$remember $upstream" }
+            return MapResourceLoad.NoContent(expires = expires)
+        }
+        synchronized(lock) { cache.hit(url) }?.let {
+            RadarTrace.line { "hit r=$remember $upstream" }
+            return MapResourceLoad.Bytes(it, expires = expires)
+        }
+        RadarTrace.line { "ask r=$remember $upstream" }
+        val asked = TimeSource.Monotonic.markNow()
         // One fetch per tile, shared by the map and a prefetch. One the map started runs only while someone waits
         // for it: fetches the map dropped (a zoom or a pan away) would otherwise hold the engine's few connections
         // and starve the tiles it needs now, which then time out, and MapLibre does not retry a failed tile.
@@ -243,7 +255,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             }
         }
         try {
-            return fetch.job.await()
+            return fetch.job.await().also { load ->
+                RadarTrace.line { "got r=$remember ms=${asked.elapsedNow().inWholeMilliseconds} ${load::class.simpleName} $upstream" }
+            }
         } finally {
             release(url, fetch)
         }
@@ -296,7 +310,9 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     /** One attempt at [fetch]; throws when the request itself fails. */
     private suspend fun fetchOnce(url: String, upstream: String, palette: String): MapResourceLoad {
         val expires = Clock.System.now() + TILE_LIFETIME
+        val start = TimeSource.Monotonic.markNow()
         val response = client.get(upstream)
+        val head = start.elapsedNow()
         return when {
             // The radar covers only part of the world; tiles outside it don't exist. Kept only briefly:
             // a frame can be published before all its tiles are uploaded.
@@ -305,21 +321,30 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             !response.status.isSuccess() -> failed(MapResourceError.Server, "${response.status} for $upstream")
             else -> {
                 val body = response.bodyAsBytes()
+                val received = start.elapsedNow()
                 val lut = RadarLut.forPalette(palette)
-                // Value tiles are recoloured through their palette, and a cut one has its cut pixels pointed at a
-                // transparent entry, without decoding it to colours; anything else is decoded.
+                val time = Timings()
+                // A tile left whole is only recoloured, through its palette. A crossed one is read into its values
+                // in common code ([ValuePng]), cut and written again. Only a tile that holds no values is decoded.
                 // This runs on [fetches]' Dispatchers.Default: the pixel masks are built here, never on the main thread.
-                val out = when (val shape = shapeAt(url, upstream)) {
-                    is TileCut.Shape.Settled -> RadarPng.colour(body, lut)
-                    is TileCut.Shape.Crossed -> cutIndexed(body, lut, shape, upstream)
+                val shape = shapeAt(url, upstream)
+                val out = when (shape) {
+                    is TileCut.Shape.Settled -> time.paint { RadarPng.colour(body, lut) }
+                    is TileCut.Shape.Crossed -> cutValues(body, lut, shape, upstream, time)
                 } ?: run {
-                    val image = PngCodec.decode(body)
+                    val image = time.decode { PngCodec.decode(body) }
                         ?: return failed(MapResourceError.Server, "not a PNG: $upstream")
-                    cut(image, url, upstream)
-                    RadarLut.paint(image.pixels, lut)
-                    PngCodec.encode(image)
+                    time.cut { cut(image, url, upstream) }
+                    time.paint { RadarLut.paint(image.pixels, lut) }
+                    time.encode { PngCodec.encode(image) }
                 }
                 synchronized(lock) { cache.put(url, out) }
+                RadarTrace.line {
+                    "net status=${response.status.value} head=${head.inWholeMilliseconds} " +
+                        "body=${received.inWholeMilliseconds} in=${body.size} out=${out.size} slow=false " +
+                        "procUs=${time.total} decUs=${time.decode} cutUs=${time.cut} paintUs=${time.paint} " +
+                        "encUs=${time.encode} cut=${shape is TileCut.Shape.Crossed} $upstream"
+                }
                 MapResourceLoad.Bytes(out, expires = expires)
             }
         }
@@ -386,14 +411,33 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         return shape
     }
 
-    /** Tile [png] coloured with [lut] and cut to [shape] by [RadarPng.cut]; null when it needs decoding instead. */
-    private fun cutIndexed(png: ByteArray, lut: IntArray, shape: TileCut.Shape.Crossed, upstream: String): ByteArray? {
-        val size = RadarPng.squareSize(png) ?: return null
+    /**
+     * Tile [png] cut to [shape] and coloured with [lut]: read into its values ([ValuePng.read]), cut, and written
+     * again ([ValuePng.write]). Null when it holds no values (or its place can't be read), so it is decoded instead.
+     */
+    private fun cutValues(png: ByteArray, lut: IntArray, shape: TileCut.Shape.Crossed, upstream: String, time: Timings): ByteArray? {
         val (_, at) = place(upstream) ?: return null
-        return when (val mask = maskOf(shape, at.first, at.second, at.third, size)) {
-            TileMask.Whole -> RadarPng.colour(png, lut)
-            TileMask.Empty -> null
-            is TileMask.Partial -> RadarPng.cut(png, lut, mask)
+        val tile = time.decode { ValuePng.read(png) } ?: return null
+        time.cut { tile.cut(maskOf(shape, at.first, at.second, at.third, tile.size)) }
+        return time.encode { ValuePng.write(tile, lut) }
+    }
+
+    /** What one tile's steps took, in microseconds, for [RadarTrace]. */
+    private class Timings {
+        var decode = 0L
+        var cut = 0L
+        var paint = 0L
+        var encode = 0L
+        val total get() = decode + cut + paint + encode
+
+        inline fun <T> decode(block: () -> T): T = timed(block) { decode += it }
+        inline fun <T> cut(block: () -> T): T = timed(block) { cut += it }
+        inline fun <T> paint(block: () -> T): T = timed(block) { paint += it }
+        inline fun <T> encode(block: () -> T): T = timed(block) { encode += it }
+
+        private inline fun <T> timed(block: () -> T, add: (Long) -> Unit): T {
+            val mark = TimeSource.Monotonic.markNow()
+            return block().also { add(mark.elapsedNow().inWholeMicroseconds) }
         }
     }
 

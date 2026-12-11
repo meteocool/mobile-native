@@ -74,6 +74,7 @@ import com.meteocool.shared.radar.RadarClock
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.RadarLayerPlan
+import com.meteocool.shared.radar.RadarTrace
 import com.meteocool.shared.radar.tileZoomOf
 import com.meteocool.shared.share.MapLink
 import com.meteocool.shared.timeline.TimelineState
@@ -221,7 +222,10 @@ fun MapScreen(
     // Null until the map has a size, so nothing is left out before it is known.
     var networksInView by remember { mutableStateOf<Set<String>?>(null) }
     val loaded = remember { mutableStateListOf<RadarFrame>() }
-    val resources = remember { MapResources(client) }
+    val resources = remember {
+        RadarTrace.enabled = viewModel.settings[MapSettings.RADAR_TRACE]
+        MapResources(client)
+    }
     // The frame drawn on top. A newly shown frame takes its place once the map has its tiles.
     var drawn by remember { mutableStateOf<RadarFrame?>(null) }
     // The frame drawn before, kept visible under the drawn one while that fades in.
@@ -256,6 +260,10 @@ fun MapScreen(
             next = null
             return@LaunchedEffect
         }
+        RadarTrace.line {
+            "step-start tile=${frame.tileId} forecast=${frame.forecast} step=${frame.step} " +
+                "nets=${frame.networkTileIds.size} inView=${currentInView?.toList()}"
+        }
         mount(frame)
         val before = drawn
         if (before == null || before.tileId == frame.tileId) {
@@ -264,11 +272,13 @@ fun MapScreen(
             // what it holds until the next run decides, so a frame fading in is not left without the one under it.
             held = null
             if (before == null) drawn = frame
+            RadarTrace.line { "step-held cached=true ms=0 tile=${frame.tileId} forecast=${frame.forecast}" }
             return@LaunchedEffect
         }
         // Mounted (ahead, if it was not already), the frame loads while the drawn one stays. Once the map has its
         // tiles, it fades in over the drawn one, and only then does that one fade out: the radar never dims.
         withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
+        RadarTrace.line { "step-held cached=false ms=0 tile=${frame.tileId} forecast=${frame.forecast}" }
         held = before
         drawn = frame
         delay(RADAR_FADE_MS.milliseconds)

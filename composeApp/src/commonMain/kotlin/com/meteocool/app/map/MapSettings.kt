@@ -44,4 +44,10 @@ object MapSettings {
     val CAMERA_LAT = SettingKey.double("map.camera.lat", 51.0)
     val CAMERA_LON = SettingKey.double("map.camera.lon", 10.4)
     val CAMERA_ZOOM = SettingKey.double("map.camera.zoom", 5.0)
+
+    /**
+     * Debug only, with no switch in Settings: prints the radar tile path's measurement lines
+     * ([com.meteocool.shared.radar.RadarTrace]). Read when the map starts.
+     */
+    val RADAR_TRACE = SettingKey.boolean("map.debug.radar_trace", false)
 }
