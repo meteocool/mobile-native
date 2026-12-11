@@ -382,7 +382,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         return time.encode { ValuePng.write(tile, lut) }
     }
 
-    /** The width of [png] from its IHDR, when it is a PNG as wide as high and at most [MAX_TILE_SIZE]; null otherwise. */
+    /** The width of [png] from its IHDR, when it is a PNG as wide as high and at most [ValuePng.MAX_SIZE]; null otherwise. */
     private fun squareSizeOf(png: ByteArray): Int? {
         // 8 bytes signature, then the IHDR chunk: 4 bytes length, 4 bytes type, width and height.
         if (png.size < 24 || png[12] != 'I'.code.toByte() || png[13] != 'H'.code.toByte() ||
@@ -393,7 +393,7 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         fun int(at: Int) = ((png[at].toInt() and 0xFF) shl 24) or ((png[at + 1].toInt() and 0xFF) shl 16) or
             ((png[at + 2].toInt() and 0xFF) shl 8) or (png[at + 3].toInt() and 0xFF)
         val width = int(16)
-        return width.takeIf { it in 1..MAX_TILE_SIZE && it == int(20) }
+        return width.takeIf { it in 1..ValuePng.MAX_SIZE && it == int(20) }
     }
 
     /**
@@ -490,9 +490,6 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val MAX_WARM_ZOOM = 14
         /** The radar tiles' size, which the masks are computed for. */
         const val WARM_TILE_SIZE = 512
-
-        /** The largest tile a mask is built for, as [ValuePng] reads: a header claiming more is not trusted with one. */
-        const val MAX_TILE_SIZE = 4096
 
         val WHOLE = TileCut.Shape.Settled(TileMask.Whole)
         val EMPTY = TileCut.Shape.Settled(TileMask.Empty)

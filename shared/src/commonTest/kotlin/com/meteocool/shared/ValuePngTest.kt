@@ -63,6 +63,17 @@ class ValuePngTest {
     }
 
     @Test
+    fun aSamplePastAShortIdentityPaletteIsNoValueTile() {
+        // Red equals the index, as in a gray tile, but only three entries: sample 5 has no colour.
+        val plte = byteArrayOf(0, 0, 0, 1, 0, 0, 2, 0, 0)
+        assertContentEquals(
+            byteArrayOf(0, 1, 2, 1),
+            assertNotNull(ValuePng.read(png(2, 8, INDEXED, byteArrayOf(0, 0, 1, 0, 2, 1), plte = plte), StoredZlib)).values,
+        )
+        assertNull(ValuePng.read(png(2, 8, INDEXED, byteArrayOf(0, 0, 5, 0, 2, 1), plte = plte), StoredZlib))
+    }
+
+    @Test
     fun aTranslucentEntryIsNoValueTile() {
         val png = png(2, 8, INDEXED, byteArrayOf(0, 0, 1, 0, 1, 0), plte = byteArrayOf(50, 0, 0, 60, 0, 0), trns = byteArrayOf(-1, 100))
         assertNull(ValuePng.read(png, StoredZlib))
@@ -141,7 +152,7 @@ class ValuePngTest {
 }
 
 /** A zlib stream of stored deflate blocks only: no compression, but valid for any inflater, and pure Kotlin. */
-object StoredZlib : Zlib {
+internal object StoredZlib : Zlib {
     private const val BLOCK = 65_535
 
     override fun deflate(data: ByteArray, level: Int): ByteArray {

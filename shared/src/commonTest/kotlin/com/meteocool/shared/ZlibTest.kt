@@ -1,6 +1,6 @@
 package com.meteocool.shared
 
-import com.meteocool.shared.radar.PlatformZlib as Zlib
+import com.meteocool.shared.radar.PlatformZlib
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertNull
@@ -11,24 +11,24 @@ class ZlibTest {
     @Test
     fun inflateReturnsWhatDeflateWasGiven() {
         for (level in listOf(1, 6, 9)) {
-            assertContentEquals(data, Zlib.inflate(Zlib.deflate(data, level), data.size), "level $level")
+            assertContentEquals(data, PlatformZlib.inflate(PlatformZlib.deflate(data, level), data.size), "level $level")
         }
     }
 
     @Test
     fun anEmptyInputRoundTrips() {
-        assertContentEquals(ByteArray(0), Zlib.inflate(Zlib.deflate(ByteArray(0), 6), 0))
+        assertContentEquals(ByteArray(0), PlatformZlib.inflate(PlatformZlib.deflate(ByteArray(0), 6), 0))
     }
 
     @Test
     fun inflateIsNullWhenTheStreamIsNotOfTheSizeAsked() {
-        val packed = Zlib.deflate(data, 6)
+        val packed = PlatformZlib.deflate(data, 6)
 
-        assertNull(Zlib.inflate(packed, data.size + 1))
+        assertNull(PlatformZlib.inflate(packed, data.size + 1))
     }
 
     @Test
     fun inflateIsNullForBytesThatAreNoZlibStream() {
-        assertNull(Zlib.inflate(ByteArray(16) { 0x55 }, 16))
+        assertNull(PlatformZlib.inflate(ByteArray(16) { 0x55 }, 16))
     }
 }

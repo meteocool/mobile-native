@@ -15,7 +15,9 @@ object ValuePng {
      * interlaced, whose pixels are each opaque or fully transparent. For an indexed tile the value is its palette
      * entry's red, as [RadarLut.paint] reads it; a fully transparent pixel is 0.
      */
-    fun read(png: ByteArray, zlib: Zlib = PlatformZlib): ValueTile? {
+    fun read(png: ByteArray): ValueTile? = read(png, PlatformZlib)
+
+    internal fun read(png: ByteArray, zlib: Zlib): ValueTile? {
         val chunks = Png.chunks(png) ?: return null
         val header = chunks.firstOrNull()?.takeIf { it.type == "IHDR" && it.length == 13 } ?: return null
         val at = header.start
@@ -32,6 +34,13 @@ object ValuePng {
         if (!Png.unfilter(rows, rowBytes, height)) return null
 
         val values = ByteArray(width * height)
+        // An 8-bit tile whose 256 values are its samples (gray with nothing transparent, or indexed with an identity
+        // palette) is its values already: each row is copied as it is. A shorter palette takes the loop below, which
+        // rejects a sample past its end.
+        if (depth == 8 && table.size == 256 && table.indices.all { table[it] == it.toByte() }) {
+            for (row in 0 until height) rows.copyInto(values, row * width, row * (rowBytes + 1) + 1, (row + 1) * (rowBytes + 1))
+            return ValueTile(width, values)
+        }
         val perByte = 8 / depth
         val sampleMask = (1 shl depth) - 1
         for (row in 0 until height) {
@@ -52,7 +61,9 @@ object ValuePng {
     }
 
     /** [tile] as an 8-bit indexed PNG coloured with [lut] (see [ValuePng]). */
-    fun write(tile: ValueTile, lut: IntArray, zlib: Zlib = PlatformZlib): ByteArray {
+    fun write(tile: ValueTile, lut: IntArray): ByteArray = write(tile, lut, PlatformZlib)
+
+    internal fun write(tile: ValueTile, lut: IntArray, zlib: Zlib): ByteArray {
         val size = tile.size
         val values = tile.values
         var highest = 0
@@ -120,6 +131,6 @@ object ValuePng {
     private const val DEFLATE_LEVEL = 1
     private val DEPTHS = setOf(1, 2, 4, 8)
 
-    /** Far beyond any radar tile (512); keeps a hostile header from asking for gigabytes. */
-    private const val MAX_SIZE = 4096
+    /** The largest tile read: far beyond any radar tile (512), and keeps a hostile header from asking for gigabytes. */
+    const val MAX_SIZE = 4096
 }

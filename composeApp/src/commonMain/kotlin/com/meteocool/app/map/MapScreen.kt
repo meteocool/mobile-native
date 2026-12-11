@@ -226,6 +226,10 @@ fun MapScreen(
         RadarTrace.enabled = viewModel.settings[MapSettings.RADAR_TRACE]
         MapResources(client)
     }
+    // L1.2 measurement: composes one past frame's tiles off screen, only with the radar trace on.
+    LaunchedEffect(frames) {
+        if (RadarTrace.enabled) frames?.let { ComposerProbe.runOnce(client, it, palette) }
+    }
     // The frame drawn on top. A newly shown frame takes its place once the map has its tiles.
     var drawn by remember { mutableStateOf<RadarFrame?>(null) }
     // The frame drawn before, kept visible under the drawn one while that fades in.

@@ -5,8 +5,7 @@
 
 Each network's `exclusive` polygon (where it alone draws) and `dwd_hole` polygon (what is cut out of DWD's
 tiles where it has a frame) become one string each: rings separated by `|`, points by ` `, coordinates in
-whole web-mercator metres (EPSG:3857). Core's coordinates are to a tenth of a metre; a metre is far below a
-pixel at any zoom the radar is drawn at.
+web-mercator metres (EPSG:3857) to core's tenth of a metre.
 """
 import json
 import sys
@@ -14,8 +13,14 @@ import sys
 OUT = "shared/src/commonMain/kotlin/com/meteocool/shared/radar/NetworkPolygonData.kt"
 
 
+def num(v):
+    # Core's tenth of a metre, kept: rounding to whole metres opens sub-metre slivers where two networks' grounds
+    # meet, and a pixel centre can land in one (OverlapAuditTest).
+    return ("%.1f" % v).rstrip("0").rstrip(".")
+
+
 def encode(rings):
-    return "|".join(" ".join(f"{round(x)},{round(y)}" for x, y in ring) for ring in rings)
+    return "|".join(" ".join(f"{num(x)},{num(y)}" for x, y in ring) for ring in rings)
 
 
 def main(path):
