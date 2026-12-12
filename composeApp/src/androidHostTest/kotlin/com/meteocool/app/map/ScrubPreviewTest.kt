@@ -39,7 +39,10 @@ class ScrubPreviewTest {
 
     private fun scrub(map: Screen, withImage: Set<String>) = ScrubPreview(
         imageOf = { frame -> if (frame.tileId in withImage) image(frame.tileId) else null },
-        show = { map.showing = it.signature },
+        show = {
+            map.showing = it.signature
+            true
+        },
         hide = { map.showing = null },
         sharpen = { frame ->
             map.sharpened += frame.tileId
@@ -181,5 +184,25 @@ class ScrubPreviewTest {
         map.tiles.getValue("t1").complete(Unit)
         advanceUntilIdle()
         assertFalse(preview.interrupt(), "the scrub had ended")
+    }
+
+    @Test
+    fun `an image taken away while it was being made is not covered, and the caller draws the frame`() = runTest {
+        val map = Screen()
+        // The layer's show answers false: a hide (a new style) came while the image was being built.
+        val preview = ScrubPreview(
+            imageOf = { frame -> image(frame.tileId) },
+            show = { false },
+            hide = { map.showing = null },
+            sharpen = { map.sharpened += it.tileId },
+            draw = { map.drawn = it },
+        )
+        val answer = mutableListOf<Boolean>()
+        step(preview, frames[0], answer)
+        advanceUntilIdle()
+        assertEquals(listOf(false), answer)
+        assertFalse(preview.covering, "the radar is not hidden under an image that is not there")
+        assertEquals(ScrubPreview.State.IDLE, preview.state)
+        assertTrue(map.sharpened.isEmpty())
     }
 }
