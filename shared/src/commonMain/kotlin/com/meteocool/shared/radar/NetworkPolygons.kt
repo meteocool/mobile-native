@@ -1,5 +1,7 @@
 package com.meteocool.shared.radar
 
+import kotlin.math.hypot
+
 /**
  * Each network's exact ground, from core's `spec/coverage.json` ([NetworkPolygonData]), as core cuts its tiles
  * with them (`layers/extents.ts`, `tileMask.ts`):
@@ -50,16 +52,27 @@ object NetworkPolygons {
         }
 
         /**
-         * How the polygon meets [tile] and its surroundings within [reach] (web mercator metres), without testing any
-         * pixel. [Cover.INSIDE] only when the whole tile is inside the polygon ([cover]). [Cover.OUTSIDE] means no pixel of
-         * the tile is inside the polygon or within [reach] of it. [Cover.CROSSES] means some may be: an edge meets the tile
-         * grown by [reach] on every side, a square, which is more than the disc a pixel's reach is, so the pixels decide.
+         * How the polygon meets [tile] and its surroundings within the reach of each pixel, without testing any pixel.
+         * [onTile] is [cover] of [tile], which the caller has at hand. A pixel's reach is [reach] (web mercator metres)
+         * at most, and [minReach] at least, across the tile.
+         *
+         * - [Cover.INSIDE]: every pixel is inside the polygon or within reach of it. That holds when the polygon covers
+         *   the tile, and when the tile's centre is so near an edge that even its far corner is within [minReach].
+         * - [Cover.OUTSIDE]: no pixel is inside the polygon or within reach of it.
+         * - [Cover.CROSSES]: some may be: an edge meets the tile grown by [reach] on every side, a square, which is
+         *   more than the disc a pixel's reach is, so the pixels decide.
          */
-        fun near(tile: NetworkCoverage.Box, reach: Double): Cover {
+        fun near(tile: NetworkCoverage.Box, reach: Double, minReach: Double, onTile: Cover): Cover {
+            if (onTile == Cover.INSIDE) return Cover.INSIDE
             val grown = NetworkCoverage.Box(tile.minX - reach, tile.minY - reach, tile.maxX + reach, tile.maxY + reach)
             if (!box.overlaps(grown)) return Cover.OUTSIDE
-            val onTile = cover(tile)
-            if (onTile != Cover.OUTSIDE) return onTile
+            // Every pixel is within half the tile's diagonal of its centre, so within that plus the centre's
+            // distance to the nearest edge of that edge.
+            val centreX = (tile.minX + tile.maxX) / 2
+            val centreY = (tile.minY + tile.maxY) / 2
+            val halfDiagonal = hypot(tile.maxX - tile.minX, tile.maxY - tile.minY) / 2
+            if (distanceTo(centreX, centreY) + halfDiagonal <= minReach) return Cover.INSIDE
+            if (onTile == Cover.CROSSES) return Cover.CROSSES
             rings.forEach { ring ->
                 val n = ring.size / 2
                 for (i in 0 until n) {
@@ -68,6 +81,25 @@ object NetworkPolygons {
                 }
             }
             return Cover.OUTSIDE
+        }
+
+        /** The distance from a point to the nearest edge, in web mercator metres. */
+        private fun distanceTo(x: Double, y: Double): Double {
+            var best = Double.POSITIVE_INFINITY
+            rings.forEach { ring ->
+                val n = ring.size / 2
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    val ax = ring[i * 2]
+                    val ay = ring[i * 2 + 1]
+                    val dx = ring[j * 2] - ax
+                    val dy = ring[j * 2 + 1] - ay
+                    val length = dx * dx + dy * dy
+                    val t = if (length == 0.0) 0.0 else (((x - ax) * dx + (y - ay) * dy) / length).coerceIn(0.0, 1.0)
+                    best = minOf(best, hypot(ax + t * dx - x, ay + t * dy - y))
+                }
+            }
+            return best
         }
 
         /** Whether the point is inside, by the nonzero rule. */

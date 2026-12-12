@@ -88,14 +88,30 @@ class TileCutTest {
     fun aPolygonIsNearATileWhenItsEdgeIsWithinReach() {
         val square = assertNotNull(NetworkPolygons.parse("0,0 1000,0 1000,1000 0,1000"))
         fun tile(minX: Double, minY: Double) = NetworkCoverage.Box(minX, minY, minX + 100, minY + 100)
-        assertEquals(NetworkPolygons.Cover.INSIDE, square.near(tile(400.0, 400.0), 50.0))
-        assertEquals(NetworkPolygons.Cover.CROSSES, square.near(tile(950.0, 400.0), 50.0))
-        // Outside by 100: no pixel is within 50, some may be within 150.
-        assertEquals(NetworkPolygons.Cover.OUTSIDE, square.near(tile(1100.0, 400.0), 50.0))
-        assertEquals(NetworkPolygons.Cover.CROSSES, square.near(tile(1100.0, 400.0), 150.0))
+        fun near(tile: NetworkCoverage.Box, reach: Double) = square.near(tile, reach, reach, square.cover(tile))
+        assertEquals(NetworkPolygons.Cover.INSIDE, near(tile(400.0, 400.0), 50.0))
+        assertEquals(NetworkPolygons.Cover.CROSSES, near(tile(950.0, 400.0), 50.0))
+        // Outside by 100: no pixel is within 50, some may be within 150, and all are within 300 (a 100 square's
+        // diagonal is 141, its far corner is 241 away).
+        assertEquals(NetworkPolygons.Cover.OUTSIDE, near(tile(1100.0, 400.0), 50.0))
+        assertEquals(NetworkPolygons.Cover.CROSSES, near(tile(1100.0, 400.0), 150.0))
+        assertEquals(NetworkPolygons.Cover.INSIDE, near(tile(1100.0, 400.0), 300.0))
+        // An edge through the tile: all of it is within a diagonal of that edge.
+        assertEquals(NetworkPolygons.Cover.INSIDE, near(tile(950.0, 400.0), 150.0))
         // Far past a corner, and beyond its box altogether.
-        assertEquals(NetworkPolygons.Cover.OUTSIDE, square.near(tile(1500.0, 1500.0), 50.0))
-        assertEquals(NetworkPolygons.Cover.OUTSIDE, square.near(tile(-5000.0, -5000.0), 50.0))
+        assertEquals(NetworkPolygons.Cover.OUTSIDE, near(tile(1500.0, 1500.0), 50.0))
+        assertEquals(NetworkPolygons.Cover.OUTSIDE, near(tile(-5000.0, -5000.0), 50.0))
+    }
+
+    @Test
+    fun aTileWhollyWithinTheBandIsLaidUnderWhole() {
+        // Germany west of Frankfurt (Oder), 20 km from the Polish ground at z12 (6 km tiles): every pixel is within 40 km.
+        val (x, y) = tileAt(12, 14.2, 52.35)
+        val cut = TileCut(keep = "pl")
+        val band = TileCut.Shape.Settled(TileMask.Empty, TileMask.Whole)
+        assertEquals(band, cut.shape(12, x, y))
+        val pieces = TileCut.Piece.Kind.entries.map { TileCut.Piece("pl", it) }
+        assertEquals(band, TileCut.combine(32, pieces.map { it to it.inside(12, x, y, 32) }))
     }
 
     @Test
@@ -121,9 +137,17 @@ class TileCutTest {
 
     @Test
     fun aTileOnTheBorderIsCrossedByGroundAndReach() {
+        val (x, y) = tileAt(7, frankfurtOder.first, frankfurtOder.second)
+        val shape = assertIs<TileCut.Shape.Crossed>(TileCut(keep = "pl").shape(7, x, y))
+        assertEquals(listOf(TileCut.Piece("pl", TileCut.Piece.Kind.GROUND), TileCut.Piece("pl", TileCut.Piece.Kind.REACH)), shape.pieces)
+    }
+
+    @Test
+    fun aSmallTileOnTheBorderIsCrossedByTheGroundAloneWhenTheBandCoversIt() {
+        // At z10 the tile is 24 km wide with the border through it, so all of it is within 40 km of the ground.
         val (x, y) = tileAt(10, frankfurtOder.first, frankfurtOder.second)
         val shape = assertIs<TileCut.Shape.Crossed>(TileCut(keep = "pl").shape(10, x, y))
-        assertEquals(listOf(TileCut.Piece("pl", TileCut.Piece.Kind.GROUND), TileCut.Piece("pl", TileCut.Piece.Kind.REACH)), shape.pieces)
+        assertEquals(listOf(TileCut.Piece("pl", TileCut.Piece.Kind.GROUND)), shape.pieces)
     }
 
     @Test

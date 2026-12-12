@@ -38,7 +38,8 @@ data class ComposedFrame(
     /**
      * What tile [z]/[x]/[tmsY] (TMS rows) is made of, or null when nothing draws there (no request is needed).
      * An input is left out when its index lacks the tile it would be read from, when its reach box (the keep box
-     * and the band a network fills past it) misses the tile, or when its cut lays nothing of the tile. Each cut is shaped at this tile's own zoom, also for an ancestor.
+     * and the band a network fills past it) misses the tile, or when its cut lays nothing of the tile.
+     * Each cut is shaped at this tile's own zoom, also for an ancestor.
      */
     fun recipe(z: Int, x: Int, tmsY: Int): TileRecipe? {
         if (z < minZoom || z > maxZoom) return null

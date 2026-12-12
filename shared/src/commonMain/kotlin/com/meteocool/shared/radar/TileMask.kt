@@ -17,8 +17,10 @@ import kotlin.math.sqrt
  * So inside a network's ground a pixel shows the network, and DWD where the network has nothing; near the border,
  * outside it, a pixel shows DWD (or the neighbour network whose ground it is), and this network where those have
  * nothing. Two radars disagree near a border, and cutting each to its side made rain end dead at the line; with the
- * fallback it stops where neither radar has it. Core cuts instead (`layers/tileMask.ts`), so at borders the app no
- * longer matches the web app pixel for pixel.
+ * fallback it stops where neither radar has it. The band applies wherever no other radar has data too (sea, outside
+ * DWD's reach, `pl` into Belarus, `us` into Canada): the network's own echo up to [BAND_METRES] past its ground is
+ * intended there. Core cuts instead (`layers/tileMask.ts`), so at borders the app no longer matches the web app
+ * pixel for pixel.
  */
 data class TileCut(val keep: String? = null) {
     /** The cut as short text, for a frame's signature ([ComposedFrame.signature]); null when it cuts nothing. */
@@ -28,11 +30,12 @@ data class TileCut(val keep: String? = null) {
     /** How [shape] leaves a tile: decided from the polygons alone, or crossed by [Piece]s whose pixels need testing. */
     sealed interface Shape {
         /** The tile is laid [over] the parts below where [over] keeps a pixel, and [under] them where [under] does. */
-        data class Settled(val over: TileMask, val under: TileMask = over) : Shape
+        data class Settled(val over: TileMask, val under: TileMask) : Shape
 
         /**
-         * The polygons whose edges pass through the tile. Without a [Piece.Kind.GROUND] piece nothing is laid over;
-         * without a [Piece.Kind.REACH] piece the whole tile is laid under.
+         * The polygons whose edges pass through the tile, or whose reach does. Without a [Piece.Kind.GROUND] piece
+         * nothing is laid over; without a [Piece.Kind.REACH] piece the whole tile is laid under (a tile wholly within
+         * the band, and not crossed by the ground, is the settled [BAND] shape instead).
          */
         data class Crossed(val pieces: List<Piece>) : Shape
     }
@@ -84,13 +87,11 @@ data class TileCut(val keep: String? = null) {
         val code = keep ?: return WHOLE
         val polygon = NetworkPolygons.exclusive(code) ?: return WHOLE
         val tile = NetworkCoverage.tile(z, x, tmsY)
+        val onTile = polygon.cover(tile)
+        if (onTile == NetworkPolygons.Cover.INSIDE) return WHOLE
         val pieces = ArrayList<Piece>(2)
-        when (polygon.cover(tile)) {
-            NetworkPolygons.Cover.INSIDE -> return WHOLE
-            NetworkPolygons.Cover.CROSSES -> pieces += Piece(code, Piece.Kind.GROUND)
-            NetworkPolygons.Cover.OUTSIDE -> Unit
-        }
-        when (polygon.near(tile, reachOf(tile))) {
+        if (onTile == NetworkPolygons.Cover.CROSSES) pieces += Piece(code, Piece.Kind.GROUND)
+        when (polygon.near(tile, reachOf(tile), minReachOf(tile), onTile)) {
             NetworkPolygons.Cover.INSIDE -> Unit
             NetworkPolygons.Cover.CROSSES -> pieces += Piece(code, Piece.Kind.REACH)
             NetworkPolygons.Cover.OUTSIDE -> return EMPTY
@@ -164,8 +165,8 @@ data class TileCut(val keep: String? = null) {
             }
         }
 
-        private var lows = DoubleArray(x1.size)
-        private var highs = DoubleArray(x1.size)
+        private val lows = DoubleArray(x1.size)
+        private val highs = DoubleArray(x1.size)
 
         /**
          * Also marks the pixels of the row at [y] whose centres are within [radius] of an edge: each edge's band of
@@ -249,8 +250,12 @@ data class TileCut(val keep: String? = null) {
         /** [reachAt] at the tile's edge nearest a pole, the most it reaches anywhere in [tile]. */
         internal fun reachOf(tile: NetworkCoverage.Box): Double = reachAt(maxOf(abs(tile.minY), abs(tile.maxY)))
 
-        private val WHOLE = Shape.Settled(TileMask.Whole)
-        private val EMPTY = Shape.Settled(TileMask.Empty)
+        /** [reachAt] at the tile's edge nearest the equator, the least it reaches anywhere in [tile]. */
+        internal fun minReachOf(tile: NetworkCoverage.Box): Double =
+            if (tile.minY <= 0.0 && tile.maxY >= 0.0) BAND_METRES else reachAt(minOf(abs(tile.minY), abs(tile.maxY)))
+
+        private val WHOLE = Shape.Settled(TileMask.Whole, TileMask.Whole)
+        private val EMPTY = Shape.Settled(TileMask.Empty, TileMask.Empty)
         private val BAND = Shape.Settled(TileMask.Empty, TileMask.Whole)
 
         /**

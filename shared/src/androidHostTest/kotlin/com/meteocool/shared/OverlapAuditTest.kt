@@ -22,7 +22,8 @@ import kotlin.test.assertTrue
  * A composed tile has one value per pixel, and the fallback gives each pixel one owner: the network whose exclusive
  * ground it is on, else DWD. So no two networks' exclusive grounds may share a pixel: [noTwoNetworksKeepThePixel]
  * counts them over every tile from z3 to z9 where two such grounds can meet. And [everyComposedPixelFollowsTheFallback]
- * checks the composed values themselves on real border tiles. On the JVM only, they take a few seconds.
+ * checks the laying rules on the composed values of real border tiles; the geometry of the bands is checked by
+ * TileCutTest's reach test. On the JVM only, they take a few seconds.
  */
 class OverlapAuditTest {
     private val half = 20037508.342789244
