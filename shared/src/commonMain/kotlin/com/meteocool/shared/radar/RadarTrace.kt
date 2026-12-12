@@ -19,7 +19,9 @@ import kotlin.concurrent.Volatile
  * - `loop-prefetch start frames= tiles=`, then `done ms=` (or `cancelled ms=`): the whole loop's tiles fetched when play starts;
  * - `comp parts= partial= fetch= ms= workUs= in= out= <key>`: a composed tile made: the wait for its parts, the
  *   whole time, and the CPU spent reading, composing and writing it; `comp none`: none of its parts arrived;
- * - `rezoom camera= tile=`: the map's tile zoom changed.
+ * - `rezoom camera= tile=`: the map's tile zoom changed;
+ * - `play-gate ready= ms= tile= expected= missing= mounted=`: playback waited for the next frame (`ready`: its
+ *   places in view answered, not the quiet fallback) and how many frames are mounted.
  *
  * The setting has no switch in the app. On a debug build for Android, with the app stopped:
  * `adb shell run-as com.meteocool.mobile` and add `<boolean name="map.debug.radar_trace" value="true" />` to

@@ -86,6 +86,7 @@ import io.ktor.client.HttpClient
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -271,14 +272,15 @@ fun MapScreen(
     // How many tiles a frame takes where the map draws now, for the textures of the frames mounted.
     var tilesInView by remember { mutableStateOf(0) }
     // Adds [frame]'s layers on top, or in place of an older copy of it ([mountFrame]), and drops the oldest frames
-    // past what the texture budget holds for the tiles in view ([PreloadWindow.mounted]; UNMEASURED_MOUNTED until the
-    // first preload has counted them, DragMode.LOADED_FRAMES while dragging), never one that is drawn, shown or
-    // mounted ahead.
+    // past what the texture budget holds for the tiles in view ([PreloadWindow.mounted]; the whole loop while playing,
+    // [PreloadWindow.mountedWhilePlaying]; UNMEASURED_MOUNTED until the first preload has counted them,
+    // DragMode.LOADED_FRAMES while dragging), never one that is drawn, shown or mounted ahead.
     fun mount(frame: RadarFrame) {
         val keep = listOfNotNull(drawn, held, timeline.shown.value, next, frame) + around
         val max = when {
             currentDragging -> DragMode.LOADED_FRAMES
             tilesInView == 0 -> UNMEASURED_MOUNTED
+            timeline.playing.value -> PreloadWindow.mountedWhilePlaying(timeline.frames.value.frames.size, tilesInView)
             else -> PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, tilesInView)
         }
         mountFrame(loaded, frame, keep = { it in keep }, max, byContent = true)
@@ -299,19 +301,19 @@ fun MapScreen(
             trace = { RadarTrace.line(it) },
         )
     }
-    // Until the map holds [frame]'s tiles at the places it draws now ([FrameReadiness]).
-    suspend fun awaitReady(frame: RadarFrame) {
-        while (true) {
-            val likeIds = likeOf(listOfNotNull(drawn) + frame)
-            val progress = resources.progress(composedOf(frame), likeIds)
-            if (FrameReadiness.ready(progress)) return
-            delay(READY_POLL)
-        }
-    }
     // Each frame's preview image for the view, made by the preloader, and the map layer a drag shows them on.
     val previewStore = remember { PreviewStore() }
     val previewTarget = remember { MapPreviewTarget() }
     val previewLayer = remember { MapPreviewTarget.previewLayer(previewTarget) }
+    // Until the map holds [frame]'s tiles at the places it draws now, in the view ([FrameReadiness]).
+    suspend fun awaitReady(frame: RadarFrame) {
+        while (true) {
+            val likeIds = likeOf(listOfNotNull(drawn) + frame)
+            val progress = resources.progress(composedOf(frame), likeIds, previewLayer.view())
+            if (FrameReadiness.ready(progress)) return
+            delay(READY_POLL)
+        }
+    }
     // A drag shows each frame it crosses as its image, and the sharp frame once the needle rests ([ScrubPreview]).
     val scrub = remember {
         ScrubPreview(
@@ -428,11 +430,18 @@ fun MapScreen(
         timeline.setLoader { frame ->
             next = frame
             mount(frame)
-            withTimeoutOrNull(PLAYBACK_GATE) {
+            val start = TimeSource.Monotonic.markNow()
+            val ready = withTimeoutOrNull(PLAYBACK_GATE) {
                 // Let the layer compose as ahead first, so readiness reads its new record, not the one from when
                 // the frame was last shown.
                 delay(READY_POLL)
                 awaitReady(frame)
+            } != null
+            RadarTrace.line {
+                val progress = resources.progress(composedOf(frame), likeOf(listOfNotNull(drawn) + frame), previewLayer.view())
+                "play-gate ready=$ready ms=${start.elapsedNow().inWholeMilliseconds} tile=${frame.tileId} " +
+                    "expected=${progress.expected.size} missing=${(progress.expected - progress.delivered).size} " +
+                    "mounted=${loaded.size}"
             }
         }
         onDispose { timeline.setLoader(null) }
@@ -480,6 +489,9 @@ fun MapScreen(
                 resources,
                 opacity = if (scrub.covering) 0.0 else radarOpacity,
                 fadeMs = DragMode.fadeMs(dragging || previewing, RADAR_FADE_MS),
+                // While playing, a tile that comes late is drawn at once: fading it in over its parent would make the
+                // radar flicker tile by tile on top of each step's fade.
+                tileFadeMs = DragMode.fadeMs(dragging || previewing || playing, RADAR_FADE_MS),
             )
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
@@ -592,8 +604,16 @@ fun MapScreen(
             resources.awaitComposed()
         }
         val tileZoom = tileZoomOf(mapState.cameraPosition.zoom)
-        tilesInView = resources.places(composedOf(frame), likeOf(listOf(frame)), tileZoom).size
+        // From the asks for every frame mounted, as one shown from the map's own cache asks for none; a frame that
+        // finds none at all keeps the count from before, so it never drops the frames mounted to UNMEASURED_MOUNTED.
+        val view = previewLayer.view()
+        val counted = if (view == null) 0 else resources.tilesInView(composedOf(frame), likeOf(loaded.toList()), tileZoom, view)
+        if (counted > 0) tilesInView = counted
         preloader.run(FramePreloader.Window(frames.frames, frame.step, playing, timeline.playFrom))
+    }
+    // Playback kept the whole loop mounted; once it stops, back down to what the paused budget holds.
+    LaunchedEffect(playing) {
+        if (!playing) timeline.shown.value?.takeIf { it in loaded }?.let { mount(it) }
     }
     LaunchedEffect(sharpTarget, stepping) {
         if (sharpTarget == null || !stepping) sharpener.update(sharpTarget)

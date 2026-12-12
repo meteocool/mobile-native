@@ -297,6 +297,45 @@ class ComposedTilesTest {
         server.tiles.close()
     }
 
+    /**
+     * The map's view at camera zoom 7 around Hamburg, a phone's size. A place is in it when it meets the circle around
+     * the view (it may be rotated): 7.4 to 12.6 degrees east, so Brussels is outside it.
+     */
+    private val hamburgView = PreviewPlan.View(10.0, 53.55, 7.0, 400.0, 870.0)
+    private val brussels = tileAt(7, 4.35, 50.85)
+
+    @Test
+    fun `tiles in view count the places at the view zoom in the view, not coarser ones or those of another view`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        assertTrue(frame.maxZoom >= 7, "the frame is drawn at the view zoom")
+        withTimeout(5.seconds) {
+            server.tiles.composed(url(frame, hamburg))
+            server.tiles.composed(url(frame, tileAt(5, 10.0, 53.55)))
+            server.tiles.composed(url(frame, brussels))
+        }
+        assertEquals(3, server.tiles.places(frame, listOf(frame.signature), 7).size, "the places the map asked for")
+        assertEquals(1, server.tiles.tilesInView(frame, listOf(frame.signature), 7, hamburgView))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `readiness in a view waits only for the places in it, not those remembered from before a pan`() = runBlocking {
+        val server = Server()
+        val frame = server.tiles.frame(hx)
+        withTimeout(5.seconds) { server.tiles.composed(url(frame, brussels)) }
+        val asks = server.tiles.mounted(frame.signature)
+        withTimeout(5.seconds) { server.tiles.composed(url(frame, hamburg)) }
+        val anywhere = server.tiles.progress(frame, listOf(frame.signature))
+        assertEquals(setOf(url(frame, brussels), url(frame, hamburg)), anywhere.expected)
+        assertTrue(url(frame, brussels) !in anywhere.delivered, "Brussels's tile is never asked for again in this view")
+        val inView = server.tiles.progress(frame, listOf(frame.signature), hamburgView)
+        assertEquals(setOf(url(frame, hamburg)), inView.expected)
+        assertEquals(inView.expected, inView.delivered)
+        server.tiles.unmounted(frame.signature, asks)
+        server.tiles.close()
+    }
+
     @Test
     fun `the map's asks for a composed frame count towards its readiness`() = runBlocking {
         val server = Server()

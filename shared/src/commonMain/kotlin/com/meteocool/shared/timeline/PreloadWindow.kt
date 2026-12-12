@@ -35,6 +35,13 @@ object PreloadWindow {
     const val MIN_MOUNTED = 3
     const val MAX_MOUNTED = 6
 
+    /**
+     * What the textures of mounted frames may take while playing, so a whole loop stays mounted and no frame is
+     * mounted again (and asked for again) each time round: 128 MiB holds a 29-frame loop at 4 tiles in view, and 21
+     * frames at 6. Past it, the frames played longest ago are dropped, as while paused.
+     */
+    const val PLAYING_TEXTURE_BUDGET = 128L * 1024 * 1024
+
     /** The frames to keep or load, in the order to load them, and how many may stay mounted. */
     data class Plan(val frames: List<RadarFrame>, val mounted: Int)
 
@@ -94,6 +101,18 @@ object PreloadWindow {
     }
 
     /** The frames that may stay mounted in the map for [tilesInView] tiles each, from [textureBudget]: 3 to 6. */
+    /**
+     * How many frames may stay mounted while a loop of [loopFrames] plays: every one of them (plus one for a late copy
+     * of a frame, mounted beside it), as far as [textureBudget] holds [tilesInView] tiles per frame, and never fewer
+     * than while paused.
+     */
+    fun mountedWhilePlaying(loopFrames: Int, tilesInView: Int, textureBudget: Long = PLAYING_TEXTURE_BUDGET): Int {
+        val paused = mounted(TEXTURE_BUDGET, tilesInView)
+        if (tilesInView <= 0) return paused
+        val fits = textureBudget / (tilesInView * TILE_TEXTURE_BYTES)
+        return minOf(loopFrames + 1L, fits).coerceAtLeast(paused.toLong()).toInt()
+    }
+
     fun mounted(textureBudget: Long, tilesInView: Int): Int {
         if (tilesInView <= 0) return MAX_MOUNTED
         val frames = textureBudget / (tilesInView * TILE_TEXTURE_BYTES)
