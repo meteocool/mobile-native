@@ -54,12 +54,13 @@ internal class ScrubPreview(
             uncover()
             return false
         }
+        // Under way from here, so an [uncover] while the image is being made takes it away too.
+        state = State.SCRUBBING
         if (!show(image)) {
             uncover()
             return false
         }
         covering = true
-        state = State.SCRUBBING
         trace("scrub-preview tile=${frame.tileId} px=${image.width}x${image.height}")
         delay(rest)
         state = State.RESTING

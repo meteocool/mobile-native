@@ -115,7 +115,7 @@ internal class MapPreviewTarget : PreviewLayer.Target<PreparedImage> {
 
     companion object {
         /** The map's preview layer: images built opaque, drawn at the layer's opacity. */
-        fun layer(target: MapPreviewTarget): PreviewLayer<PreparedImage> =
+        fun previewLayer(target: MapPreviewTarget): PreviewLayer<PreparedImage> =
             PreviewLayer(target, build = { PreparedImage.fromBitmap(previewBitmap(it.argb(), it.width, it.height)) })
     }
 }

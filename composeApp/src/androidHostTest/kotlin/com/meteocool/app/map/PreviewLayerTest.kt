@@ -4,6 +4,7 @@ import com.meteocool.shared.radar.PreviewImage
 import com.meteocool.shared.radar.PreviewPlan
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -77,17 +78,15 @@ class PreviewLayerTest {
     }
 
     @Test
-    fun `a later show wins over an earlier one that finishes its build after it`() = runTest {
+    fun `a later show wins over an earlier one still building when it starts`() = runTest {
         val target = Layer()
         val preview = layer(target)
-        val first = launch { preview.show(image("t1")) }
-        val answers = mutableListOf<Boolean>()
-        launch { answers += preview.show(image("t2")) }
+        val first = async { preview.show(image("t1")) }
+        val second = async { preview.show(image("t2")) }
         advanceUntilIdle()
-        assertEquals(listOf(true), answers)
+        assertEquals(listOf(false, true), listOf(first.await(), second.await()))
         assertEquals("t2", target.showing)
         assertEquals(1, target.images)
-        assertTrue(first.isCompleted)
     }
 
     @Test

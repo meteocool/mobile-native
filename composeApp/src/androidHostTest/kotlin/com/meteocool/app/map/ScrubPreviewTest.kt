@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -187,20 +188,42 @@ class ScrubPreviewTest {
     }
 
     @Test
-    fun `an image taken away while it was being made is not covered, and the caller draws the frame`() = runTest {
+    fun `an uncover while the first step's image is being made leaves nothing shown and the radar uncovered`() = runTest {
         val map = Screen()
-        // The layer's show answers false: a hide (a new style) came while the image was being built.
-        val preview = ScrubPreview(
+        // The real layer, on a fake map: the image goes on only if no hide came while it was built.
+        val target = object : PreviewLayer.Target<String> {
+            override fun setOpacity(opacity: Double) {}
+
+            override fun setImage(area: PreviewPlan.Area, pixels: String) {
+                map.showing = pixels
+            }
+
+            override fun clear() {
+                map.showing = null
+            }
+        }
+        lateinit var preview: ScrubPreview
+        val layer = PreviewLayer(
+            target,
+            // A new style or palette while the first image of a drag is built: MapScreen's effect uncovers.
+            build = { image ->
+                preview.uncover()
+                image.signature
+            },
+            background = StandardTestDispatcher(testScheduler),
+        )
+        preview = ScrubPreview(
             imageOf = { frame -> image(frame.tileId) },
-            show = { false },
-            hide = { map.showing = null },
+            show = layer::show,
+            hide = layer::hide,
             sharpen = { map.sharpened += it.tileId },
             draw = { map.drawn = it },
         )
         val answer = mutableListOf<Boolean>()
         step(preview, frames[0], answer)
         advanceUntilIdle()
-        assertEquals(listOf(false), answer)
+        assertEquals(listOf(false), answer, "the caller draws the frame as it is")
+        assertNull(map.showing, "the stale image is not put on the map")
         assertFalse(preview.covering, "the radar is not hidden under an image that is not there")
         assertEquals(ScrubPreview.State.IDLE, preview.state)
         assertTrue(map.sharpened.isEmpty())

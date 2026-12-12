@@ -311,7 +311,7 @@ fun MapScreen(
     // Each frame's preview image for the view, made by the preloader, and the map layer a drag shows them on.
     val previewStore = remember { PreviewStore() }
     val previewTarget = remember { MapPreviewTarget() }
-    val previewLayer = remember { MapPreviewTarget.layer(previewTarget) }
+    val previewLayer = remember { MapPreviewTarget.previewLayer(previewTarget) }
     // A drag shows each frame it crosses as its image, and the sharp frame once the needle rests ([ScrubPreview]).
     val scrub = remember {
         ScrubPreview(
