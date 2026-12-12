@@ -119,4 +119,83 @@ class RadarFramesTest {
         assertTrue(frame.indexes.getValue("ch-1000").has(5, 10, 20))
         assertEquals(mapOf("ch-1000" to "ch", "fr-1000" to "fr"), frame.networkCodes)
     }
+
+    private fun steps(code: String, vararg steps: Long, source: String = "observation") =
+        steps.joinToString(",", "{", "}") { "\"$it\": ${frame("$code-$it", it, source)}" }
+
+    /** DWD observed at 1000 and 1300 and forecast from 1600 to 2500; the networks as each test says. */
+    private fun hx(networks: String, nowcasts: String = "") = """
+        {
+          "frames": {
+            "1000": ${frame("dwd-1000", 1000, "observation")},
+            "1300": ${frame("dwd-1300", 1300, "observation")},
+            "1600": ${frame("wn-1600", 1300, "nowcast_phys")},
+            "1900": ${frame("wn-1900", 1300, "nowcast_phys")},
+            "2200": ${frame("wn-2200", 1300, "nowcast_phys")},
+            "2500": ${frame("wn-2500", 1300, "nowcast_phys")}
+          },
+          "networks": {$networks},
+          "products": {$nowcasts}
+        }
+    """.trimIndent()
+
+    private fun RadarFrames.networksAt(step: Long) = frames.single { it.step == step }.let { frame ->
+        frame.networkTileIds.associateBy { frame.networkCodes.getValue(it) }
+    }
+
+    @Test
+    fun `a network lagging the dwd step draws its newest step within ten minutes`() {
+        val frames = RadarFrames.parse(
+            hx(""" "ch": ${steps("ch", 1000, 1300)}, "fr": ${steps("fr", 1000)}, "pl": ${steps("pl", 600)} """),
+            "hx", withForecast = false,
+        )
+        assertEquals(mapOf("ch" to "ch-1000", "fr" to "fr-1000", "pl" to "pl-600"), frames.networksAt(1000))
+        // fr is one step late, pl 700 s: past the tolerance, so it is left out as before.
+        assertEquals(mapOf("ch" to "ch-1300", "fr" to "fr-1000"), frames.networksAt(1300))
+        assertEquals(600L, RadarFrames.NETWORK_LAG)
+        assertTrue(frames.frames.all { it.networkBuckets.isEmpty() })
+    }
+
+    @Test
+    fun `forecast frames draw each network's own nowcast`() {
+        val frames = RadarFrames.parse(
+            hx(
+                """ "ch": ${steps("ch", 1000, 1300)}, "fr": ${steps("fr", 1000)}, "dk": ${steps("dk", 1300)}, "no": ${steps("no", 1300)} """,
+                """
+                  "merged": {},
+                  "nowcast_ch": ${steps("chn", 1600, 1900, 2200, 2500, source = "nowcast_phys")},
+                  "nowcast_fr": ${steps("frn", 1000, 1300, 1600, source = "nowcast_phys")},
+                  "nowcast_dk": ${steps("dkn", 1900, 2200, 2500, source = "nowcast_phys")}
+                """,
+            ),
+            "hx",
+        )
+        assertEquals(listOf(1000L, 1300L, 1600L, 1900L, 2200L, 2500L), frames.frames.map { it.step })
+        // ch's run starts with DWD's. fr's started a step earlier, so it ends earlier: its last step carries
+        // on for ten minutes. dk's starts later: its observation fills in. no has no nowcast, so its observation
+        // carries on for ten minutes and then it is left out.
+        assertEquals(mapOf("ch" to "chn-1600", "fr" to "frn-1600", "dk" to "dk-1300", "no" to "no-1300"), frames.networksAt(1600))
+        assertEquals(mapOf("ch" to "chn-1900", "fr" to "frn-1600", "dk" to "dkn-1900", "no" to "no-1300"), frames.networksAt(1900))
+        assertEquals(mapOf("ch" to "chn-2200", "fr" to "frn-1600", "dk" to "dkn-2200"), frames.networksAt(2200))
+        assertEquals(mapOf("ch" to "chn-2500", "dk" to "dkn-2500"), frames.networksAt(2500))
+        // fr's nowcast steps at or before its last observation are not used: the observation is.
+        assertEquals("fr-1000", frames.networksAt(1300)["fr"])
+
+        val at1900 = frames.frames.single { it.step == 1900L }
+        assertEquals(
+            mapOf("chn-1900" to "meteonowcast", "frn-1600" to "meteonowcast", "dkn-1900" to "meteonowcast", "no-1300" to "meteoradar"),
+            at1900.networkTileIds.associateWith { at1900.bucketOf(it) },
+        )
+        assertEquals("meteonowcast", at1900.bucketOf("wn-1900"))
+        assertTrue(frames.frames.filter { !it.forecast }.all { f -> f.networkTileIds.all { f.bucketOf(it) == "meteoradar" } })
+    }
+
+    @Test
+    fun `a past window carries no forecast and no network nowcast`() {
+        val frames = RadarFrames.parse(
+            hx(""" "ch": ${steps("ch", 1000, 1300)} """, """ "nowcast_ch": ${steps("chn", 1600, source = "nowcast_phys")} """),
+            "hx", withForecast = false,
+        )
+        assertEquals(listOf(1000L, 1300L), frames.frames.map { it.step })
+    }
 }

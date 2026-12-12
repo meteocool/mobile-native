@@ -162,6 +162,32 @@ answers those URLs: `ComposedTileStore` fetches the value tiles
 (`TileUrls.value`), and `FrameComposer` colours, cuts and stacks them into one
 PNG per tile. The map never asks for a value tile itself.
 
+What a frame is made of comes from `RadarFrames.parse` (`shared/radar`). The
+`hx` product is DWD's frames (`frames` in `/v3/radar/timeseries`) with the 16
+national networks on top. Live, the app asks for `products=merged&products=nowcast`;
+a past window asks for `products=merged` and has no forecast.
+
+- **Observed frames** carry each network's observation (`networks.<code>`) at
+  the frame's step, or the network's newest step before it within
+  `RadarFrames.NETWORK_LAG` (10 minutes). That lag covers a network that arrives a
+  poll after DWD; an older composite is left out.
+- **Forecast frames** are DWD's nowcast (`source` other than `observation`).
+  Each also carries every network's own nowcast (`products.nowcast_<code>`), by
+  the same rule. The networks' runs start up to 10 minutes apart, so a run that
+  ends earlier still covers the last steps. A network's timeline is its
+  observations, then its nowcast steps after its newest observation. A network
+  without a nowcast shows its last observation for at most 10 minutes.
+- **Buckets.** Observations are in `meteoradar`; DWD's and the networks' nowcast
+  tiles are in `meteonowcast` (`TileUrls.RADAR_BUCKET`, `NOWCAST_BUCKET`). A frame
+  knows its own bucket (`RadarFrame.bucket`) and each network's
+  (`RadarFrame.bucketOf`, from `networkBuckets`). The bucket travels through
+  `RadarLayerPlan` and `FrameInput` to the value tile URL, and it is part of
+  `ComposedFrame.signature`.
+
+The camera stops at zoom 2.5 (`MapScreen`): the radar tiles start at z3, and a
+raster source asks for the rounded zoom, so z3 tiles still draw there. At 2.5 the
+whole of Europe, Ireland to Finland, fits a phone in portrait; at 3 it does not.
+
 Playback and scrubbing draw every frame capped at
 `ZoomPolicy.PLAYBACK_MAX_ZOOM`; the frame resting on screen sharpens to its full
 depth (`Sharpener`). `FramePreloader` fetches the frames around the one on

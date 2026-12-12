@@ -645,7 +645,8 @@ fun MapScreen(
                 mapSizeDp = with(density) { size.width.toDp().value.toDouble() to size.height.toDp().value.toDouble() }
             },
             state = mapState,
-            cameraConstraints = CameraConstraints { minZoom = 2.0; maxZoom = 14.0 },
+            // 2.5, not 2: radar tiles start at z3, and a raster source rounds the zoom, so 2.5 still draws them.
+            cameraConstraints = CameraConstraints { minZoom = 2.5; maxZoom = 14.0 },
             interactions = remember(rotateEnabled) {
                 MapInteractions(MapInteractions.Standard) {
                     camera { rotate { enabled = rotateEnabled } }

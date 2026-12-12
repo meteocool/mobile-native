@@ -1,7 +1,5 @@
 package com.meteocool.shared.radar
 
-import com.meteocool.shared.api.TileUrls
-
 /**
  * The radar tiles of the loaded frames, bottom to top, as one layer each: each frame
  * itself (DWD), then its national networks (hx) on top, as core stacks them. The map
@@ -80,7 +78,7 @@ object RadarLayerPlan {
             add(layer(frame.tileId, frame.bucket, null, TileCut.holes(frame.networkCodes.values)))
             frame.networkTileIds.forEach { tileId ->
                 val code = frame.networkCodes[tileId]
-                add(layer(tileId, TileUrls.RADAR_BUCKET, code, code?.let { TileCut(keep = it) }))
+                add(layer(tileId, frame.bucketOf(tileId), code, code?.let { TileCut(keep = it) }))
             }
         }
         return byId.values.toList()

@@ -27,11 +27,11 @@ data class ComposedFrame(
     val maxZoom: Int,
 ) {
     /**
-     * Names the frame's source: [palette], [maxZoom] and a hash over the ordered inputs (tile id, cut and the zoom
+     * Names the frame's source: [palette], [maxZoom] and a hash over the ordered inputs (bucket, tile id, cut and the zoom
      * each is read to). It changes when any input does, because the map can't be told that a source's tiles changed.
      */
     val signature: String by lazy {
-        val inputs = inputs.joinToString(";") { "${it.tileId}|${it.cut?.param.orEmpty()}|${it.maxZoom}" }
+        val inputs = inputs.joinToString(";") { "${it.bucket}/${it.tileId}|${it.cut?.param.orEmpty()}|${it.maxZoom}" }
         "$palette-z$maxZoom-${fnv1a(inputs).toULong().toString(16)}"
     }
 

@@ -2,6 +2,7 @@ package com.meteocool.shared
 
 import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ColumnScales
+import com.meteocool.shared.radar.FramePlan
 import com.meteocool.shared.radar.ProductKind
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLayerPlan
@@ -9,6 +10,7 @@ import com.meteocool.shared.radar.TileCut
 import com.meteocool.shared.radar.TileIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class RadarLayerPlanTest {
@@ -127,5 +129,30 @@ class RadarLayerPlanTest {
         // A forecast frame carries no networks: DWD is drawn whole.
         val forecast = RadarFrame(2, "fc", 2, true, emptyList())
         assertNull(RadarLayerPlan.layers(listOf(forecast), forecast, "classic").single().cut)
+    }
+
+    @Test
+    fun forecastNetworksAreReadFromTheNowcastBucketPastAndLiveFromTheRadarBucket() {
+        val live = RadarFrame(1, "dwd", 1, false, listOf("ch-1"), networkCodes = mapOf("ch-1" to "ch"))
+        val forecast = RadarFrame(
+            2, "wn", 1, true, listOf("chn-2", "fr-1"),
+            networkCodes = mapOf("chn-2" to "ch", "fr-1" to "fr"),
+            networkBuckets = mapOf("chn-2" to TileUrls.NOWCAST_BUCKET),
+        )
+        val buckets = { frame: RadarFrame -> FramePlan.of(frame, "classic").inputs.associate { it.tileId to it.bucket } }
+        assertEquals(mapOf("dwd" to "meteoradar", "ch-1" to "meteoradar"), buckets(live))
+        // A network without a nowcast step carries on with its observation, from the radar bucket.
+        assertEquals(mapOf("wn" to "meteonowcast", "chn-2" to "meteonowcast", "fr-1" to "meteoradar"), buckets(forecast))
+        assertEquals(
+            listOf(TileUrls.RADAR_BUCKET, TileUrls.RADAR_BUCKET),
+            RadarLayerPlan.layers(listOf(live), live, "classic").map { it.bucket },
+        )
+    }
+
+    @Test
+    fun theBucketIsPartOfTheComposedSignature() {
+        val radar = RadarFrame(1, "dwd", 1, false, listOf("x"), networkCodes = mapOf("x" to "ch"))
+        val nowcast = radar.copy(networkBuckets = mapOf("x" to TileUrls.NOWCAST_BUCKET))
+        assertNotEquals(FramePlan.of(radar, "classic").signature, FramePlan.of(nowcast, "classic").signature)
     }
 }
