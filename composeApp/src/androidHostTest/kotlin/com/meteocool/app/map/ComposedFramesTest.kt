@@ -87,6 +87,24 @@ class ComposedFramesTest {
     }
 
     @Test
+    fun `a late copy is the same step and tile id, not just the same tile id`() {
+        assertTrue(lateCopyOf(early, late))
+        // Every DWD forecast step shares one tile id; each has network inputs of its own.
+        val nextForecast = late.copy(step = 2, forecast = true)
+        assertFalse(lateCopyOf(late, nextForecast))
+        assertFalse(lateCopyOf(early, RadarFrame(1, "other", 1, false)))
+    }
+
+    @Test
+    fun `mounting a forecast step with the same tile id as the one before adds it`() {
+        val first = RadarFrame(1, "dwd-nowcast", 1, true, listOf("nl-1"))
+        val second = RadarFrame(2, "dwd-nowcast", 1, true, listOf("nl-2"))
+        val loaded = mutableListOf(first)
+        mountFrame(loaded, second, keep = { true }, max = 4)
+        assertEquals(listOf(first, second), loaded)
+    }
+
+    @Test
     fun `mounted by content, a late network's copy is added beside the old one`() {
         val other = RadarFrame(2, "dwd2", 2, false)
         val loaded = mutableListOf(early, other)

@@ -64,7 +64,7 @@ class TimelineStateTest {
     }
 
     @Test
-    fun `a wrap lands on the first frame playback runs from, not on older ones`() = runTest {
+    fun `a wrap lands on the first frame playback runs from - not on older ones`() = runTest {
         val timeline = TimelineState(backgroundScope)
         timeline.setFrames(RadarFrames(listOf(frame(100), frame(200), frame(300), frame(400, forecast = true))))
         timeline.setPlayFrom(300)
@@ -97,7 +97,7 @@ class TimelineStateTest {
     }
 
     @Test
-    fun `frames preload nearest the needle first, the later one first on a tie`() {
+    fun `frames preload nearest the needle first - the later one first on a tie`() {
         val list = listOf(frame(100), frame(200), frame(300), frame(400), frame(500))
         assertEquals(listOf(300L, 400L, 200L, 500L, 100L), TimelineState.preloadOrder(list, 300).map { it.step })
         assertEquals(listOf(300L, 200L, 400L, 100L, 500L), TimelineState.preloadOrder(list, 250).map { it.step })

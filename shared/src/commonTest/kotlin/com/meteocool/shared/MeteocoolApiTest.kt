@@ -2,6 +2,7 @@ package com.meteocool.shared
 
 import com.meteocool.shared.api.MeteocoolApi
 import com.meteocool.shared.api.TileUrls
+import com.meteocool.shared.radar.RadarArchive
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -33,6 +34,22 @@ class MeteocoolApiTest {
             .radarFrames()
         assertEquals("https://api.test/v3/radar/timeseries?products=merged", requested.single())
         assertEquals(60L, frames?.newestObservation)
+    }
+
+    @Test
+    fun `live hx also asks for the networks' nowcasts - a past window does not`() = runTest {
+        val api = api(body = "{}")
+        api.radarFrames("hx")
+        api.radarFrames("hx", RadarArchive.Window(100, 200, 200))
+        api.radarFrames("colmax")
+        assertEquals(
+            listOf(
+                "https://api.test/v3/radar/timeseries?products=merged&products=nowcast",
+                "https://api.test/v3/radar/timeseries?products=merged&start=100&end=200",
+                "https://api.test/v3/radar/timeseries?products=colmax",
+            ),
+            requested,
+        )
     }
 
     @Test

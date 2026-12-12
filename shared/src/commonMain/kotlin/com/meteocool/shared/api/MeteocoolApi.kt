@@ -36,10 +36,15 @@ class MeteocoolApi(
 
     /**
      * The frames of [product] ([RadarProducts]), live or, with [window], of a past window.
-     * `hx` is assembled from DWD's own frames and the networks', which every answer carries.
+     * `hx` is assembled from DWD's own frames and the networks', which every answer carries; live, it also asks
+     * for the networks' nowcasts (`products=nowcast`), which its forecast steps draw.
      */
     suspend fun radarFrames(product: String, window: RadarArchive.Window? = null): RadarFrames? {
-        val asked = if (product == RadarProducts.HX) "merged" else product
+        val asked = when {
+            product != RadarProducts.HX -> product
+            window == null -> "merged&products=nowcast"
+            else -> "merged"
+        }
         val past = window?.let { "&start=${it.start}&end=${it.end}" }.orEmpty()
         return get("$api/v3/radar/timeseries?products=$asked$past")
             ?.let { RadarFrames.parse(it, product, withForecast = window == null) }
