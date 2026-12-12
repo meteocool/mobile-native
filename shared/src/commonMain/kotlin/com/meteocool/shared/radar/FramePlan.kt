@@ -37,8 +37,8 @@ data class ComposedFrame(
 
     /**
      * What tile [z]/[x]/[tmsY] (TMS rows) is made of, or null when nothing draws there (no request is needed).
-     * An input is left out when its index lacks the tile it would be read from, when its keep box misses the tile,
-     * or when its cut takes all of the tile. Each cut is shaped at this tile's own zoom, also for an ancestor.
+     * An input is left out when its index lacks the tile it would be read from, when its reach box (the keep box
+     * and the band a network fills past it) misses the tile, or when its cut lays nothing of the tile. Each cut is shaped at this tile's own zoom, also for an ancestor.
      */
     fun recipe(z: Int, x: Int, tmsY: Int): TileRecipe? {
         if (z < minZoom || z > maxZoom) return null
@@ -49,7 +49,7 @@ data class ComposedFrame(
             if (index != null && (index.minZoom?.let { from.z < it } == true || !index.has(from.z, from.x, from.tmsY))) {
                 return@mapNotNull null
             }
-            if (!NetworkCoverage.keeps(NetworkCoverage.keep(input.code), z, x, tmsY)) return@mapNotNull null
+            if (!NetworkCoverage.keeps(NetworkCoverage.reach(input.code), z, x, tmsY)) return@mapNotNull null
             val shape = input.cut?.shape(z, x, tmsY) ?: WHOLE
             if (shape == EMPTY) null else Part(input, from, shape)
         }
@@ -57,8 +57,8 @@ data class ComposedFrame(
     }
 
     private companion object {
-        val WHOLE = TileCut.Shape.Settled(TileMask.Whole)
-        val EMPTY = TileCut.Shape.Settled(TileMask.Empty)
+        val WHOLE = TileCut.Shape.Settled(TileMask.Whole, TileMask.Whole)
+        val EMPTY = TileCut.Shape.Settled(TileMask.Empty, TileMask.Empty)
 
         /** 64-bit FNV-1a over the string's UTF-16 units: stable on every platform, unlike [String.hashCode]'s width. */
         fun fnv1a(text: String): Long {
@@ -77,7 +77,7 @@ object FramePlan {
     private const val UNINDEXED_MAX_ZOOM = 9
 
     /**
-     * [frame] as a composed frame. Which networks draw, their caps and DWD's holes come from
+     * [frame] as a composed frame. Which networks draw and their caps come from
      * [RadarLayerPlan.layers], which holds those rules. [maxZoom], when given,
      * caps the frame and every input (for playback, [ZoomPolicy.PLAYBACK_MAX_ZOOM]).
      */

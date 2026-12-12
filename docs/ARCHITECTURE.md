@@ -155,11 +155,12 @@ State only one screen needs stays in that screen's view model.
 The map draws every radar frame, of every product and of the archive, as one
 raster source: `app://radar/<signature>/{z}/{x}/{y}` (`TileUrls.composed`).
 `FramePlan` in `shared/radar` turns a frame into a `ComposedFrame`: DWD's tiles
-and the national networks' on top, each network cut to its own ground and DWD
-holed where a network draws (`RadarLayerPlan`, `TileCut`), in the product's
-palette (`RadarProducts.paletteFor`). `MapResources` in `composeApp/map`
+and the national networks' on top (`RadarLayerPlan`, `TileCut`). DWD is laid
+whole; a network is laid over it on its own ground, and under it within 40 km
+past that ground, where DWD has nothing, so rain doesn't end at a border. Both
+in the product's palette (`RadarProducts.paletteFor`). `MapResources` in `composeApp/map`
 answers those URLs: `ComposedTileStore` fetches the value tiles
-(`TileUrls.value`), and `FrameComposer` colours, cuts and stacks them into one
+(`TileUrls.value`), and `FrameComposer` colours, masks and stacks them into one
 PNG per tile. The map never asks for a value tile itself.
 
 What a frame is made of comes from `RadarFrames.parse` (`shared/radar`). The

@@ -326,8 +326,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private fun failed(reason: MapResourceError, message: String) = MapResourceLoad.Failed(reason, message)
 
     /**
-     * The pixel mask of [piece] in tile [z]/[x]/[y], [size] square, remembered per piece and tile: DWD's tile is holed
-     * by another set of networks on each step, but by the same pieces, so the steps share them. A pass over every
+     * The pixel mask of [piece] in tile [z]/[x]/[y], [size] square, remembered per piece and tile: a piece depends on
+     * nothing else, so every step and every frame that crosses the tile shares it. A pass over every
      * pixel: call this off the main thread.
      */
     private fun insideOf(piece: TileCut.Piece, z: Int, x: Int, y: Int, size: Int): TileMask {

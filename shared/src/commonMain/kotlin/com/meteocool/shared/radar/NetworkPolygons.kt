@@ -4,9 +4,11 @@ package com.meteocool.shared.radar
  * Each network's exact ground, from core's `spec/coverage.json` ([NetworkPolygonData]), as core cuts its tiles
  * with them (`layers/extents.ts`, `tileMask.ts`):
  *
- * - [exclusive]: where network alone draws. Its tiles are clipped to it, so no two networks colour one pixel.
- * - [dwdHole]: what is cut out of DWD's tile on a step the network has a frame for, so DWD does not draw
- *   under (and, its colours being translucent, through) the network there (`networkHoles.ts`).
+ * - [exclusive]: where network alone draws. Its tiles are laid over what is below there, and within a band of it
+ *   under what is below ([TileCut]), so no two networks claim one pixel as theirs.
+ *
+ * Core also cuts holes out of DWD's tile (`networkHoles.ts`); the app doesn't, it lays a network over or under DWD
+ * instead ([TileCut]), so [NetworkPolygonData] holds the holes but they are not read.
  *
  * [NetworkCoverage.keep] is the bounding box of [exclusive], the cheap first test.
  */
@@ -45,6 +47,27 @@ object NetworkPolygons {
                 }
             }
             return if (contains((tile.minX + tile.maxX) / 2, (tile.minY + tile.maxY) / 2)) Cover.INSIDE else Cover.OUTSIDE
+        }
+
+        /**
+         * How the polygon meets [tile] and its surroundings within [reach] (web mercator metres), without testing any
+         * pixel. [Cover.INSIDE] only when the whole tile is inside the polygon ([cover]). [Cover.OUTSIDE] means no pixel of
+         * the tile is inside the polygon or within [reach] of it. [Cover.CROSSES] means some may be: an edge meets the tile
+         * grown by [reach] on every side, a square, which is more than the disc a pixel's reach is, so the pixels decide.
+         */
+        fun near(tile: NetworkCoverage.Box, reach: Double): Cover {
+            val grown = NetworkCoverage.Box(tile.minX - reach, tile.minY - reach, tile.maxX + reach, tile.maxY + reach)
+            if (!box.overlaps(grown)) return Cover.OUTSIDE
+            val onTile = cover(tile)
+            if (onTile != Cover.OUTSIDE) return onTile
+            rings.forEach { ring ->
+                val n = ring.size / 2
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    if (segmentMeets(ring[i * 2], ring[i * 2 + 1], ring[j * 2], ring[j * 2 + 1], grown)) return Cover.CROSSES
+                }
+            }
+            return Cover.OUTSIDE
         }
 
         /** Whether the point is inside, by the nonzero rule. */
@@ -90,18 +113,15 @@ object NetworkPolygons {
     }
 
     /** Where network [code] alone draws; null for a network core doesn't know. */
-    fun exclusive(code: String?): Polygon? = code?.let { POLYGONS[it]?.first }
-
-    /** What network [code] cuts out of DWD; null for one that cuts nothing (no DWD radar reaches it) or is unknown. */
-    fun dwdHole(code: String?): Polygon? = code?.let { POLYGONS[it]?.second }
+    fun exclusive(code: String?): Polygon? = code?.let { POLYGONS[it] }
 
     /** Parses the polygons now, so the first tile cut later finds them ready. A pass over every network: off the main thread. */
     fun warm() {
         POLYGONS.size
     }
 
-    private val POLYGONS: Map<String, Pair<Polygon?, Polygon?>> by lazy {
-        NetworkPolygonData.DOMAINS.mapValues { (_, encoded) -> parse(encoded.first) to parse(encoded.second) }
+    private val POLYGONS: Map<String, Polygon?> by lazy {
+        NetworkPolygonData.DOMAINS.mapValues { (_, encoded) -> parse(encoded.first) }
     }
 
     /** Rings split by `|`, points by spaces, `x,y` each. */

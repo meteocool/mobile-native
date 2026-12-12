@@ -44,10 +44,10 @@ data class TileRecipe(val palette: String, val at: TileAddress, val parts: List<
      * ([RadarPng.colour]). Every forecast tile and every single-network product's tile is one.
      */
     val passThrough: Boolean
-        get() = parts.size == 1 && parts[0].from == at && parts[0].shape == TileCut.Shape.Settled(TileMask.Whole)
+        get() = parts.size == 1 && parts[0].from == at && parts[0].shape == TileCut.Shape.Settled(TileMask.Whole, TileMask.Whole)
 
     companion object {
         /** The composer's version in [key]; raise it when composing changes what comes out. */
-        const val VERSION = "c1"
+        const val VERSION = "c2"
     }
 }

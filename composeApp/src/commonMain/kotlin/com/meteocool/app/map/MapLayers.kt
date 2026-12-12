@@ -43,8 +43,9 @@ private const val AHEAD_OPACITY = 0.001
 
 /**
  * The radar: one raster source per frame, whose tiles [MapResources] composes from DWD's and the national networks'
- * ([ComposedFrame]), each network cut to its own ground ([com.meteocool.shared.radar.TileCut]) and coloured with the
- * frame's palette ([com.meteocool.shared.radar.RadarProducts.paletteFor]). A step mounts one source, and the map asks
+ * ([ComposedFrame]), each network laid over DWD on its own ground and under it near by
+ * ([com.meteocool.shared.radar.TileCut]), and coloured with the frame's palette
+ * ([com.meteocool.shared.radar.RadarProducts.paletteFor]). A step mounts one source, and the map asks
  * for one tile per place. [layers] ([composedLayers]) names the sources bottom to top and how each is drawn: only the
  * drawn frame visible, the held one under it while that fades in, and frames ahead too faintly to see, so the map loads
  * their tiles before they are shown ([MapResources.progress]). Frames shown recently stay mounted, hidden, so stepping
