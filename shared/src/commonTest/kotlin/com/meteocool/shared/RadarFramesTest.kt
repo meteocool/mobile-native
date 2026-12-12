@@ -157,6 +157,22 @@ class RadarFramesTest {
     }
 
     @Test
+    fun `a step exactly ten minutes older is still inside the tolerance`() {
+        val frames = RadarFrames.parse(hx(""" "pl": ${steps("pl", 700)} """), "hx", withForecast = false)
+        assertEquals(mapOf("pl" to "pl-700"), frames.networksAt(1000))
+        assertEquals(mapOf("pl" to "pl-700"), frames.networksAt(1300), "1300 - 700 is exactly NETWORK_LAG")
+    }
+
+    @Test
+    fun `a null frame entry is skipped - in dwd's frames and in a network's`() {
+        val json = hx(""" "ch": {"1000": ${frame("ch-1000", 1000, "observation")}, "1300": null} """)
+            .replace(""""2500": ${frame("wn-2500", 1300, "nowcast_phys")}""", """"2500": null""")
+        val frames = RadarFrames.parse(json, "hx", withForecast = true)
+        assertEquals(listOf(1000L, 1300L, 1600L, 1900L, 2200L), frames.frames.map { it.step })
+        assertEquals(mapOf("ch" to "ch-1000"), frames.networksAt(1300), "the null step falls back to the one before it")
+    }
+
+    @Test
     fun `forecast frames draw each network's own nowcast`() {
         val frames = RadarFrames.parse(
             hx(

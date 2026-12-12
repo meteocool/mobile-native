@@ -37,7 +37,7 @@ class MeteocoolApiTest {
     }
 
     @Test
-    fun `live hx also asks for the networks' nowcasts, a past window does not`() = runTest {
+    fun `live hx also asks for the networks' nowcasts - a past window does not`() = runTest {
         val api = api(body = "{}")
         api.radarFrames("hx")
         api.radarFrames("hx", RadarArchive.Window(100, 200, 200))
