@@ -404,8 +404,9 @@ fun MapScreen(
         if (!dragging) around = emptyList()
     }
     // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once. The frames
-    // around it are preloaded below ([FramePreloader]); playback mounts its following frame itself.
-    LaunchedEffect(shown?.step, playing, selectedStep == null) {
+    // around it are preloaded below ([FramePreloader]); playback mounts its following frame itself. Keyed on the frame,
+    // not its step: a new forecast run at the same step changes the frame, and the step after it with it.
+    LaunchedEffect(shown, playing, selectedStep == null) {
         val frame = shown ?: return@LaunchedEffect
         if (playing) return@LaunchedEffect
         if (selectedStep == null) {
@@ -491,7 +492,7 @@ fun MapScreen(
     // The first frame's masks where the map opens are worked out off the main thread at once,
     // while its tiles are still on their way.
     var warmed by remember { mutableStateOf(false) }
-    LaunchedEffect(shown?.tileId) {
+    LaunchedEffect(shown?.step) {
         val frame = shown ?: return@LaunchedEffect
         if (warmed) return@LaunchedEffect
         warmed = true
