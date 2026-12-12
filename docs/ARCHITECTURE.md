@@ -184,9 +184,10 @@ a past window asks for `products=merged` and has no forecast.
   `RadarLayerPlan` and `FrameInput` to the value tile URL, and it is part of
   `ComposedFrame.signature`.
 
-The camera stops at zoom 2.5 (`MapScreen`): the radar tiles start at z3, and a
-raster source asks for the rounded zoom, so z3 tiles still draw there. At 2.5 the
-whole of Europe, Ireland to Finland, fits a phone in portrait; at 3 it does not.
+The camera stops at zoom 2.6 (`MapScreen`): the radar tiles start at z3, and a
+raster source asks for the rounded zoom, so z3 tiles still draw there. Not 2.5:
+a clamped 2.4999… would round to z2 and lose the radar. At 2.6 the whole of
+Europe, Ireland to Finland, fits a phone in portrait; at 3 it does not.
 
 Playback and scrubbing draw every frame capped at
 `ZoomPolicy.PLAYBACK_MAX_ZOOM`; the frame resting on screen sharpens to its full

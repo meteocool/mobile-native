@@ -53,10 +53,17 @@ internal class ComposedFrames(
 }
 
 /**
+ * Whether [frame] is [before] again, perhaps with a network that came late: the same step and the same tile id. The tile
+ * id alone is not enough, because every DWD forecast step shares one, and each step has network inputs of its own.
+ */
+internal fun lateCopyOf(before: RadarFrame, frame: RadarFrame): Boolean =
+    before.step == frame.step && before.tileId == frame.tileId
+
+/**
  * Adds [frame] to [loaded], the frames whose layers are on the map. Then drops the oldest frames past [max], never one
  * [keep] holds: that would blank or reload a frame being drawn, shown or mounted ahead.
  *
- * A frame already there is matched by its tile id, and a copy with other content (such as a network that came late)
+ * A frame already there is matched as [lateCopyOf] it, and a copy with other content (such as a network that came late)
  * takes its place, unless [byContent]: then it is matched by its whole content and the new copy is added beside the
  * old one, so the old one stays drawn while the new one loads and fades in over it (the composed path, where each copy
  * is one source of its own).
@@ -68,7 +75,7 @@ internal fun mountFrame(
     max: Int,
     byContent: Boolean = false,
 ) {
-    val at = loaded.indexOfFirst { if (byContent) it == frame else it.tileId == frame.tileId }
+    val at = loaded.indexOfFirst { if (byContent) it == frame else lateCopyOf(it, frame) }
     if (at < 0) loaded.add(frame) else if (loaded[at] != frame) loaded[at] = frame
     while (loaded.size > max) loaded.remove(loaded.firstOrNull { !keep(it) } ?: break)
 }

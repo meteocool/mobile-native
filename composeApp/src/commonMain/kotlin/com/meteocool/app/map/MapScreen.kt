@@ -345,7 +345,7 @@ fun MapScreen(
         }
         // A late network's copy of the frame sharpened at rest: it takes over sharp, so its deep variant is mounted
         // and waited for with it rather than sharpened again after a rest.
-        val deepToo = !playing && before.tileId == frame.tileId && sharpener.target == before
+        val deepToo = !playing && lateCopyOf(before, frame) && sharpener.target == before
         deepAhead = frame.takeIf { deepToo }
         // Mounted (ahead, if it was not already), the frame loads while the drawn one stays. Once the map has its
         // tiles, it fades in over the drawn one, and only then does that one fade out: the radar never dims.
@@ -373,7 +373,7 @@ fun MapScreen(
     }
     // A frame the reader picked: the step after it is mounted ahead, so stepping on draws it at once. The frames
     // around it are preloaded below ([FramePreloader]); playback mounts its following frame itself.
-    LaunchedEffect(shown?.tileId, playing, selectedStep == null) {
+    LaunchedEffect(shown?.step, playing, selectedStep == null) {
         val frame = shown ?: return@LaunchedEffect
         if (playing) return@LaunchedEffect
         if (selectedStep == null) {
@@ -516,7 +516,7 @@ fun MapScreen(
     // palette or set of frames cancels what is not started yet and plans again, once the camera has come to rest.
     // While playing that is every step (keyed on the shown frame), which is cheap: the plan is a few hundred URLs,
     // and the tiles the store holds are skipped without a request.
-    LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.tileId) {
+    LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.step) {
         val frame = shown ?: return@LaunchedEffect
         snapshotFlow { mapState.isCameraMoving }.first { !it }
         if (!playing) {
@@ -645,8 +645,9 @@ fun MapScreen(
                 mapSizeDp = with(density) { size.width.toDp().value.toDouble() to size.height.toDp().value.toDouble() }
             },
             state = mapState,
-            // 2.5, not 2: radar tiles start at z3, and a raster source rounds the zoom, so 2.5 still draws them.
-            cameraConstraints = CameraConstraints { minZoom = 2.5; maxZoom = 14.0 },
+            // 2.6: radar tiles start at z3, and a raster source rounds the zoom. Exactly 2.5 can clamp to 2.4999…, which
+            // rounds to z2 and loses the radar.
+            cameraConstraints = CameraConstraints { minZoom = 2.6; maxZoom = 14.0 },
             interactions = remember(rotateEnabled) {
                 MapInteractions(MapInteractions.Standard) {
                     camera { rotate { enabled = rotateEnabled } }
