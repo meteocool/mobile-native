@@ -1,13 +1,16 @@
 package com.meteocool.shared.radar
 
+import kotlin.math.abs
+import kotlin.math.cosh
+
 /**
  * Where each national network (hx) may draw, copied from core so both clients ask for the same tiles.
  *
  * - [keep]: the bounding box of the ground the network alone draws (`domains.<code>.exclusive` in
  *   core's `spec/coverage.json`, EPSG:3857). Where two networks overlap, `extents.ts` gives the
- *   ground to one of them, so a tile outside a network's box would be drawn over or thrown away:
- *   it is answered blank without a request. The exact polygon then cuts the tile's pixels
- *   ([NetworkPolygons], [TileCut]).
+ *   ground to one of them. The exact polygon then decides the tile's pixels ([NetworkPolygons], [TileCut]).
+ * - [reach]: [keep] grown by the band a network also fills past its ground ([TileCut.BAND_METRES]). A tile
+ *   outside it gets nothing from the network and is answered without a request.
  *
  * DWD (the frame's own tile) has no entry: it is drawn everywhere it has data.
  */
@@ -26,9 +29,22 @@ object NetworkCoverage {
     fun liveMaxZoom(code: String): Int = if (code == "us") 7 else 8
 
     private const val HALF_WORLD = 20037508.342789244
+    private const val EARTH_RADIUS = 6378137.0
 
     /** Where network [code] may draw; null for a network core doesn't know, which then draws everywhere. */
     fun keep(code: String?): Box? = KEEP[code]
+
+    /** [keep] of network [code] grown to cover [TileCut.BAND_METRES] past it; null for a network core doesn't know. */
+    fun reach(code: String?): Box? = REACH[code]
+
+    /**
+     * [box] grown by the band on every side. A ground metre is sec(latitude) = cosh(y / R) mercator metres, and grows
+     * with |y|: the band is taken at the box's edge nearest a pole, plus 200 km of y for the box's own growth.
+     */
+    private fun grown(box: Box): Box {
+        val margin = TileCut.BAND_METRES * cosh((maxOf(abs(box.minY), abs(box.maxY)) + 2e5) / EARTH_RADIUS)
+        return Box(box.minX - margin, box.minY - margin, box.maxX + margin, box.maxY + margin)
+    }
 
     /** The ground tile [z]/[x]/[tmsY] (TMS rows, counted from the south) covers. */
     fun tile(z: Int, x: Int, tmsY: Int): Box {
@@ -59,4 +75,6 @@ object NetworkCoverage {
         "no" to Box(57326.3, 7640817.7, 3948875.0, 12031243.1),
         "us" to Box(-14471533.8, 2325662.5, -6679169.4, 7361866.1),
     )
+
+    private val REACH = KEEP.mapValues { (_, box) -> grown(box) }
 }

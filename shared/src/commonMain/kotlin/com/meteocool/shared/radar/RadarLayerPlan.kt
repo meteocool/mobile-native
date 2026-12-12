@@ -4,15 +4,15 @@ package com.meteocool.shared.radar
  * The radar tiles of the loaded frames, bottom to top, as one layer each: each frame
  * itself (DWD), then its national networks (hx) on top, as core stacks them. The map
  * draws them through [FramePlan], which composes a frame's layers into one source.
- * Each network is kept to its exclusive ground and DWD has the networks' holes cut
- * out ([TileCut]), so exactly one radar colours any pixel.
+ * DWD is laid whole. Each network is laid over it on its exclusive ground, and under
+ * it within a band past that ground ([TileCut]), so rain doesn't end at a border.
  *
  * A layer's id is its palette and tile, and MapLibre refuses a style that declares one
  * id twice. Tiles do repeat: a network that publishes less often than the steps come
  * lists the same composite under two steps, so two loaded hx frames both carry it.
  * Each tile therefore gets one layer, at its first place, visible if any frame that
  * carries it is shown. Its place may then be under the shown frame's own tile, which
- * has that network's hole cut out, so it still shows.
+ * does not hide it: a network is laid over DWD where it has a value.
  */
 object RadarLayerPlan {
     data class TileLayer(
@@ -73,9 +73,7 @@ object RadarLayerPlan {
                     cut = cut?.takeIf { it.param != null },
                 )
             }
-            // DWD has a hole wherever a network with a frame on this step draws, in view or not: the hole is the
-            // same tile either way, and dropping it would change DWD's tiles on a pan.
-            add(layer(frame.tileId, frame.bucket, null, TileCut.holes(frame.networkCodes.values)))
+            add(layer(frame.tileId, frame.bucket, null, null))
             frame.networkTileIds.forEach { tileId ->
                 val code = frame.networkCodes[tileId]
                 add(layer(tileId, frame.bucketOf(tileId), code, code?.let { TileCut(keep = it) }))

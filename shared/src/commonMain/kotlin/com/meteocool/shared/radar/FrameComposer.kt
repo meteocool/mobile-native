@@ -14,22 +14,21 @@ object FrameComposer {
 
     /**
      * Composes [recipe] from [tiles], one per part in the same order; null for a part that didn't arrive, which is
-     * left out. An ancestor's quadrant is enlarged by repeating its pixels. Each part is cut at the composed tile's
-     * zoom, with [mask] giving a piece's pixels (`piece, address, size`, normally from a cache). The parts are laid
-     * in order, and a later part replaces the pixels where it has a value: no two parts keep the same pixel
-     * (`OverlapAuditTest`), so this is what drawing them over each other shows.
+     * left out (DWD, laid whole, then shows there). An ancestor's quadrant is enlarged by repeating its pixels. Each
+     * part is shaped at the composed tile's zoom, with [mask] giving a piece's pixels (`piece, address, size`,
+     * normally from a cache).
+     *
+     * The parts are laid in order, each by its [TileCut.Shape.Settled]: a pixel in `over` replaces what is below
+     * where the part has a value, a pixel only in `under` is set only where nothing below has one. So DWD (laid
+     * whole, first) shows wherever it has a value, a network shows over it on its own ground, and fills in
+     * where DWD has nothing within the band past its ground ([TileCut.BAND_METRES]). Where two networks'
+     * bands meet over ground DWD leaves empty, the one laid first fills it. Values 0 ("nothing") and 255 ("no
+     * data") are never laid: every palette paints both transparent, and a 255 must not hide a value below.
      *
      * Sizes: the composed tile is as large as the largest part that arrived. A smaller part whose size divides it
      * (a 256 px network tile next to DWD's 512 px) is enlarged by repeating its pixels first, as the map would draw
      * it. A part that can't be brought to that size, or an ancestor too small to enlarge, is left out and counted in
      * [Composed.skipped]: this never throws for what a server sends, so the caller can treat the tile as partial.
-     *
-     * DWD is drawn uncut on a network's ground outside that network's hole, where the network is laid too. The
-     * servers send DWD's tile as 0 there, so a later part never hides a DWD value, and the composite shows what the
-     * old blend of a translucent network over DWD showed. Checked once on real `hx` tiles (step 1796999700, z7 over
-     * central Europe, nine networks): of about 1.5 million pixels where both DWD and a network are laid, DWD had a
-     * value on none. Outside those pixels DWD often has a value where a network has one too, but there only one of
-     * them is laid.
      */
     fun composeAll(recipe: TileRecipe, tiles: List<ValueTile?>, mask: (TileCut.Piece, TileAddress, Int) -> TileMask): Composed {
         require(tiles.size == recipe.parts.size) { "${tiles.size} tiles for ${recipe.parts.size} parts" }
@@ -44,16 +43,13 @@ object FrameComposer {
                 skipped++
                 return@forEachIndexed
             }
-            val kept = when (val shape = part.shape) {
-                is TileCut.Shape.Settled -> shape.mask
+            val settled = when (val shape = part.shape) {
+                is TileCut.Shape.Settled -> shape
                 is TileCut.Shape.Crossed -> TileCut.combine(size, shape.pieces.map { it to mask(it, recipe.at, size) })
             }
-            val bits = when (kept) {
-                TileMask.Empty -> return@forEachIndexed
-                TileMask.Whole -> null
-                is TileMask.Partial -> kept.bits
-            }
-            if (shift == 0) lay(tile.values, bits, out) else layEnlarged(tile.values, size, shift, recipe.at, part.from, bits, out)
+            if (settled.over == TileMask.Empty && settled.under == TileMask.Empty) return@forEachIndexed
+            val laying = Laying(settled)
+            if (shift == 0) lay(tile.values, laying, out) else layEnlarged(tile.values, size, shift, recipe.at, part.from, laying, out)
         }
         return Composed(ValueTile(size, out), skipped)
     }
@@ -77,18 +73,31 @@ object FrameComposer {
         return ValueTile(size, out)
     }
 
-    private fun lay(values: ByteArray, bits: LongArray?, out: ByteArray) {
-        if (bits == null) {
-            for (at in values.indices) {
-                val v = values[at]
-                if (v.toInt() != 0) out[at] = v
-            }
-        } else {
-            for (at in values.indices) {
-                val v = values[at]
-                if (v.toInt() != 0 && bits[at ushr 6] and (1L shl (at and 63)) != 0L) out[at] = v
+    /** "No data": like 0, painted transparent by every palette, and never laid. */
+    private const val NO_DATA: Byte = -1
+
+    /** A part's two masks, as the bits [put] tests. */
+    private class Laying(shape: TileCut.Shape.Settled) {
+        private val overAll = shape.over == TileMask.Whole
+        private val overBits = (shape.over as? TileMask.Partial)?.bits
+        private val underAll = shape.under == TileMask.Whole
+        private val underBits = (shape.under as? TileMask.Partial)?.bits
+
+        /** Lays [v] at pixel [at] of [out]: over what is there if the part's over mask has the pixel, else onto nothing. */
+        fun put(out: ByteArray, at: Int, v: Byte) {
+            if (v == 0.toByte() || v == NO_DATA) return
+            if (overAll || has(overBits, at)) {
+                out[at] = v
+            } else if (out[at] == 0.toByte() && (underAll || has(underBits, at))) {
+                out[at] = v
             }
         }
+
+        private fun has(bits: LongArray?, at: Int) = bits != null && bits[at ushr 6] and (1L shl (at and 63)) != 0L
+    }
+
+    private fun lay(values: ByteArray, laying: Laying, out: ByteArray) {
+        for (at in values.indices) laying.put(out, at, values[at])
     }
 
     /**
@@ -96,7 +105,7 @@ object FrameComposer {
      * square of 2^[shift] pixels, as MapLibre's nearest-neighbour overzoom does.
      */
     private fun layEnlarged(
-        values: ByteArray, size: Int, shift: Int, at: TileAddress, from: TileAddress, bits: LongArray?, out: ByteArray,
+        values: ByteArray, size: Int, shift: Int, at: TileAddress, from: TileAddress, laying: Laying, out: ByteArray,
     ) {
         val scale = 1 shl shift
         val span = size / scale
@@ -106,12 +115,7 @@ object FrameComposer {
         for (r in 0 until size) {
             val source = (row + (r shr shift)) * size + column
             val target = r * size
-            for (c in 0 until size) {
-                val v = values[source + (c shr shift)]
-                if (v.toInt() == 0) continue
-                val o = target + c
-                if (bits == null || bits[o ushr 6] and (1L shl (o and 63)) != 0L) out[o] = v
-            }
+            for (c in 0 until size) laying.put(out, target + c, values[source + (c shr shift)])
         }
     }
 }

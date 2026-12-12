@@ -106,26 +106,25 @@ class RadarLayerPlanTest {
         val live = RadarLayerPlan.layers(listOf(frame), frame, "classic", capNetworks = true)
         // DWD first and as deep as its index; the network on top, to z8 as core draws it.
         assertEquals(listOf(9, 8), live.map { it.maxZoom })
-        assertEquals(listOf("radar-classic-dwd-h-ch", "radar-classic-ch-1-z8-k-ch"), live.map { it.id })
+        assertEquals(listOf("radar-classic-dwd", "radar-classic-ch-1-z8-f-ch"), live.map { it.id })
         // An archive keeps the networks' depth and their plain id.
         val archive = RadarLayerPlan.layers(listOf(frame), frame, "classic")
         assertEquals(listOf(9, null), archive.map { it.maxZoom })
-        assertEquals("radar-classic-ch-1-k-ch", archive.last().id)
+        assertEquals("radar-classic-ch-1-f-ch", archive.last().id)
     }
 
     @Test
-    fun dwdIsHoledByTheNetworksWithAFrameOnItsStep() {
+    fun dwdIsLaidWholeAndEachNetworkIsNamedByItsCode() {
         val frame = RadarFrame(
             1, "dwd", 1, false, listOf("nl-1", "ch-1", "ee-1"),
             networkCodes = mapOf("nl-1" to "nl", "ch-1" to "ch", "ee-1" to "ee"),
         )
         val (dwd, nl, ch, ee) = RadarLayerPlan.layers(listOf(frame), frame, "classic")
-        // Estonia's radar reaches no DWD ground, so it cuts nothing; the others cut theirs, in a fixed order.
-        assertEquals(TileCut(holes = listOf("ch", "nl")), dwd.cut)
+        assertNull(dwd.cut)
         assertEquals(TileCut(keep = "nl"), nl.cut)
         assertEquals(TileCut(keep = "ch"), ch.cut)
         assertEquals(TileCut(keep = "ee"), ee.cut)
-        assertEquals("h-ch.nl", dwd.cut?.param)
+        assertEquals("f-ch", ch.cut?.param)
         // A forecast frame carries no networks: DWD is drawn whole.
         val forecast = RadarFrame(2, "fc", 2, true, emptyList())
         assertNull(RadarLayerPlan.layers(listOf(forecast), forecast, "classic").single().cut)

@@ -55,7 +55,7 @@ object PreviewPlan {
      */
     fun zoomFor(view: View, frame: ComposedFrame, margin: Double = MARGIN): Int? {
         val grown = grown(view, margin)
-        val reaching = frame.inputs.filter { NetworkCoverage.keep(it.code)?.overlaps(grown) ?: true }
+        val reaching = frame.inputs.filter { NetworkCoverage.reach(it.code)?.overlaps(grown) ?: true }
         if (reaching.isEmpty()) return null
         val shown = min(tileZoomOf(view.zoom), frame.maxZoom)
         // An input that starts deeper than the zoom shown doesn't draw there, so it can't hold the preview back.

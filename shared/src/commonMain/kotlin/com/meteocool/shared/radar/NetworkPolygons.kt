@@ -1,12 +1,16 @@
 package com.meteocool.shared.radar
 
+import kotlin.math.hypot
+
 /**
  * Each network's exact ground, from core's `spec/coverage.json` ([NetworkPolygonData]), as core cuts its tiles
  * with them (`layers/extents.ts`, `tileMask.ts`):
  *
- * - [exclusive]: where network alone draws. Its tiles are clipped to it, so no two networks colour one pixel.
- * - [dwdHole]: what is cut out of DWD's tile on a step the network has a frame for, so DWD does not draw
- *   under (and, its colours being translucent, through) the network there (`networkHoles.ts`).
+ * - [exclusive]: where network alone draws. Its tiles are laid over what is below there, and within a band of it
+ *   under what is below ([TileCut]), so no two networks claim one pixel as theirs.
+ *
+ * Core also cuts holes out of DWD's tile (`networkHoles.ts`); the app doesn't, it lays a network over or under DWD
+ * instead ([TileCut]), so [NetworkPolygonData] holds the holes but they are not read.
  *
  * [NetworkCoverage.keep] is the bounding box of [exclusive], the cheap first test.
  */
@@ -45,6 +49,57 @@ object NetworkPolygons {
                 }
             }
             return if (contains((tile.minX + tile.maxX) / 2, (tile.minY + tile.maxY) / 2)) Cover.INSIDE else Cover.OUTSIDE
+        }
+
+        /**
+         * How the polygon meets [tile] and its surroundings within the reach of each pixel, without testing any pixel.
+         * [onTile] is [cover] of [tile], which the caller has at hand. A pixel's reach is [reach] (web mercator metres)
+         * at most, and [minReach] at least, across the tile.
+         *
+         * - [Cover.INSIDE]: every pixel is inside the polygon or within reach of it. That holds when the polygon covers
+         *   the tile, and when the tile's centre is so near an edge that even its far corner is within [minReach].
+         * - [Cover.OUTSIDE]: no pixel is inside the polygon or within reach of it.
+         * - [Cover.CROSSES]: some may be: an edge meets the tile grown by [reach] on every side, a square, which is
+         *   more than the disc a pixel's reach is, so the pixels decide.
+         */
+        fun near(tile: NetworkCoverage.Box, reach: Double, minReach: Double, onTile: Cover): Cover {
+            if (onTile == Cover.INSIDE) return Cover.INSIDE
+            val grown = NetworkCoverage.Box(tile.minX - reach, tile.minY - reach, tile.maxX + reach, tile.maxY + reach)
+            if (!box.overlaps(grown)) return Cover.OUTSIDE
+            // Every pixel is within half the tile's diagonal of its centre, so within that plus the centre's
+            // distance to the nearest edge of that edge.
+            val centreX = (tile.minX + tile.maxX) / 2
+            val centreY = (tile.minY + tile.maxY) / 2
+            val halfDiagonal = hypot(tile.maxX - tile.minX, tile.maxY - tile.minY) / 2
+            if (distanceTo(centreX, centreY) + halfDiagonal <= minReach) return Cover.INSIDE
+            if (onTile == Cover.CROSSES) return Cover.CROSSES
+            rings.forEach { ring ->
+                val n = ring.size / 2
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    if (segmentMeets(ring[i * 2], ring[i * 2 + 1], ring[j * 2], ring[j * 2 + 1], grown)) return Cover.CROSSES
+                }
+            }
+            return Cover.OUTSIDE
+        }
+
+        /** The distance from a point to the nearest edge, in web mercator metres. */
+        private fun distanceTo(x: Double, y: Double): Double {
+            var best = Double.POSITIVE_INFINITY
+            rings.forEach { ring ->
+                val n = ring.size / 2
+                for (i in 0 until n) {
+                    val j = (i + 1) % n
+                    val ax = ring[i * 2]
+                    val ay = ring[i * 2 + 1]
+                    val dx = ring[j * 2] - ax
+                    val dy = ring[j * 2 + 1] - ay
+                    val length = dx * dx + dy * dy
+                    val t = if (length == 0.0) 0.0 else (((x - ax) * dx + (y - ay) * dy) / length).coerceIn(0.0, 1.0)
+                    best = minOf(best, hypot(ax + t * dx - x, ay + t * dy - y))
+                }
+            }
+            return best
         }
 
         /** Whether the point is inside, by the nonzero rule. */
@@ -90,18 +145,15 @@ object NetworkPolygons {
     }
 
     /** Where network [code] alone draws; null for a network core doesn't know. */
-    fun exclusive(code: String?): Polygon? = code?.let { POLYGONS[it]?.first }
-
-    /** What network [code] cuts out of DWD; null for one that cuts nothing (no DWD radar reaches it) or is unknown. */
-    fun dwdHole(code: String?): Polygon? = code?.let { POLYGONS[it]?.second }
+    fun exclusive(code: String?): Polygon? = code?.let { POLYGONS[it] }
 
     /** Parses the polygons now, so the first tile cut later finds them ready. A pass over every network: off the main thread. */
     fun warm() {
         POLYGONS.size
     }
 
-    private val POLYGONS: Map<String, Pair<Polygon?, Polygon?>> by lazy {
-        NetworkPolygonData.DOMAINS.mapValues { (_, encoded) -> parse(encoded.first) to parse(encoded.second) }
+    private val POLYGONS: Map<String, Polygon?> by lazy {
+        NetworkPolygonData.DOMAINS.mapValues { (_, encoded) -> parse(encoded.first) }
     }
 
     /** Rings split by `|`, points by spaces, `x,y` each. */

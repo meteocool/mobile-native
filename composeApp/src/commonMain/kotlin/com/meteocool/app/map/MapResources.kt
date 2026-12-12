@@ -326,8 +326,8 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     private fun failed(reason: MapResourceError, message: String) = MapResourceLoad.Failed(reason, message)
 
     /**
-     * The pixel mask of [piece] in tile [z]/[x]/[y], [size] square, remembered per piece and tile: DWD's tile is holed
-     * by another set of networks on each step, but by the same pieces, so the steps share them. A pass over every
+     * The pixel mask of [piece] in tile [z]/[x]/[y], [size] square, remembered per piece and tile: a piece depends on
+     * nothing else, so every step and every frame that crosses the tile shares it. A pass over every
      * pixel: call this off the main thread.
      */
     private fun insideOf(piece: TileCut.Piece, z: Int, x: Int, y: Int, size: Int): TileMask {
@@ -374,8 +374,14 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         /** The radar tiles' size, which the masks are computed for. */
         const val WARM_TILE_SIZE = 512
 
-        /** Up to 6 MB of partial piece masks (32 KB each), shared by every step: a screen's border tiles several times over. */
-        const val MAX_MASKS = 192
+        /**
+         * Up to 12 MB of partial piece masks (a 512 square mask is 32 KB), shared by every step. A crossed tile needs a
+         * ground and a reach mask per network, so a Germany-wide view ([WARM_REACH]'s 25 places at z6 or z7) holds
+         * about 60 to 70 of them: some 15 border tiles, one or two networks each, two pieces each. A zoom to the next
+         * level, or a pan, brings a second such view, and the LRU needs headroom for both, so 384 rather than the 192
+         * that suited one piece per network.
+         */
+        const val MAX_MASKS = 384
 
         const val GLYPH_PREFIX = "app://glyphs/"
 

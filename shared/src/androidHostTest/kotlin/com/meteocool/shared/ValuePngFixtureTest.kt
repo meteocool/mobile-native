@@ -25,11 +25,11 @@ class ValuePngFixtureTest {
 
     private val palettes = RadarColormaps.tables.keys + listOf(ColumnScales.ECHO_TOP_PALETTE, ColumnScales.VIL_PALETTE)
 
-    /** DWD's tile at Aachen (z7), crossed by the Dutch and Belgian holes: the cut the app draws there. */
+    /** The Dutch network's ground at Aachen (z7), crossed by its border: the over mask the app lays it with there. */
     private val networkMask: TileMask.Partial = run {
-        val cut = TileCut(holes = listOf("nl", "be"))
+        val cut = TileCut(keep = "nl")
         // Aachen is tile 66/42 at z7, TMS row 85; the first of its neighbours a border crosses.
-        val masks = (64..68).flatMap { x -> (82..86).map { y -> cut.mask(7, x, y, 512) } }
+        val masks = (64..68).flatMap { x -> (82..86).map { y -> cut.mask(7, x, y, 512).over } }
         masks.filterIsInstance<TileMask.Partial>().first()
     }
 
