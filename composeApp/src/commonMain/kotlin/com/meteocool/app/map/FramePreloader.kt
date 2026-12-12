@@ -45,7 +45,8 @@ import kotlin.time.TimeSource
  * Every tile fetched ahead takes one of [parallel] permits, shared by every [run] and by both passes: a run that is
  * cancelled (a new frame, view, zoom, palette, or a refresh replacing frames) starts no more tiles, and those under
  * way finish holding their permit, as [ComposedTileStore] finishes a preload composition anyway. So the next run
- * never has more than [parallel] tiles under way, however often it replans.
+ * never has more than [parallel] tiles under way, however often it replans. Those may be preview tiles: the new
+ * window's first tiles then wait for up to [parallel] of them, the same bound as for window tiles before.
  */
 internal class FramePreloader(
     private val source: Source,
@@ -61,10 +62,11 @@ internal class FramePreloader(
         suspend fun load(url: String): Long
 
         /**
-         * The URLs of [frame]'s coarse tiles for the view where the map draws now, most wanted first: those the map
-         * asks for first when it mounts the frame, then those a scrub would show.
+         * For each of [frames], the URLs of its coarse tiles for the view where the map draws now, most wanted first:
+         * those the map asks for first when it mounts the frame, then those a scrub would show. All frames in one
+         * call, so what they share (the view, the frames the map has asked for) is worked out once.
          */
-        fun previews(frame: RadarFrame): List<String>
+        fun previews(frames: List<RadarFrame>): List<List<String>>
 
         /** The size in bytes of the tile at [url] if the store holds it now (0 for a place with no tile), else null. */
         fun held(url: String): Long?
@@ -110,20 +112,41 @@ internal class FramePreloader(
     /**
      * The preview pass: the coarse tiles of every frame of [window], those already in the window's [windowUrls] left
      * out, within [PREVIEW_SHARE] of the budget and what the window's [windowBytes] left of it.
+     *
+     * The store is asked about a tile ([Source.held]) only while the pass can still reach it: asking counts as a use
+     * of a held tile, and a preview past the budget must not be kept ahead of the window's tiles.
      */
     private suspend fun previews(window: Window, windowUrls: Set<String>, windowBytes: Long) {
-        val frames = TimelineState.preloadOrder(window.frames, window.at)
-        val byFrame = frames.map { frame -> source.previews(frame).filter { it !in windowUrls } }
-        // Rank by rank: every frame's first place before any frame's second.
-        val urls = (0 until (byFrame.maxOfOrNull { it.size } ?: 0)).flatMap { rank -> byFrame.mapNotNull { it.getOrNull(rank) } }
-            .distinct()
         val limit = minOf((PREVIEW_SHARE * budgetBytes).toLong(), budgetBytes - windowBytes)
-        val held = urls.associateWith { source.held(it) }
-        val todo = urls.filter { held[it] == null }
+        if (limit <= 0) {
+            RadarTrace.line { "previews skipped limit=$limit" }
+            return
+        }
+        val frames = TimelineState.preloadOrder(window.frames, window.at)
+        val byFrame = source.previews(frames).map { urls -> urls.filter { it !in windowUrls } }
+        // Rank by rank: every frame's first place before any frame's second.
+        val urls = (0 until (byFrame.maxOfOrNull { it.size } ?: 0))
+            .flatMap { rank -> byFrame.mapNotNull { it.getOrNull(rank) } }
+            .distinct()
+        // Held tiles count as they are, the others as estimated, until the limit is reached.
+        var heldBytes = 0L
+        var planned = 0L
+        val todo = mutableListOf<String>()
+        for (url in urls) {
+            if (planned >= limit) break
+            val held = source.held(url)
+            if (held == null) {
+                todo += url
+                planned += sizeOf(url)
+            } else {
+                heldBytes += held
+                planned += held
+            }
+        }
         RadarTrace.line {
             "previews start frames=${byFrame.count { it.isNotEmpty() }} tiles=${urls.size} todo=${todo.size} limit=$limit"
         }
-        fetch("previews", todo, held.values.sumOf { it ?: 0L }, limit)
+        fetch("previews", todo, heldBytes, limit)
     }
 
     /**
@@ -153,7 +176,8 @@ internal class FramePreloader(
             finished = true
         } finally {
             RadarTrace.line {
-                "$pass ${if (finished) "done" else "cancelled"} ms=${start.elapsedNow().inWholeMilliseconds} bytes=${synchronized(lock) { inBytes }}"
+                val ms = start.elapsedNow().inWholeMilliseconds
+                "$pass ${if (finished) "done" else "cancelled"} ms=$ms bytes=${synchronized(lock) { inBytes }}"
             }
         }
         return inBytes

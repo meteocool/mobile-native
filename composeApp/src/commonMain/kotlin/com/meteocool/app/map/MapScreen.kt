@@ -495,11 +495,13 @@ fun MapScreen(
                     return resources.places(composedOf(frame), likeOf(loaded.toList()), zoom)
                 }
 
-                override fun previews(frame: RadarFrame): List<String> {
+                override fun previews(frames: List<RadarFrame>): List<List<String>> {
                     val at = mapState.cameraPosition
                     val (width, height) = mapSizeDp
                     val view = PreviewPlan.View(at.center.longitude, at.center.latitude, at.zoom, width, height)
-                    return resources.previews(composedOf(frame), likeOf(loaded.toList()), tileZoomOf(at.zoom), view)
+                    val like = likeOf(loaded.toList())
+                    val tileZoom = tileZoomOf(at.zoom)
+                    return frames.map { resources.previews(composedOf(it), like, tileZoom, view) }
                 }
 
                 override suspend fun load(url: String): Long = resources.preload(url)
@@ -510,9 +512,10 @@ fun MapScreen(
     }
     // The frames around the one on screen are preloaded at the playback zoom where the map is ([FramePreloader]):
     // while playing, the loop after it; while paused, once it has stayed PRELOAD_DELAY and its own tiles are in, the
-    // nearest ones. Then every frame's coarse tiles for the view, the previews. A new frame on screen, view, zoom, palette or set of frames cancels what is not started yet and
-    // plans again, once the camera has come to rest. While playing that is every step (keyed on the shown frame),
-    // which is cheap: the plan is a few hundred URLs, and the tiles the store holds are skipped without a request.
+    // nearest ones. Then every frame's coarse tiles for the view, the previews. A new frame on screen, view, zoom,
+    // palette or set of frames cancels what is not started yet and plans again, once the camera has come to rest.
+    // While playing that is every step (keyed on the shown frame), which is cheap: the plan is a few hundred URLs,
+    // and the tiles the store holds are skipped without a request.
     LaunchedEffect(playing, preloadView, frames.frames, palette, cap, shown?.tileId) {
         val frame = shown ?: return@LaunchedEffect
         snapshotFlow { mapState.isCameraMoving }.first { !it }

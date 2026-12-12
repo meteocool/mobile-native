@@ -110,12 +110,18 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
      * coarser than camera tile zoom [tileZoom] where the map asked for [likeSignatures]' tiles, which MapLibre asks
      * with every frame it mounts (its prefetch zoom, z3 at the views measured) and so finds kept; then the places
      * [PreviewPlan] keeps for a scrub, nearest the view's centre first. At Germany z6 both are the same z3 tile.
+     *
+     * The places asked are remembered across views, so only those that meet [view] (grown as [PreviewPlan] grows
+     * it) are kept, the most recently asked first: a place from a view left behind is no preview of this one.
      */
     fun previews(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int, view: PreviewPlan.View): List<String> {
         register(frame)
         val z = tileZoom.coerceIn(0, frame.maxZoom)
         val template = TileUrls.composed(frame.signature)
-        val asked = composedPlaces(frame, likeSignatures).filter { it.z < z }.map { it.url }
+        val asked = composedPlaces(frame, likeSignatures).asReversed().filter { it.z < z }.map { it.url }.filter { url ->
+            val (pz, px, py) = TileUrls.composedOf(url)?.second ?: return@filter false
+            PreviewPlan.reaches(view, pz, px, py)
+        }
         val planned = PreviewPlan.places(view, frame).map { (at, _) ->
             template.replace("{z}", "${at.z}").replace("{x}", "${at.x}").replace("{y}", "${at.tmsY}")
         }

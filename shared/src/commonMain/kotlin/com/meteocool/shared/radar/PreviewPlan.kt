@@ -88,6 +88,10 @@ object PreviewPlan {
         return found.sortedWith(compareBy({ it.first }, { it.second.at.x }, { it.second.at.tmsY })).map { it.second }
     }
 
+    /** Whether the tile at [z]/[x]/[tmsY] meets [view] grown by [margin], as the tiles [places] keeps do. */
+    fun reaches(view: View, z: Int, x: Int, tmsY: Int, margin: Double = MARGIN): Boolean =
+        NetworkCoverage.tile(z, x, tmsY).overlaps(grown(view, margin))
+
     /**
      * The part of tile [at] (a square of [size] pixels) that lies in [view], and where it goes in the view. Null when
      * the tile is outside it. The view is the exact one, without [MARGIN], clipped to the tile: the tile may be larger

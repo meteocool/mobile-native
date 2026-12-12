@@ -37,7 +37,8 @@ class FramePreloaderTest {
 
         override fun places(frame: RadarFrame) = listOf("$view/${frame.tileId}/a", "$view/${frame.tileId}/b")
 
-        override fun previews(frame: RadarFrame) = (0 until previewTiles).map { "$view/${frame.tileId}/p$it" }
+        override fun previews(frames: List<RadarFrame>) =
+            frames.map { frame -> (0 until previewTiles).map { "$view/${frame.tileId}/p$it" } }
 
         override suspend fun load(url: String): Long {
             started += url
@@ -49,7 +50,13 @@ class FramePreloaderTest {
             return size
         }
 
-        override fun held(url: String): Long? = kept[url]
+        /** The URLs the preloader asked [held] about, in order. */
+        val asked = mutableListOf<String>()
+
+        override fun held(url: String): Long? {
+            asked += url
+            return kept[url]
+        }
 
         /** The frames whose first tile was started, in order. */
         fun frames() = started.filter { it.endsWith("/a") }.map { it.split('/')[1] }
@@ -208,6 +215,35 @@ class FramePreloaderTest {
         val left = Store(size = tile, previewTiles = 2)
         FramePreloader(left, parallel = 1, budgetBytes = 9 * tile).run(window(3, playing = false))
         assertEquals(listOf("t3/p0"), left.previews())
+    }
+
+    @Test
+    fun `a window that takes the whole budget leaves the held previews untouched`() = runTest {
+        val tile = FramePreloader.DEFAULT_TILE_BYTES
+        val store = Store(size = tile, previewTiles = 2)
+        val preloader = FramePreloader(store, parallel = 1, budgetBytes = 10 * tile)
+        // Paused, the window's four frames take 8 tiles and leave 2 for previews.
+        preloader.run(window(3, playing = false))
+        assertEquals(listOf("t3/p0", "t4/p0"), store.previews())
+        store.asked.clear()
+        // Playing, the window is five frames, ten tiles: the budget, with nothing left for previews.
+        preloader.run(window(3, playing = true))
+        assertEquals(10, store.started.count { "/p" !in it })
+        assertEquals(2, store.previews().size)
+        assertEquals(emptyList(), store.asked.filter { "/p" in it }, "asking counts as a use of a held tile")
+    }
+
+    @Test
+    fun `previews stop asking the store once what is held reaches their limit`() = runTest {
+        val tile = FramePreloader.DEFAULT_TILE_BYTES
+        val store = Store(size = tile, previewTiles = 2)
+        val preloader = FramePreloader(store, parallel = 1, budgetBytes = 12 * tile)
+        preloader.run(window(3, playing = false))
+        store.asked.clear()
+        preloader.run(window(3, playing = false))
+        // The four previews held fill the limit of four tiles: the rest are neither asked about nor loaded.
+        assertEquals(listOf("t3/p0", "t4/p0", "t2/p0", "t5/p0"), store.asked.filter { "/p" in it }.map { it.substringAfter('/') })
+        assertEquals(4, store.previews().size)
     }
 
     @Test
