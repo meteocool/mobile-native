@@ -20,13 +20,14 @@ import kotlin.time.TimeSource
  * it ([IDLE]). A step that comes before the sharp frame is in goes back to images. A frame with no image yet is not
  * covered: [step] answers false and the caller draws it as it is.
  *
- * [show] may suspend to make the image's bitmap off the main thread; [hide] is at once.
+ * [show] may suspend to make the image's bitmap off the main thread, and answers false when a [hide] came meanwhile and
+ * it showed nothing; [hide] is at once.
  *
  * While [covering], the radar layers are hidden, so the frame drawn before the drag doesn't show through the image.
  */
 internal class ScrubPreview(
     private val imageOf: (RadarFrame) -> PreviewImage?,
-    private val show: suspend (PreviewImage) -> Unit,
+    private val show: suspend (PreviewImage) -> Boolean,
     private val hide: () -> Unit,
     private val sharpen: suspend (RadarFrame) -> Unit,
     private val draw: (RadarFrame) -> Unit,
@@ -45,16 +46,21 @@ internal class ScrubPreview(
 
     /**
      * Shows [frame] as its image, then, if the needle rests on it, the sharp frame. False, with nothing shown, when
-     * [frame] has no image: the caller draws it as before.
+     * [frame] has no image, or when the image was taken away while it was being made (a new style): the caller draws
+     * it as before.
      */
     suspend fun step(frame: RadarFrame): Boolean {
         val image = imageOf(frame) ?: run {
             uncover()
             return false
         }
-        show(image)
-        covering = true
+        // Under way from here, so an [uncover] while the image is being made takes it away too.
         state = State.SCRUBBING
+        if (!show(image)) {
+            uncover()
+            return false
+        }
+        covering = true
         trace("scrub-preview tile=${frame.tileId} px=${image.width}x${image.height}")
         delay(rest)
         state = State.RESTING

@@ -164,7 +164,12 @@ object MapStyle {
         "id" to PREVIEW_LAYER,
         "type" to "raster",
         "source" to PREVIEW_SOURCE,
-        "paint" to mapOf("raster-opacity" to 1.0, "raster-fade-duration" to 0),
+        // Its opacity is set at runtime to the radar's ([PreviewLayer]): at once, not over MapLibre's default 300 ms.
+        "paint" to mapOf(
+            "raster-opacity" to 1.0,
+            "raster-opacity-transition" to mapOf("duration" to 0, "delay" to 0),
+            "raster-fade-duration" to 0,
+        ),
     )
 
     private fun baseLayers(p: Palette): List<Map<String, Any>> = listOf(

@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -309,7 +310,8 @@ fun MapScreen(
     }
     // Each frame's preview image for the view, made by the preloader, and the map layer a drag shows them on.
     val previewStore = remember { PreviewStore() }
-    val previewLayer = remember { PreviewLayer() }
+    val previewTarget = remember { MapPreviewTarget() }
+    val previewLayer = remember { MapPreviewTarget.previewLayer(previewTarget) }
     // A drag shows each frame it crosses as its image, and the sharp frame once the needle rests ([ScrubPreview]).
     val scrub = remember {
         ScrubPreview(
@@ -469,7 +471,7 @@ fun MapScreen(
         // Under the scrub preview's layer, which is under the labels ([MapStyle.PREVIEW_LAYER]).
         Anchor.Below(MapStyle.PREVIEW_LAYER) {
             val radarOpacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9
-            previewLayer.opacity = radarOpacity
+            SideEffect { previewLayer.opacity = radarOpacity }
             val layers = composedLayers(loaded, drawn, held, ahead, sharpener.state, ::composedOf, ::deepOf, deepAhead, sharpener.releasing)
             // Hidden while a preview image covers it; no fade while one is up or handed over, so the swaps are at once.
             val previewing = scrub.state != ScrubPreview.State.IDLE
@@ -532,11 +534,13 @@ fun MapScreen(
     // The map's size in dp, for the previews' view ([PreviewPlan]); a phone screen until it is laid out.
     val density = LocalDensity.current
     var mapSizeDp by remember { mutableStateOf(DEFAULT_MAP_DP) }
-    previewLayer.map = mapState
-    previewLayer.view = {
-        val at = mapState.cameraPosition
-        val (width, height) = mapSizeDp
-        PreviewPlan.View(at.center.longitude, at.center.latitude, at.zoom, width, height)
+    SideEffect {
+        previewTarget.map = mapState
+        previewLayer.view = {
+            val at = mapState.cameraPosition
+            val (width, height) = mapSizeDp
+            PreviewPlan.View(at.center.longitude, at.center.latitude, at.zoom, width, height)
+        }
     }
     val preloader = remember(resources) {
         FramePreloader(
