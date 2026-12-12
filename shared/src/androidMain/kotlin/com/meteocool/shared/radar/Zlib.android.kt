@@ -16,7 +16,12 @@ internal actual object PlatformZlib : Zlib {
                 if (n == 0 && (inflater.finished() || inflater.needsInput() || inflater.needsDictionary())) break
                 filled += n
             }
-            return out.takeIf { filled == size }
+            if (filled != size) return null
+            // The stream must end here: a longer one is not a stream of [size] bytes. When the output fills up at
+            // the last byte, the inflater may not have read the end of the stream yet, so give it one more byte of
+            // room. A stream that ends writes nothing into it and reports finished.
+            if (!inflater.finished() && (inflater.inflate(ByteArray(1)) != 0 || !inflater.finished())) return null
+            return out
         } catch (e: DataFormatException) {
             return null
         } finally {
