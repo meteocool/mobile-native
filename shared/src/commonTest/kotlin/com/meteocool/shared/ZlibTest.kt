@@ -28,6 +28,23 @@ class ZlibTest {
     }
 
     @Test
+    fun inflateIsNullWhenTheStreamHoldsMoreThanTheSizeAsked() {
+        val packed = PlatformZlib.deflate(data, 6)
+
+        assertNull(PlatformZlib.inflate(packed, data.size - 1))
+    }
+
+    @Test
+    fun inflateIsNullForGarbageAskedForNoBytes() {
+        assertNull(PlatformZlib.inflate(ByteArray(16) { 0x55 }, 0))
+    }
+
+    @Test
+    fun inflateIsNullForAStreamOfSomeBytesAskedForNone() {
+        assertNull(PlatformZlib.inflate(PlatformZlib.deflate(data, 6), 0))
+    }
+
+    @Test
     fun inflateIsNullForBytesThatAreNoZlibStream() {
         assertNull(PlatformZlib.inflate(ByteArray(16) { 0x55 }, 16))
     }
