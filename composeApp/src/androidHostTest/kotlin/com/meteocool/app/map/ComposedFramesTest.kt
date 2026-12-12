@@ -5,6 +5,7 @@ import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FramePlan
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.ZoomPolicy
+import com.meteocool.shared.timeline.PreloadWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -157,9 +158,9 @@ class ComposedFramesTest {
         assertEquals(listOf(n2, n1, n), ahead)
         assertEquals(
             listOf(
-                playback(n1).signature to Look.VISIBLE,
                 playback(n).signature to Look.AHEAD,
                 playback(n2).signature to Look.AHEAD,
+                playback(n1).signature to Look.VISIBLE,
             ),
             layers(listOf(n1, n, n2), shown = n1, ahead = ahead),
         )
@@ -179,9 +180,9 @@ class ComposedFramesTest {
         val after = RadarFrame(3, "dwd3", 3, false)
         assertEquals(
             listOf(
-                playback(early).signature to Look.VISIBLE,
                 playback(other).signature to Look.HIDDEN,
                 playback(after).signature to Look.AHEAD,
+                playback(early).signature to Look.VISIBLE,
             ),
             layers(listOf(early, other, after), shown = early, ahead = listOf(after, early)),
         )
@@ -198,6 +199,30 @@ class ComposedFramesTest {
             layers(listOf(early, late), shown = late),
             "the old copy is not visible just because it has the same tile id",
         )
+    }
+
+    @Test
+    fun `the frame stepped to is on top and the one it steps from stays fully drawn under it`() {
+        // A step back in the loop: the frame stepped to was mounted before the one it takes over from.
+        assertEquals(
+            listOf(playback(early).signature to Look.VISIBLE, playback(late).signature to Look.VISIBLE),
+            layers(listOf(late, early), shown = late, held = early),
+            "while the new frame fades in, the old one is drawn under it at full opacity",
+        )
+        assertEquals(
+            listOf(playback(early).signature to Look.HIDDEN, playback(late).signature to Look.VISIBLE),
+            layers(listOf(late, early), shown = late),
+            "once the fade is done, the old one is hidden",
+        )
+    }
+
+    @Test
+    fun `a whole playing loop stays mounted when the limit holds it`() {
+        val loop = (1L..29L).map { RadarFrame(it, "t$it", it, false) }
+        val max = PreloadWindow.mountedWhilePlaying(loop.size, tilesInView = 4)
+        val loaded = mutableListOf<RadarFrame>()
+        repeat(2) { loop.forEach { mountFrame(loaded, it, keep = { false }, max = max, byContent = true) } }
+        assertEquals(loop, loaded, "the second time round mounts nothing new and drops nothing")
     }
 
     @Test
@@ -239,10 +264,10 @@ class ComposedFramesTest {
         ).map { it.frame.signature to it.look }
         assertEquals(
             listOf(
-                playback(early).signature to Look.AHEAD,
-                deep(early).signature to Look.VISIBLE,
                 playback(late).signature to Look.AHEAD,
                 deep(late).signature to Look.AHEAD,
+                playback(early).signature to Look.AHEAD,
+                deep(early).signature to Look.VISIBLE,
             ),
             layers,
         )

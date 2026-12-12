@@ -120,4 +120,13 @@ class PreloadWindowTest {
         assertEquals(6, PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, 0))
         assertEquals(4, PreloadWindow.mounted(PreloadWindow.TEXTURE_BUDGET, 12))
     }
+
+    @Test
+    fun `while playing the whole loop stays mounted as far as the playing budget holds`() {
+        assertEquals(30, PreloadWindow.mountedWhilePlaying(29, 4), "the loop and one late copy")
+        assertEquals(21, PreloadWindow.mountedWhilePlaying(29, 6), "128 MiB over 6 MiB a frame")
+        assertEquals(6, PreloadWindow.mountedWhilePlaying(3, 4), "a short loop keeps what paused would")
+        assertEquals(3, PreloadWindow.mountedWhilePlaying(29, 200), "never fewer than paused")
+        assertEquals(6, PreloadWindow.mountedWhilePlaying(29, 0), "unmeasured is as paused")
+    }
 }

@@ -139,6 +139,10 @@ internal fun aheadFrames(next: RadarFrame?, shown: RadarFrame?, selected: RadarF
  * and [deepAhead] (a late network's copy of the frame at rest, loading to take over) gets its own mounted ahead.
  * [releasing], the frame such a copy took over from, is drawn as its phase says while it is held under the copy.
  * Two frames with one signature are one layer, drawn as the more visible of them.
+ *
+ * [shown] and its deep variant go on top, whatever its place in [loaded]: it fades in over [held], which stays fully
+ * drawn under it until it is in (MapScreen). A frame that comes round again in a loop is still mounted at its old
+ * place, which can be under the frame it follows.
  */
 internal fun composedLayers(
     loaded: List<RadarFrame>,
@@ -156,7 +160,7 @@ internal fun composedLayers(
         val earlier = layers[frame.signature]
         layers[frame.signature] = ComposedLayer(frame, if (earlier == null || look < earlier.look) look else earlier.look)
     }
-    loaded.forEach { frame ->
+    (loaded.filter { it != shown } + loaded.filter { it == shown }).forEach { frame ->
         val visible = shown != null && (frame == shown || frame == held)
         val look = if (visible) Look.VISIBLE else if (frame in ahead) Look.AHEAD else Look.HIDDEN
         val playback = composedOf(frame)

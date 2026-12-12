@@ -152,11 +152,27 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     }
 
     /**
-     * What the map did with [frame]'s tiles since its source was [mounted] under its signature, for [FrameReadiness]:
-     * the tiles expected are those at the places it asked for [likeSignatures]' tiles, as [preload] composes them.
+     * How many of [frame]'s tiles the map draws in [view]: those at the places it asked for [likeSignatures]' tiles at
+     * camera tile zoom [tileZoom] (capped at the frame's own zoom) that lie in the view. Not the coarser placeholders,
+     * nor the places remembered from other views: those take no texture while the frame is drawn here.
      */
-    fun progress(frame: ComposedFrame, likeSignatures: Collection<String>): FrameReadiness.Progress {
-        val expected = composedPlaces(frame, likeSignatures)
+    fun tilesInView(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int, view: PreviewPlan.View): Int {
+        register(frame)
+        val z = tileZoom.coerceIn(0, frame.maxZoom)
+        return composedPlaces(frame, likeSignatures, view).count { it.z == z }
+    }
+
+    /**
+     * What the map did with [frame]'s tiles since its source was [mounted] under its signature, for [FrameReadiness]:
+     * the tiles expected are those at the places it asked for [likeSignatures]' tiles, as [preload] composes them, and
+     * with a [view] only those in it, so places remembered from before a pan are not waited for.
+     */
+    fun progress(
+        frame: ComposedFrame,
+        likeSignatures: Collection<String>,
+        view: PreviewPlan.View? = null,
+    ): FrameReadiness.Progress {
+        val expected = composedPlaces(frame, likeSignatures, view)
         return synchronized(lock) { LayerAsks.progress(listOf(LayerAsks.Layer(progress[frame.signature], expected))) }
     }
 
@@ -165,15 +181,20 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     /**
      * [frame]'s tiles at the places the map asked for [likeSignatures]' tiles, a place deeper than the frame goes
-     * becoming its tile there; only places the frame has a tile at.
+     * becoming its tile there; only places the frame has a tile at, and with a [view] only those that meet it.
      */
-    private fun composedPlaces(frame: ComposedFrame, likeSignatures: Collection<String>): List<LayerAsks.Place> {
+    private fun composedPlaces(
+        frame: ComposedFrame,
+        likeSignatures: Collection<String>,
+        view: PreviewPlan.View? = null,
+    ): List<LayerAsks.Place> {
         val asked = synchronized(lock) { likeSignatures.flatMap { requested[it].orEmpty() } }
         val template = TileUrls.composed(frame.signature)
         return asked.map { (z, x, y) ->
             val up = (z - frame.maxZoom).coerceAtLeast(0)
             Triple(z - up, x shr up, y shr up)
         }.toSet().filter { (z, x, y) -> frame.recipe(z, x, y) != null }
+            .filter { (z, x, y) -> view == null || PreviewPlan.reaches(view, z, x, y, margin = 0.0) }
             .map { (z, x, y) -> LayerAsks.Place(template.replace("{z}", "$z").replace("{x}", "$x").replace("{y}", "$y"), z) }
     }
 

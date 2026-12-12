@@ -30,8 +30,10 @@ import org.maplibre.compose.style.TransitionOptions
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * How long a radar tile takes to fade in over what was drawn there before, and a frame to fade in or out. A step
- * fades the new frame in, then the old one out (see MapScreen), so twice this must fit in a playback step (450 ms).
+ * How long a frame takes to fade in over the one drawn before, and a radar tile over what was drawn there before
+ * (except while playing: [RadarPaint]). A step fades the new frame in over the old one, which stays fully drawn
+ * under it and is hidden at once when the fade is over (see MapScreen), so this must fit in a playback step
+ * (450 ms) with time to rest.
  */
 internal const val RADAR_FADE_MS = 200
 
@@ -39,7 +41,7 @@ internal const val RADAR_FADE_MS = 200
  * The opacity of a frame mounted [ahead]: too faint to see (under one 255th, even at full radar opacity), but not
  * 0, for which MapLibre would ask for none of its tiles.
  */
-private const val AHEAD_OPACITY = 0.001
+internal const val AHEAD_OPACITY = 0.001
 
 /**
  * The radar: one raster source per frame, whose tiles [MapResources] composes from DWD's and the national networks'
@@ -56,8 +58,10 @@ internal fun ComposedRadarLayers(
     layers: List<ComposedLayer>,
     resources: MapResources,
     opacity: Double = 0.9,
-    /** How long a frame takes to fade in or out, and a tile over its parent; 0 draws a step at once ([DragMode]). */
+    /** How long a frame takes to fade in; 0 draws a step at once ([DragMode]). */
     fadeMs: Int = RADAR_FADE_MS,
+    /** How long a tile takes to fade in over its parent; 0 while playing, so late tiles don't flicker in. */
+    tileFadeMs: Int = fadeMs,
 ) {
     layers.forEach { (frame, look) ->
         key(frame.signature) {
@@ -74,16 +78,30 @@ internal fun ComposedRadarLayers(
                 minZoom = minOf(frame.inputs.minOfOrNull { it.index?.minZoom ?: 3 } ?: 3, frame.maxZoom)
             }
             Layer(id = "radar-c-${frame.signature}", type = "raster", source = source) {
-                val alpha = when (look) {
-                    Look.VISIBLE -> opacity
-                    Look.AHEAD -> AHEAD_OPACITY
-                    Look.HIDDEN -> 0.0
-                }
+                val paint = RadarPaint.of(look, opacity, fadeMs, tileFadeMs)
                 // The transition first, so an opacity changed in the same update runs on the new duration.
-                paintTransition("raster-opacity", TransitionOptions(duration = fadeMs.milliseconds))
-                paint("raster-opacity", js(alpha))
-                paint("raster-fade-duration", js(fadeMs))
+                paintTransition("raster-opacity", TransitionOptions(duration = paint.transitionMs.milliseconds))
+                paint("raster-opacity", js(paint.opacity))
+                paint("raster-fade-duration", js(paint.tileFadeMs))
             }
+        }
+    }
+}
+
+/**
+ * How one composed layer is painted for its [Look]: its [opacity], how long a change to it takes ([transitionMs]),
+ * and how long its tiles fade in over their parents ([tileFadeMs]).
+ *
+ * Only a layer becoming visible fades. One that stops being visible goes at once: it is the frame held under the one
+ * drawn now, which has faded in over it by then (MapScreen draws the drawn frame on top, [composedLayers]). Fading it
+ * out as well would add a second transition to every step, during which both frames' rain adds up and pulses.
+ */
+internal data class RadarPaint(val opacity: Double, val transitionMs: Int, val tileFadeMs: Int) {
+    companion object {
+        fun of(look: Look, radarOpacity: Double, fadeMs: Int, tileFadeMs: Int): RadarPaint = when (look) {
+            Look.VISIBLE -> RadarPaint(radarOpacity, fadeMs, tileFadeMs)
+            Look.AHEAD -> RadarPaint(AHEAD_OPACITY, 0, tileFadeMs)
+            Look.HIDDEN -> RadarPaint(0.0, 0, tileFadeMs)
         }
     }
 }
