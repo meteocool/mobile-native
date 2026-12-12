@@ -24,6 +24,8 @@ class PreviewImage(
     val height: Int,
     val indices: ByteArray,
     val palette: IntArray,
+    /** How many of the tiles' colours past the 256th were drawn as the last one ([build]): 0 for nearly every frame. */
+    val lostColours: Int = 0,
 ) {
     /** What it costs kept: a byte a pixel and four a colour. */
     val bytes: Long get() = indices.size.toLong() + 4L * palette.size
@@ -78,6 +80,7 @@ class PreviewImage(
 
             val palette = IntArray(256)
             var colours = 1
+            var lost = 0
             val merged = HashMap<Int, Int>()
             // Per tile, its palette entries' merged index; -1 until seen.
             val maps = HashMap<TileAddress, IntArray>()
@@ -105,6 +108,7 @@ class PreviewImage(
                                     palette[colours] = colour
                                     colours++
                                 } else {
+                                    lost++
                                     palette.size - 1
                                 }
                             }
@@ -114,7 +118,7 @@ class PreviewImage(
                     indices[row * width + column] = index.toByte()
                 }
             }
-            return PreviewImage(signature, view.zoom, area, width, height, indices, palette.copyOf(colours))
+            return PreviewImage(signature, view.zoom, area, width, height, indices, palette.copyOf(colours), lost)
         }
 
         private const val HALF_WORLD = 20037508.342789244

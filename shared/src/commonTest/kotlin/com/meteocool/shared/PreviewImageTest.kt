@@ -139,4 +139,16 @@ class PreviewImageTest {
         assertEquals(180.0, area.east, 1e-9)
         assertTrue(area.north <= 85.06)
     }
+
+    @Test
+    fun coloursPastThe256thAreCounted() {
+        // The whole world at z1: four tiles of 255 opaque colours each, none shared.
+        val world = View(0.0, 0.0, 1.0, 411.0, 923.0)
+        fun tile(t: Int) = IndexedPng.Image(16, 16, ByteArray(256) { (it % 255 + 1).toByte() }, IntArray(256) { if (it == 0) 0 else (0xFF shl 24) or (t shl 16) or it })
+        val tiles = (0..3).associate { TileAddress(1, it % 2, it / 2) to tile(it) }
+        val image = assertNotNull(PreviewImage.build("sig", world, 1, tiles))
+        assertEquals(256, image.palette.size)
+        assertTrue(image.lostColours > 0, "lost: ${image.lostColours}")
+        assertEquals(0, assertNotNull(PreviewImage.build("sig", germany, 3, emptyMap())).lostColours)
+    }
 }

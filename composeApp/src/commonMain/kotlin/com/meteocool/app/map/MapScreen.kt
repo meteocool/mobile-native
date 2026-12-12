@@ -315,6 +315,7 @@ fun MapScreen(
         ScrubPreview(
             imageOf = { frame -> previewLayer.view()?.let { previewStore.get(composedOf(frame).signature, it) } },
             show = previewLayer::show,
+            hide = previewLayer::hide,
             sharpen = { frame ->
                 mount(frame)
                 withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
@@ -349,8 +350,11 @@ fun MapScreen(
         val drag = currentDragging
         // A drag onto another frame with a preview image shows the image and mounts nothing until the needle rests.
         if (drag && before != null && !same && scrub.step(frame)) return@LaunchedEffect
+        // Any other step (play, a tapped step, a new list of frames) that cut a scrub's step short takes its image away
+        // and draws at once: under the image is the frame drawn before the drag, so a crossfade from it would be stale.
+        val cut = !drag && scrub.interrupt()
         mount(frame)
-        if (before == null || same || drag) {
+        if (before == null || same || drag || cut) {
             // No crossfade runs, so nothing is held: one that was cut short by this step (on to C, then back to B
             // before C was ready) would otherwise stay drawn under the frame. A run cut short while it waits keeps
             // what it holds until the next run decides, so a frame fading in is not left without the one under it.
@@ -365,7 +369,7 @@ fun MapScreen(
             }
             RadarTrace.line {
                 "step-held cached=${before == null || same} ms=0 tile=${frame.tileId} forecast=${frame.forecast}" +
-                    if (drag) " drag=true" else ""
+                    (if (drag) " drag=true" else "") + (if (cut) " cut=true" else "")
             }
             return@LaunchedEffect
         }
@@ -440,6 +444,9 @@ fun MapScreen(
     }
     val language = Locale.current.language
     val style = remember(dark, language, baseMap) { BaseStyle.Json(MapStyle.json(dark, language, baseMap)) }
+    // A new style (dark mode, language, base map) comes with the preview source blank, and a new palette makes the
+    // image up a stale one: either way the radar must not stay hidden under it.
+    LaunchedEffect(style, palette) { scrub.uncover() }
 
     // The frame being stepped to, from the selected step, which is set before [shown] follows it ([aheadFrames]).
     val selectedFrame = TimelineState.shownFrame(frames, selectedStep)
@@ -554,8 +561,11 @@ fun MapScreen(
                 override suspend fun prepare(frame: RadarFrame): Long {
                     val view = previewLayer.view() ?: return 0
                     val composed = composedOf(frame)
-                    if (previewStore.get(composed.signature, view) != null) return 0
+                    if (previewStore.has(composed.signature, view)) return 0
                     val image = withContext(Dispatchers.Default) { resources.previewImage(composed, view) } ?: return 0
+                    if (image.lostColours > 0) {
+                        RadarTrace.line { "preview-colours lost=${image.lostColours} tile=${frame.tileId}" }
+                    }
                     previewStore.put(image)
                     return image.bytes
                 }

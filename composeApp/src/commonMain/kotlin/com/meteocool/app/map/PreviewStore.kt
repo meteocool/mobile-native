@@ -20,13 +20,18 @@ internal class PreviewStore(private val maxBytes: Long = MAX_BYTES) {
         image
     }
 
+    /** Whether [signature]'s image serves [view], without counting as a use: the preloader asks this of every frame. */
+    fun has(signature: String, view: PreviewPlan.View): Boolean = synchronized(lock) {
+        images[signature]?.fits(signature, view) == true
+    }
+
     fun put(image: PreviewImage) = synchronized(lock) {
         images.remove(image.signature)?.let { bytes -= it.bytes }
         images[image.signature] = image
         bytes += image.bytes
         while (bytes > maxBytes && images.size > 1) {
             val oldest = images.keys.first()
-            bytes -= images.remove(oldest)!!.bytes
+            images.remove(oldest)?.let { bytes -= it.bytes }
         }
     }
 

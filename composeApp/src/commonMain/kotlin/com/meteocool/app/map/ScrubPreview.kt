@@ -8,6 +8,7 @@ import com.meteocool.shared.radar.RadarFrame
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * What a drag along the timeline shows: each frame the needle crosses as its preview image ([PreviewImage]), one image
@@ -19,11 +20,14 @@ import kotlin.time.Duration.Companion.milliseconds
  * it ([IDLE]). A step that comes before the sharp frame is in goes back to images. A frame with no image yet is not
  * covered: [step] answers false and the caller draws it as it is.
  *
+ * [show] may suspend to make the image's bitmap off the main thread; [hide] is at once.
+ *
  * While [covering], the radar layers are hidden, so the frame drawn before the drag doesn't show through the image.
  */
 internal class ScrubPreview(
     private val imageOf: (RadarFrame) -> PreviewImage?,
-    private val show: (PreviewImage?) -> Unit,
+    private val show: suspend (PreviewImage) -> Unit,
+    private val hide: () -> Unit,
     private val sharpen: suspend (RadarFrame) -> Unit,
     private val draw: (RadarFrame) -> Unit,
     private val rest: Duration = REST,
@@ -54,22 +58,33 @@ internal class ScrubPreview(
         trace("scrub-preview tile=${frame.tileId} px=${image.width}x${image.height}")
         delay(rest)
         state = State.RESTING
-        val start = kotlin.time.TimeSource.Monotonic.markNow()
+        val start = TimeSource.Monotonic.markNow()
         sharpen(frame)
         draw(frame)
         covering = false
         trace("scrub-sharp tile=${frame.tileId} ms=${start.elapsedNow().inWholeMilliseconds}")
         delay(handover)
-        show(null)
+        hide()
         state = State.IDLE
         return true
+    }
+
+    /**
+     * A step that is not a drag (play, a tapped step, a new list of frames) cancels a [step] that may have left an
+     * image up, or the radar hidden: takes the image away. True when an image was up or a step under way, so the
+     * caller draws the new frame at once: fading it in from the frame drawn before the drag would show a stale one too.
+     */
+    fun interrupt(): Boolean {
+        val up = covering || state != State.IDLE
+        uncover()
+        return up
     }
 
     /** Takes the image away and shows the radar again, if an image is up: a step drawn some other way. */
     fun uncover() {
         if (!covering && state == State.IDLE) return
         covering = false
-        show(null)
+        hide()
         state = State.IDLE
     }
 

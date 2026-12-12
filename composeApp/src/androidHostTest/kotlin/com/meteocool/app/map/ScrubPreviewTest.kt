@@ -39,7 +39,8 @@ class ScrubPreviewTest {
 
     private fun scrub(map: Screen, withImage: Set<String>) = ScrubPreview(
         imageOf = { frame -> if (frame.tileId in withImage) image(frame.tileId) else null },
-        show = { map.showing = it?.signature },
+        show = { map.showing = it.signature },
+        hide = { map.showing = null },
         sharpen = { frame ->
             map.sharpened += frame.tileId
             map.tiles.getOrPut(frame.tileId) { CompletableDeferred() }.await()
@@ -137,5 +138,48 @@ class ScrubPreviewTest {
         assertFalse(preview.covering)
         assertEquals(ScrubPreview.State.IDLE, preview.state)
         assertTrue(map.sharpened.isEmpty())
+    }
+
+    @Test
+    fun `a step that is not a drag, while the image covers the radar, takes it away and draws at once`() = runTest {
+        val map = Screen()
+        val preview = scrub(map, setOf("t1"))
+        val first = step(preview, frames[0])
+        advanceTimeBy(ScrubPreview.REST_MS + 1)
+        assertTrue(preview.covering, "resting: the sharp frame's tiles are still loading")
+        // Play pressed after the finger lifted: the new frame's effect cancels the step and draws without a drag.
+        first.cancel()
+        assertTrue(preview.interrupt(), "the caller draws the new frame at once")
+        assertNull(map.showing)
+        assertFalse(preview.covering)
+        assertEquals(ScrubPreview.State.IDLE, preview.state)
+    }
+
+    @Test
+    fun `a step that is not a drag during the handover takes the image away too`() = runTest {
+        val map = Screen()
+        val preview = scrub(map, setOf("t1"))
+        val first = step(preview, frames[0])
+        advanceTimeBy(ScrubPreview.REST_MS + 1)
+        map.tiles.getValue("t1").complete(Unit)
+        runCurrent()
+        assertFalse(preview.covering, "the sharp frame is drawn")
+        assertEquals("t1", map.showing, "the image stays for the handover")
+        first.cancel()
+        assertTrue(preview.interrupt())
+        assertNull(map.showing)
+        assertEquals(ScrubPreview.State.IDLE, preview.state)
+    }
+
+    @Test
+    fun `a step that is not a drag with no scrub under way draws as before`() = runTest {
+        val map = Screen()
+        val preview = scrub(map, setOf("t1"))
+        assertFalse(preview.interrupt(), "nothing was up: the caller crossfades")
+        step(preview, frames[0])
+        advanceTimeBy(ScrubPreview.REST_MS + 1)
+        map.tiles.getValue("t1").complete(Unit)
+        advanceUntilIdle()
+        assertFalse(preview.interrupt(), "the scrub had ended")
     }
 }
