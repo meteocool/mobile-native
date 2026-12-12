@@ -6,6 +6,7 @@ import com.meteocool.shared.api.TileUrls
 import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameComposer
 import com.meteocool.shared.radar.FramePlan
+import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.RadarFrame
 import com.meteocool.shared.radar.RadarLut
 import com.meteocool.shared.radar.RadarPng
@@ -123,6 +124,16 @@ class ComposedTilesTest {
         // A hit: no second request.
         assertContentEquals(got.bytes, assertIs<MapResourceLoad.Bytes>(server.tiles.composed(url(frame, hamburg))).bytes)
         assertEquals(1, server.total)
+        server.tiles.close()
+    }
+
+    @Test
+    fun `a frame not registered has no tile to preload, and held says so too`() = runBlocking {
+        val server = Server()
+        val unknown = url(FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM), aachen)
+        assertEquals(0L, server.tiles.preload(unknown))
+        assertEquals(0L, server.tiles.held(unknown))
+        assertEquals(0, server.calls("dwd"))
         server.tiles.close()
     }
 
@@ -347,6 +358,25 @@ class ComposedTilesTest {
         assertEquals(listOf(url(frame, aachen), url(frame, up)), server.tiles.places(frame, like, tileZoom = 10))
         // Zoomed out: the tiles asked at z7 before are not the ones drawn now.
         assertEquals(listOf(url(frame, up)), server.tiles.places(frame, like, tileZoom = 6))
+        server.tiles.close()
+    }
+
+    @Test
+    fun `previews keep only the coarse places asked that meet the view, the latest first`() = runBlocking {
+        val server = Server()
+        val frame = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
+        val here = tileAt(6, 6.08, 50.78)
+        val west = tileAt(6, 4.9, 52.37) // Amsterdam, still in the view grown around Aachen
+        val away = tileAt(6, 11.58, 48.14) // Munich, a view left behind
+        withTimeout(5.seconds) {
+            server.tiles.composed(url(frame, west))
+            server.tiles.composed(url(frame, here))
+            server.tiles.composed(url(frame, away))
+        }
+        val view = PreviewPlan.View(lon = 6.08, lat = 50.78, zoom = 9.0, widthDp = 400.0, heightDp = 870.0)
+        val previews = server.tiles.previews(frame, listOf(frame.signature), tileZoom = 7, view = view)
+        assertEquals(listOf(url(frame, here), url(frame, west)), previews.take(2))
+        assertTrue(url(frame, away) !in previews, "a place from another view is no preview of this one")
         server.tiles.close()
     }
 

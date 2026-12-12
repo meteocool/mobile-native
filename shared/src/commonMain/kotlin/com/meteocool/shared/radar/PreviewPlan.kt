@@ -12,7 +12,7 @@ import kotlin.math.tan
 /**
  * Which coarse tiles of a radar frame to keep ready so that a scrub along the timeline can show a picture at once,
  * and how a coarse tile is cropped to the view it is shown in. Pure arithmetic: it fetches and draws nothing, and
- * it is not wired to the map yet (L4.1 reads it in the preloader's preview pass, L4.2 shows the result).
+ * the preloader's preview pass ([FramePreloader]) keeps these tiles of every frame; nothing shows them yet.
  *
  * A preview is an ordinary composed tile [ZOOMS_UP] zooms above the one the frame is shown at, so it has no cache
  * key and no cut logic of its own: [ComposedFrame.recipe] answers both. The map is north up here; a rotated view
@@ -87,6 +87,10 @@ object PreviewPlan {
         }
         return found.sortedWith(compareBy({ it.first }, { it.second.at.x }, { it.second.at.tmsY })).map { it.second }
     }
+
+    /** Whether the tile at [z]/[x]/[tmsY] meets [view] grown by [margin], as the tiles [places] keeps do. */
+    fun reaches(view: View, z: Int, x: Int, tmsY: Int, margin: Double = MARGIN): Boolean =
+        NetworkCoverage.tile(z, x, tmsY).overlaps(grown(view, margin))
 
     /**
      * The part of tile [at] (a square of [size] pixels) that lies in [view], and where it goes in the view. Null when
