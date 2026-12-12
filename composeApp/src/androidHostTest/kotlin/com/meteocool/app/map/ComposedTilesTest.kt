@@ -362,21 +362,26 @@ class ComposedTilesTest {
     }
 
     @Test
-    fun `previews keep only the coarse places asked that meet the view, the latest first`() = runBlocking {
+    fun `previews keep only the places asked at the preview zoom that meet the view, the latest first`() = runBlocking {
         val server = Server()
         val frame = FramePlan.of(hx, "classic", maxZoom = ZoomPolicy.PLAYBACK_MAX_ZOOM).also { server.tiles.register(it) }
-        val here = tileAt(6, 6.08, 50.78)
-        val west = tileAt(6, 4.9, 52.37) // Amsterdam, still in the view grown around Aachen
-        val away = tileAt(6, 11.58, 48.14) // Munich, a view left behind
-        withTimeout(5.seconds) {
-            server.tiles.composed(url(frame, west))
-            server.tiles.composed(url(frame, here))
-            server.tiles.composed(url(frame, away))
-        }
+        // Aachen at z9 is drawn at z7, so its previews are z4 tiles.
         val view = PreviewPlan.View(lon = 6.08, lat = 50.78, zoom = 9.0, widthDp = 400.0, heightDp = 870.0)
+        assertEquals(4, PreviewPlan.zoomFor(view, frame))
+        val here = tileAt(4, 6.08, 50.78)
+        val below = tileAt(3, 6.08, 50.78)
+        val away = tileAt(4, -3.7, 40.4) // Madrid, a view left behind
+        val finer = tileAt(6, 6.08, 50.78) // asked, but finer than a preview
+        withTimeout(5.seconds) {
+            server.tiles.composed(url(frame, below))
+            server.tiles.composed(url(frame, away))
+            server.tiles.composed(url(frame, finer))
+            server.tiles.composed(url(frame, here))
+        }
         val previews = server.tiles.previews(frame, listOf(frame.signature), tileZoom = 7, view = view)
-        assertEquals(listOf(url(frame, here), url(frame, west)), previews.take(2))
+        assertEquals(listOf(url(frame, here), url(frame, below)), previews.take(2))
         assertTrue(url(frame, away) !in previews, "a place from another view is no preview of this one")
+        assertTrue(url(frame, finer) !in previews, "a place finer than the preview zoom is no preview")
         server.tiles.close()
     }
 

@@ -8,6 +8,8 @@ import com.meteocool.shared.radar.ComposedFrame
 import com.meteocool.shared.radar.FrameReadiness
 import com.meteocool.shared.radar.LayerAsks
 import com.meteocool.shared.radar.NetworkPolygons
+import com.meteocool.shared.radar.IndexedPng
+import com.meteocool.shared.radar.PreviewImage
 import com.meteocool.shared.radar.PreviewPlan
 import com.meteocool.shared.radar.RadarTrace
 import com.meteocool.shared.radar.TileCut
@@ -53,10 +55,11 @@ import kotlin.time.TimeSource
 class MapResources(private val client: HttpClient) : MapResourceProvider {
 
     override fun accepts(request: MapResourceRequest): Boolean =
-        request.url.startsWith(GLYPH_PREFIX) || TileUrls.composedOf(request.url) != null
+        request.url.startsWith(GLYPH_PREFIX) || request.url == MapStyle.PREVIEW_BLANK || TileUrls.composedOf(request.url) != null
 
     override suspend fun load(request: MapResourceLoadRequest): MapResourceLoad = when {
         request.url.startsWith(GLYPH_PREFIX) -> glyphs(request.url)
+        request.url == MapStyle.PREVIEW_BLANK -> MapResourceLoad.Bytes(BLANK_PNG.copyOf())
         else -> composed(request.url)
     }
 
@@ -117,8 +120,10 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
     fun previews(frame: ComposedFrame, likeSignatures: Collection<String>, tileZoom: Int, view: PreviewPlan.View): List<String> {
         register(frame)
         val z = tileZoom.coerceIn(0, frame.maxZoom)
+        // A place coarser than the preview zoom is no preview: it would only be kept ahead of the planned ones.
+        val previewZoom = PreviewPlan.zoomFor(view, frame) ?: -1
         val template = TileUrls.composed(frame.signature)
-        val asked = composedPlaces(frame, likeSignatures).asReversed().filter { it.z < z }.map { it.url }.filter { url ->
+        val asked = composedPlaces(frame, likeSignatures).asReversed().filter { it.z < z && it.z <= previewZoom }.map { it.url }.filter { url ->
             val (pz, px, py) = TileUrls.composedOf(url)?.second ?: return@filter false
             PreviewPlan.reaches(view, pz, px, py)
         }
@@ -126,6 +131,24 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
             template.replace("{z}", "${at.z}").replace("{x}", "${at.x}").replace("{y}", "${at.tmsY}")
         }
         return (asked + planned).distinct()
+    }
+
+    /**
+     * [frame]'s preview image for [view] ([PreviewImage]), made from its preview tiles ([PreviewPlan.places]) as the
+     * store holds them; null while one of them isn't made yet, or the server lacks part of it, so a scrub then falls
+     * back to drawing the frame. Decodes and samples them: call it off the main thread.
+     */
+    fun previewImage(frame: ComposedFrame, view: PreviewPlan.View): PreviewImage? {
+        val z = PreviewPlan.zoomFor(view, frame) ?: return null
+        val tiles = HashMap<TileAddress, IndexedPng.Image?>()
+        for ((at, recipe) in PreviewPlan.places(view, frame)) {
+            tiles[at] = when (val kept = composer.cached(recipe)) {
+                is ComposedTileStore.Result.Bytes -> IndexedPng.read(kept.bytes) ?: return null
+                is ComposedTileStore.Result.Empty -> null
+                else -> return null
+            }
+        }
+        return PreviewImage.build(frame.signature, view, z, tiles)
     }
 
     /**
@@ -355,6 +378,13 @@ class MapResources(private val client: HttpClient) : MapResourceProvider {
         const val MAX_MASKS = 192
 
         const val GLYPH_PREFIX = "app://glyphs/"
+
+        /** One transparent pixel: the scrub preview's picture until it has one ([MapStyle.PREVIEW_BLANK]). */
+        private val BLANK_PNG = byteArrayOf(
+            -119, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31,
+            21, -60, -119, 0, 0, 0, 11, 73, 68, 65, 84, 120, -100, 99, 96, 0, 2, 0, 0, 5, 0, 1, 122, 94, -85, 63, 0, 0,
+            0, 0, 73, 69, 78, 68, -82, 66, 96, -126,
+        )
 
         /** Enough for every loaded frame several times over: composed frames, their asks and the places asked. */
         const val MAX_INDEXES = 512

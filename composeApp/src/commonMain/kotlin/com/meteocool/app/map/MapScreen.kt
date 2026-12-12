@@ -85,6 +85,7 @@ import io.ktor.client.HttpClient
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
@@ -93,6 +94,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -305,6 +307,26 @@ fun MapScreen(
             delay(READY_POLL)
         }
     }
+    // Each frame's preview image for the view, made by the preloader, and the map layer a drag shows them on.
+    val previewStore = remember { PreviewStore() }
+    val previewLayer = remember { PreviewLayer() }
+    // A drag shows each frame it crosses as its image, and the sharp frame once the needle rests ([ScrubPreview]).
+    val scrub = remember {
+        ScrubPreview(
+            imageOf = { frame -> previewLayer.view()?.let { previewStore.get(composedOf(frame).signature, it) } },
+            show = previewLayer::show,
+            sharpen = { frame ->
+                mount(frame)
+                withTimeoutOrNull(SETTLE_LIMIT) { awaitReady(frame) }
+            },
+            draw = { frame ->
+                held = null
+                drawn = frame
+                deepAhead = null
+            },
+            trace = { line -> RadarTrace.line { line } },
+        )
+    }
     // Keyed on the whole frame: one that comes again with a late network is mounted and drawn in its old one's place.
     LaunchedEffect(shown) {
         val frame = shown ?: run {
@@ -313,18 +335,21 @@ fun MapScreen(
             held = null
             next = null
             deepAhead = null
+            scrub.uncover()
             return@LaunchedEffect
         }
         RadarTrace.line {
             "step-start tile=${frame.tileId} forecast=${frame.forecast} step=${frame.step} " +
                 "nets=${frame.networkTileIds.size}"
         }
-        mount(frame)
         val before = drawn
         // A copy with a late network is kept beside the old one (mountFrame's byContent), so that one is a step like
         // any other: it fades in over the old copy once its tiles are in, and the radar never blanks.
         val same = before == frame
         val drag = currentDragging
+        // A drag onto another frame with a preview image shows the image and mounts nothing until the needle rests.
+        if (drag && before != null && !same && scrub.step(frame)) return@LaunchedEffect
+        mount(frame)
         if (before == null || same || drag) {
             // No crossfade runs, so nothing is held: one that was cut short by this step (on to C, then back to B
             // before C was ready) would otherwise stay drawn under the frame. A run cut short while it waits keeps
@@ -333,6 +358,7 @@ fun MapScreen(
             held = null
             drawn = frame
             deepAhead = null
+            scrub.uncover()
             if (drag) {
                 around = DragMode.window(frames.frames, frame.step)
                 around.forEach(::mount)
@@ -358,6 +384,8 @@ fun MapScreen(
         crossfade.run(waitForLast = true) {
             held = before
             drawn = frame
+            // A drag let go on a frame with no image left the last image up until this one is in.
+            scrub.uncover()
             // Only while the frame at rest is still the one to sharpen: not once the timeline played or the map
             // zoomed out to the cap during the wait.
             if (deepToo) {
@@ -430,10 +458,19 @@ fun MapScreen(
     ) {
         // The lightning map shows live strikes over a faint radar; the archive has no strikes, so it shows the radar.
         val lightningMap = mapKind == MapKind.LIGHTNING && archive == null
-        Anchor.Below(MapStyle.FIRST_LABEL) {
+        // Under the scrub preview's layer, which is under the labels ([MapStyle.PREVIEW_LAYER]).
+        Anchor.Below(MapStyle.PREVIEW_LAYER) {
             val radarOpacity = if (lightningMap) LIGHTNING_MAP_RADAR_OPACITY else 0.9
+            previewLayer.opacity = radarOpacity
             val layers = composedLayers(loaded, drawn, held, ahead, sharpener.state, ::composedOf, ::deepOf, deepAhead, sharpener.releasing)
-            ComposedRadarLayers(layers, resources, opacity = radarOpacity, fadeMs = DragMode.fadeMs(dragging, RADAR_FADE_MS))
+            // Hidden while a preview image covers it; no fade while one is up or handed over, so the swaps are at once.
+            val previewing = scrub.state != ScrubPreview.State.IDLE
+            ComposedRadarLayers(
+                layers,
+                resources,
+                opacity = if (scrub.covering) 0.0 else radarOpacity,
+                fadeMs = DragMode.fadeMs(dragging || previewing, RADAR_FADE_MS),
+            )
         }
         if (motion && !lightningMap) viewModel.motion?.let { MotionLayers(it) }
         if (storms) StormLayers(viewModel.storms)
@@ -487,6 +524,12 @@ fun MapScreen(
     // The map's size in dp, for the previews' view ([PreviewPlan]); a phone screen until it is laid out.
     val density = LocalDensity.current
     var mapSizeDp by remember { mutableStateOf(DEFAULT_MAP_DP) }
+    previewLayer.map = mapState
+    previewLayer.view = {
+        val at = mapState.cameraPosition
+        val (width, height) = mapSizeDp
+        PreviewPlan.View(at.center.longitude, at.center.latitude, at.zoom, width, height)
+    }
     val preloader = remember(resources) {
         FramePreloader(
             object : FramePreloader.Source {
@@ -507,6 +550,15 @@ fun MapScreen(
                 override suspend fun load(url: String): Long = resources.preload(url)
 
                 override fun held(url: String): Long? = resources.held(url)
+
+                override suspend fun prepare(frame: RadarFrame): Long {
+                    val view = previewLayer.view() ?: return 0
+                    val composed = composedOf(frame)
+                    if (previewStore.get(composed.signature, view) != null) return 0
+                    val image = withContext(Dispatchers.Default) { resources.previewImage(composed, view) } ?: return 0
+                    previewStore.put(image)
+                    return image.bytes
+                }
             },
         )
     }

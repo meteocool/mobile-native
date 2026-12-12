@@ -198,15 +198,30 @@ plans which frames and in what order, cut by a byte budget (a share of the
 composed tile cache), and how many frames stay mounted for the texture budget.
 Once the window is in, a second pass keeps a preview of every frame of the
 timeline: its coarse tiles for the view, nearest the needle first. They are
-the coarse places the map asks with every frame it mounts (MapLibre's prefetch
-zoom, z3 at the views measured), then the places `PreviewPlan` in
-`shared/radar` keeps for a scrub. A frame far from the needle that the map
-mounts then finds its coarse tile in the store and shows it at once. Previews
-may fill a third of the byte budget and no more than the window left of it.
-Nothing new is drawn: the map shows them as it shows any parent tile.
-Every tile fetched ahead, window or preview, shares one concurrency limit; a
-new frame, view, zoom, palette or refresh cancels what has not started and
-plans again. What to fetch is asked of the store each time, not remembered.
+the places `PreviewPlan` in `shared/radar` keeps for a scrub (three zooms above
+the one drawn), led by those of them the map has already asked for with a frame
+it mounted. Previews may fill a third of the byte budget and no more than the
+window left of it. Every tile fetched ahead, window or preview, shares one
+concurrency limit; a new frame, view, zoom, palette or refresh cancels what has
+not started and plans again. What to fetch is asked of the store each time, not
+remembered.
+
+A third pass, under the same limit, makes each frame's preview image
+(`PreviewImage` in `shared/radar`) from those tiles as the store holds them: one
+picture of the view grown by half its diagonal each way, at the preview tiles'
+own resolution, kept as palette indices (`IndexedPng` reads a composed tile
+back). `PreviewStore` keeps one per frame, 8 MB at most (a Germany view is about
+64 KB), and answers an image only while the view stays inside its area and
+within a zoom level of where it was made; past that it is made again.
+
+While a finger drags the needle, `ScrubPreview` shows each frame it crosses as
+its image: one `setImage` on an image source in the base style
+(`MapStyle.PREVIEW_SOURCE`, between the radar and the labels, no fade), with the
+radar layers hidden under it. No source is mounted while the needle moves. Once
+it rests on a frame for 80 ms, that frame is mounted, waited for as a step is,
+drawn, and the image taken away. A frame with no image yet is drawn at once, as
+before. The platforms only turn the image's colours into a bitmap
+(`previewBitmap`).
 
 ## Strings
 

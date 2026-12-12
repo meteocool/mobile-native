@@ -58,6 +58,14 @@ class FramePreloaderTest {
             return kept[url]
         }
 
+        /** The frames an image was made for, in order, and the tiles that were in by then. */
+        val prepared = mutableListOf<Pair<String, Int>>()
+
+        override suspend fun prepare(frame: RadarFrame): Long {
+            prepared += frame.tileId to kept.size
+            return 64
+        }
+
         /** The frames whose first tile was started, in order. */
         fun frames() = started.filter { it.endsWith("/a") }.map { it.split('/')[1] }
 
@@ -83,6 +91,14 @@ class FramePreloaderTest {
         val playing = Store()
         FramePreloader(playing, parallel = 1).run(window(3, playing = true))
         assertEquals(listOf("t4", "t5", "t6", "t1", "t2"), playing.frames())
+    }
+
+    @Test
+    fun `each frame's preview image is made after every tile, nearest frame first`() = runTest {
+        val store = Store(previewTiles = 1)
+        FramePreloader(store, parallel = 2).run(window(3, playing = false))
+        assertEquals(listOf("t3", "t4", "t2", "t5", "t1", "t6"), store.prepared.map { it.first })
+        assertTrue(store.prepared.all { it.second == store.kept.size }, "made from the tiles once they are in")
     }
 
     @Test
