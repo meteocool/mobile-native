@@ -1,18 +1,21 @@
 package com.meteocool.shared.radar
 
 import kotlin.math.PI
+import kotlin.math.atan
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sinh
 import kotlin.math.tan
 
 /**
  * Which coarse tiles of a radar frame to keep ready so that a scrub along the timeline can show a picture at once,
  * and how a coarse tile is cropped to the view it is shown in. Pure arithmetic: it fetches and draws nothing, and
- * the preloader's preview pass ([FramePreloader]) keeps these tiles of every frame; nothing shows them yet.
+ * the preloader's preview pass ([FramePreloader]) keeps these tiles of every frame, and [PreviewImage] makes one picture
+ * of a frame's tiles over the [area] around the view, which a scrub shows.
  *
  * A preview is an ordinary composed tile [ZOOMS_UP] zooms above the one the frame is shown at, so it has no cache
  * key and no cut logic of its own: [ComposedFrame.recipe] answers both. The map is north up here; a rotated view
@@ -113,6 +116,40 @@ object PreviewPlan {
         return Crop(source, dest)
     }
 
+    /**
+     * The part of the world a preview image for [view] covers ([PreviewImage]): the view grown by [margin] as [places]
+     * grows it, so the tiles [places] keeps fill it, clamped to the Web Mercator world. Corners in degrees.
+     */
+    class Area internal constructor(internal val box: NetworkCoverage.Box) {
+        val west: Double get() = lonOf(box.minX)
+        val east: Double get() = lonOf(box.maxX)
+        val south: Double get() = latOf(box.minY)
+        val north: Double get() = latOf(box.maxY)
+
+        override fun equals(other: Any?): Boolean = other is Area && other.box == box
+        override fun hashCode(): Int = box.hashCode()
+        override fun toString(): String = "Area(w=$west s=$south e=$east n=$north)"
+    }
+
+    fun area(view: View, margin: Double = MARGIN): Area = Area(clamped(grown(view, margin)))
+
+    /**
+     * Whether [area] still covers [view] whichever way it is turned (the view grown by half its diagonal), so a
+     * preview made for it can be shown in [view]. Only the position is checked; the zoom is the caller's.
+     */
+    fun covers(area: Area, view: View): Boolean {
+        val seen = clamped(grown(view, 0.0))
+        val box = area.box
+        return seen.minX >= box.minX && seen.maxX <= box.maxX && seen.minY >= box.minY && seen.maxY <= box.maxY
+    }
+
+    private fun clamped(box: NetworkCoverage.Box) = NetworkCoverage.Box(
+        box.minX.coerceIn(-HALF_WORLD, HALF_WORLD),
+        box.minY.coerceIn(-HALF_WORLD, HALF_WORLD),
+        box.maxX.coerceIn(-HALF_WORLD, HALF_WORLD),
+        box.maxY.coerceIn(-HALF_WORLD, HALF_WORLD),
+    )
+
     /** The view grown by [margin] of its diagonal each way: whichever way it is turned, it is inside. */
     private fun grown(view: View, margin: Double): NetworkCoverage.Box {
         val half = hypot(view.widthDp, view.heightDp) * (0.5 + margin)
@@ -129,6 +166,10 @@ object PreviewPlan {
     private fun metresPerDp(zoom: Double): Double = 2 * HALF_WORLD / (512.0 * 2.0.pow(zoom))
 
     private fun mercatorX(lon: Double): Double = lon / 180.0 * HALF_WORLD
+
+    private fun lonOf(x: Double): Double = x / HALF_WORLD * 180.0
+
+    private fun latOf(y: Double): Double = atan(sinh(y / HALF_WORLD * PI)) * 180.0 / PI
 
     private fun mercatorY(lat: Double): Double {
         val clamped = lat.coerceIn(-85.05, 85.05) * PI / 180.0

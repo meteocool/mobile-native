@@ -17,12 +17,22 @@ import com.meteocool.shared.api.TileUrls
  * the station layer draws wind with (512-767 for the degree sign's neighbours,
  * 8448-8703) are bundled; other scripts draw no labels.
  *
- * The radar goes in under [FIRST_LABEL], so place names stay readable over it.
+ * The radar goes in under [PREVIEW_LAYER], and that under [FIRST_LABEL], so place names stay readable over both.
  */
 object MapStyle {
 
     const val BASEMAP_SOURCE = "basemap"
     const val FIRST_LABEL = "place-country"
+
+    /**
+     * The scrub preview ([ScrubPreview]): an image source and its raster layer, between the radar and the labels. It
+     * lives in the base style because MapLibre gives only a base style's image source a handle that can change its
+     * picture; a source added at runtime can't carry a layer (the L6 spike). It starts as [PREVIEW_BLANK], a
+     * transparent pixel [MapResources] answers, and no fade, so each swap shows at once.
+     */
+    const val PREVIEW_SOURCE = "scrub-preview"
+    const val PREVIEW_LAYER = "scrub-preview"
+    const val PREVIEW_BLANK = "app://preview/blank.png"
 
     const val FONT = "Noto Sans Regular"
     const val FONT_BOLD = "Noto Sans Medium"
@@ -139,11 +149,23 @@ object MapStyle {
                     "maxzoom" to 15,
                     "attribution" to ATTRIBUTION,
                 ),
+                PREVIEW_SOURCE to mapOf(
+                    "type" to "image",
+                    "url" to PREVIEW_BLANK,
+                    "coordinates" to listOf(listOf(0.0, 0.001), listOf(0.001, 0.001), listOf(0.001, 0.0), listOf(0.0, 0.0)),
+                ),
             ),
-            "layers" to (detailed?.let(::detailedLayers) ?: baseLayers(p)) + labelLayers(p, language),
+            "layers" to (detailed?.let(::detailedLayers) ?: baseLayers(p)) + previewLayer() + labelLayers(p, language),
         )
         return js(style).toString()
     }
+
+    private fun previewLayer(): Map<String, Any> = mapOf(
+        "id" to PREVIEW_LAYER,
+        "type" to "raster",
+        "source" to PREVIEW_SOURCE,
+        "paint" to mapOf("raster-opacity" to 1.0, "raster-fade-duration" to 0),
+    )
 
     private fun baseLayers(p: Palette): List<Map<String, Any>> = listOf(
         mapOf("id" to "background", "type" to "background", "paint" to mapOf("background-color" to p.earth)),

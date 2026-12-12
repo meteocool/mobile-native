@@ -70,6 +70,12 @@ internal class FramePreloader(
 
         /** The size in bytes of the tile at [url] if the store holds it now (0 for a place with no tile), else null. */
         fun held(url: String): Long?
+
+        /**
+         * Makes [frame]'s preview image for the view where the map draws now from its preview tiles, if they are all
+         * in and it has none that fits yet ([PreviewImage]); what it costs kept in bytes, 0 for none made.
+         */
+        suspend fun prepare(frame: RadarFrame): Long = 0
     }
 
     /** The timeline as the preloader plans from it: the frames, the one on screen, and how it plays. */
@@ -106,7 +112,26 @@ internal class FramePreloader(
         }
         val spent = fetch("preload", todo, held.values.sumOf { it ?: 0L }, budgetBytes)
         previews(window, urls.toSet(), spent)
+        images(window)
         return plan.frames
+    }
+
+    /**
+     * The image pass: each frame's preview image ([Source.prepare]), in the order a scrub reaches them, one at a time
+     * under a permit, so making them never holds up more than one tile load and runs after the tiles it is made of.
+     */
+    private suspend fun images(window: Window) {
+        val start = TimeSource.Monotonic.markNow()
+        var made = 0
+        var bytes = 0L
+        for (frame in TimelineState.preloadOrder(window.frames, window.at)) {
+            val size = gate.withPermit { source.prepare(frame) }
+            if (size > 0) {
+                made++
+                bytes += size
+            }
+        }
+        RadarTrace.line { "images done ms=${start.elapsedNow().inWholeMilliseconds} n=$made bytes=$bytes" }
     }
 
     /**
